@@ -1,0 +1,160 @@
+import numpy as np
+from models.gibbs_lin.GibbsLinearBayesian import GibbsLinearBayesian
+from models.modelUtils import truncnormSampling
+
+
+class GibbsSparse(GibbsLinearBayesian):
+    """
+    Bayesian Sparse Regression Model - Gibbs sampling
+    Presented in (DOI): https://doi.org/10.48550/arXiv.1706.06908
+    
+    Uses diagonal matrix V to enforce sparsity.
+    """
+    
+    def __init__(self, iter_count=1100, warmup = 100,
+                 positivity=False,
+                 generate_history = False, seed=None,
+                 theta_0 = 1e-10, rho_0 = 1e-10,
+                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1):
+        """
+        Initialization of the model.
+        Mainly prior params are saved and modifications to fit.
+
+        Parameters
+        ----------
+        iter_count : int, optional
+            Number of iterations of fit-loop.
+            The default is 1100.
+        positivity : bool, optional
+            Whether or not to enforce positivity.
+            The default is False.
+        warmpup : int, optional
+            Length of warmup period (measurements taken during this period will not be used to estimate parameters).
+            The default is 100.
+        seed : None/int, optional
+            Seed of RNG, or None for random initial seed.
+            The default is None.
+        generate_history : bool, optional
+            Whether or not to track history.
+            The default is False.
+        theta_0 : double, optional
+            Prior value for theta (used for omega).
+            The default is 1e-10.
+        rho_0 : double, optional
+            Prior value for rho (used for omega).
+            The default is 1e-10.
+        alpha_0 : double, optional
+            Prior value for alpha_j (used for V).
+            The default is 1e-10.
+        beta_0 : double, optional
+            Prior value for beta_j (used for V).
+            The default is 1e-10.
+        v_0 : double, optional
+            Prior value for elements of V (used for V).
+            The default is 1e-10.
+        """
+        
+        # Init the basic structure of a model
+        super().__init__(iter_count=iter_count, warmup = warmup,
+                     positivity=positivity,
+                     generate_history = generate_history, seed=seed,
+                     theta_0 = theta_0, rho_0 = rho_0)
+        
+        # Prior values
+        self.alpha_0 = alpha_0
+        self.beta_0 = beta_0
+        self.v_0 = v_0
+
+
+    def init_update(self, y, M):
+        """
+        Init before update. Sets up variables before optimization starts.
+        Splitted from init as this requires y and M.
+        
+        For sparse: sets V_hat to corresponding v_0
+
+        Parameters
+        ----------
+        y : np.array, (p,1)
+            vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        """
+        super().init_update(y,M)
+        self.V_hat = self.v_0 * np.eye(self.m)
+
+
+    def update_omega(self):
+        """
+        Method that updates omega_hat
+        """
+        
+        theta = self.theta_0 + self.p/2
+        rho = self.rho_0\
+            + (1/2) * np.sum(np.power((self.M @ self.x_hat)-self.y,2))
+        
+        # 1/rho = rate into shape
+        self.omega_hat = np.random.gamma(theta, 1/rho)
+
+
+    def update_V(self):
+        """
+        Method that updates V_hat
+        """
+        
+        for j in range(0,self.m):
+            alpha_j = self.alpha_0 + 1/2
+            beta_j = self.beta_0 + 1/2 * (self.x_hat @ self.x_hat.T)[j,j]
+            
+            # 1/beta_j = rate into shape
+            self.V_hat[j,j] = np.random.gamma(alpha_j,1/beta_j)
+
+
+    def update_x(self):
+        """
+        Method that updates x
+        
+        As a result, updates x_hat, xxT_hat, sigma_x_hat
+        """
+        
+        # Prep vector to save results to
+        mu_x = np.zeros((self.m, 1))
+        
+        # Update each element of x
+        for j in range(self.m):
+            if j == 0:
+                # First iter set remainder (needed for update)
+                yRemainder = np.copy(self.y)
+                yRemainder = yRemainder - (self.M[:,1:] @ (self.x_hat[1:,:]))
+            else:
+                # Update remainder to always subtract calculated x
+                yRemainder = yRemainder\
+                    + (self.M[:,j] * (self.x_hat[j,0])).reshape(-1,1)\
+                    - (self.M[:,j-1] * (mu_x[j-1,0])).reshape(-1,1)
+            
+            # For numerical stability
+            if np.dot(self.M[:,j],self.M[:,j]) <= 1e-20:
+                mu_x[j,0] = self.x_hat[j,0]
+                continue
+            
+            # Calculate sigma for given x
+            sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + self.V_hat[j,j])
+            if self.omega_hat == 0:
+                sigma_x_j = 0
+            
+            # In case sigma is 0, just return
+            if sigma_x_j == 0:
+                mu_x[j,0] = self.x_hat[j,0]
+                continue
+            
+            # Calculate mu x
+            mu_x_j = sigma_x_j * self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j])
+            
+            # Sample either from tN or N
+            if self._positivity:
+                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
+            else:
+                sampled_x = np.random.normal(mu_x_j, np.sqrt(sigma_x_j))
+            mu_x[j,0] = sampled_x
+        self.x_hat = mu_x
+

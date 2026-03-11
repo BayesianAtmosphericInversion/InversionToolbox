@@ -1,0 +1,208 @@
+import numpy as np
+from models.gibbs_lin.GibbsLinearBayesian import GibbsLinearBayesian
+from models.modelUtils import truncnormSampling
+
+
+class GibbsLSAPC(GibbsLinearBayesian):
+    """
+    Bayesian LS-APC Regression Model - Gibbs sampling
+    Presented in (DOI): https://doi.org/10.48550/arXiv.1706.06908
+    Used in (DOI): https://doi.org/10.5194/gmd-13-5917-2020
+    
+    Uses LVL decomposition to enforce smoothness and sparsity.
+    """
+    
+    def __init__(self, iter_count=1100, warmup = 100,
+                 positivity=False,
+                 generate_history = False, seed=None,
+                 theta_0 = 1e-10, rho_0 = 1e-10,
+                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1,
+                 l_0 = -1, zeta_0 = 1e-2, nu_0 = 1e-2):
+        """
+        Initialization of the model.
+        Mainly prior params are saved and modifications to fit.
+
+        Parameters
+        ----------
+        iter_count : int, optional
+            Number of iterations of fit-loop.
+            The default is 1100.
+        positivity : bool, optional
+            Whether or not to enforce positivity.
+            The default is False.
+        warmpup : int, optional
+            Length of warmup period (measurements taken during this period will not be used to estimate parameters).
+            The default is 100.
+        seed : None/int, optional
+            Seed of RNG, or None for random initial seed.
+            The default is None.
+        generate_history : bool, optional
+            Whether or not to track history.
+            The default is False.
+        theta_0 : double, optional
+            Prior value for theta (used for omega).
+            The default is 1e-10.
+        rho_0 : double, optional
+            Prior value for rho (used for omega).
+            The default is 1e-10.
+        alpha_0 : double, optional
+            Prior value for alpha_j (used for V).
+            The default is 1e-10.
+        beta_0 : double, optional
+            Prior value for beta_j (used for V).
+            The default is 1e-10.
+        v_0 : double, optional
+            Prior value for elements of V (used for V).
+            The default is 1e-10.
+        l_0 : double, optional
+            Prior value for elements of L (used for L).
+            The default is 1e-10.
+        zeta_0 : double, optional
+            Prior value for zeta_j (used for L).
+            The default is 1e-2.
+        nu_0 : double, optional
+            Prior value for nu_j (used for L).
+            The default is 1e-2.
+        """
+        
+        # Init the basic structure of a model
+        super().__init__(iter_count=iter_count, warmup = warmup,
+                     positivity=positivity,
+                     generate_history = generate_history, seed=seed,
+                     theta_0 = theta_0, rho_0 = rho_0)
+        
+        # Prior values
+        self.alpha_0 = alpha_0
+        self.beta_0 = beta_0
+        self.v_0 = v_0
+        self.l_0 = l_0
+        self.zeta_0 = zeta_0
+        self.nu_0 = nu_0
+
+
+    def init_update(self, y, M):
+        """
+        Init before update. Sets up variables before optimization starts.
+        Splitted from init as this requires y and M.
+        
+        For LS-APC: 
+            sets V_hat to corresponding v_0
+            and sets L to match l_0.
+
+        Parameters
+        ----------
+        y : np.array, (p,1)
+            vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        """
+        
+        super().init_update(y,M)
+        self.V_hat = self.v_0 * np.eye(self.m)
+        self.L_hat = np.eye(self.m) + self.l_0 * np.eye(self.m, k=-1)
+        self.psi_hat = np.ones(self.m-1)
+
+
+    def update_omega(self):
+        """
+        Method that updates omega_hat
+        """
+        
+        theta = self.theta_0 + self.p/2
+        rho = self.rho_0\
+            + (1/2) * np.sum(np.power((self.M @ self.x_hat)-self.y,2))
+        
+        # 1/rho = rate into shape
+        self.omega_hat = np.random.gamma(theta, 1/rho)
+
+
+    def update_V(self):
+        """
+        Method that updates V_hat
+        """
+        
+        for j in range(0,self.m):
+            alpha_j = self.alpha_0 + 1/2
+            beta_j = self.beta_0 + 1/2 * np.sum(np.multiply(self.x_hat[j:,:] @ self.x_hat[j:,:].T,
+                                                            self.L_hat[j:,j].reshape(-1,1) @ self.L_hat[j:,j].reshape(-1,1).T))
+            
+            # 1/beta_j = rate into shape
+            self.V_hat[j,j] = np.random.gamma(alpha_j,1/beta_j)
+
+
+    def update_L_psi(self):
+        """
+        Method that updates L and psi (parameter of variance)
+        """
+        for j in range(0,self.m-1): 
+            # update l_j
+            sigma_Lj = 1/(self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j+1,0] + self.psi_hat[j])
+            mu_Lj = sigma_Lj * (-self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j,0] + self.l_0 * self.psi_hat[j])
+            self.L_hat[j+1,j] = np.random.normal(mu_Lj, np.sqrt(sigma_Lj))
+            
+            # update psi_j
+            zeta_j = self.zeta_0 + 1/2
+            
+            nu_j = self.nu_0 + 1/2 * (self.L_hat[j+1,j] - self.l_0) * (self.L_hat[j+1,j] - self.l_0)
+            self.psi_hat[j] = np.random.gamma(zeta_j,1/nu_j)
+
+
+    def update_x(self):
+        """
+        Method that updates x
+        
+        As a result, updates x_hat, sigma_x_hat
+        """
+        
+        # Prep vector to save results to
+        mu_x = np.zeros((self.m, 1))
+        
+        # Update each element of x
+        for j in range(self.m):
+            if j == 0:
+                # First iter set remainder (needed for update)
+                yRemainder = np.copy(self.y)
+                yRemainder = yRemainder - (self.M[:,1:] @ (self.x_hat[1:,:]))
+            else:
+                # Update remainder to always subtract calculated x
+                yRemainder = yRemainder\
+                    + (self.M[:,j] * (self.x_hat[j,0])).reshape(-1,1)\
+                    - (self.M[:,j-1] * (mu_x[j-1,0])).reshape(-1,1)
+            
+            # For numerical stability
+            if np.dot(self.M[:,j],self.M[:,j]) <= 1e-20:
+                mu_x[j,0] = self.x_hat[j,0]
+                continue
+            
+            # Calculate sigma for given x
+            sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + (self.L_hat @ self.V_hat @ self.L_hat.T)[j,j])
+            if self.omega_hat == 0:
+                sigma_x_j = 0
+            
+            # In case sigma is 0, just return
+            if sigma_x_j == 0:
+                mu_x[j,0] = self.x_hat[j,0]
+                continue
+            
+            # Calculate mu x
+            select_x = np.zeros_like(self.x_hat)
+            select_x[j,0] = 1
+            mu_x_FM = self.x_hat.copy()
+            for new_j in range(j):
+                mu_x_FM[new_j,0] = mu_x[new_j,0]
+            mu_x_FM[j,0] = 0
+            
+            # interaction elements from xTLVLTx -> rise of x_i x_j (i != j) elements
+            # sum to remove extra dimensions
+            newInteractionElement = np.sum(select_x.T @ (self.L_hat @ self.V_hat @ self.L_hat.T) @ mu_x_FM)
+            # -1/2 * 2 * newInteractionElement (2 from symmetry of LVLT)
+            mu_x_j = sigma_x_j * (self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j]) - newInteractionElement)
+            
+            # Sample either from tN or N
+            if self._positivity:
+                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
+            else:
+                sampled_x = np.random.normal(mu_x_j, np.sqrt(sigma_x_j))
+            mu_x[j,0] = sampled_x
+        self.x_hat = mu_x
+

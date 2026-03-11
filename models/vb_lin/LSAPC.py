@@ -1,0 +1,177 @@
+import numpy as np
+from models.GeneralModel import LinearBayesianModel
+
+
+class LSAPC(LinearBayesianModel):
+    """
+    LS-APC Regression Model
+    Presented at (DOI): 10.5194/gmd-9-4297-2016
+    
+    Uses LVLT decomposition to enforce sparsity and smoothness.
+    """
+    
+    def __init__(self, iter_count=100,
+                 positivity=False, correct_positivity_sigma=True,
+                 generate_history = False, theta_0 = 1e-10, rho_0 = 1e-10,
+                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1, l_0 = -1, zeta_0 = 1e-2, nu_0 = 1e-2):
+        """
+        Initialization of the model.
+        Mainly prior params are saved and modifications to fit.
+
+        Parameters
+        ----------
+        iter_count : int, optional
+            Number of iterations of fit-loop.
+            The default is 100.
+        positivity : bool, optional
+            Whether or not to enforce positivity.
+            The default is False.
+        correct_positivity_sigma : bool, optional
+            Whether or not to correct positivity. The default is True.
+        generate_history : bool, optional
+            Whether or not to track history.
+            The default is False.
+        theta_0 : double, optional
+            Prior value for theta (used for omega).
+            The default is 1e-10.
+        rho_0 : double, optional
+            Prior value for rho (used for omega).
+            The default is 1e-10.
+        alpha_0 : double, optional
+            Prior value for alpha_j (used for V).
+            The default is 1e-10.
+        beta_0 : double, optional
+            Prior value for beta_j (used for V).
+            The default is 1e-10.
+        v_0 : double, optional
+            Prior value for elements of V (used for V).
+            The default is 1e-10.
+        l_0 : double, optional
+            Prior value for elements of L (used for L).
+            The default is 1e-10.
+        zeta_0 : double, optional
+            Prior value for zeta_j (used for L).
+            The default is 1e-2.
+        nu_0 : double, optional
+            Prior value for nu_j (used for L).
+            The default is 1e-2.
+        """
+        
+        # Init the basic structure of a model
+        super().__init__(iter_count=iter_count,
+                     positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
+                     generate_history = generate_history, theta_0 = theta_0, rho_0 = rho_0)
+        
+        # Prior values
+        self.alpha_0,self.beta_0 = alpha_0, beta_0
+        self.v_0 = v_0
+        self.l_0 = l_0
+        self.zeta_0, self.nu_0 = zeta_0, nu_0
+
+    def init_update(self, y, M):
+        """
+        Init before update. Sets up variables before optimization starts.
+        Splitted from init as this requires y and M.
+        
+        For LSAPC:
+            sets V_hat to corresponding v_0,
+            sets structure of L_hat to be lower triangular,
+            prepares array for calculation of second moments of L_hat.
+
+        Parameters
+        ----------
+        y : np.array, (p,1)
+            vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        """
+        
+        super().init_update(y,M)
+        self.V_hat = self.v_0 * np.eye(self.m)
+        
+        # Create L matrix corresponding as describe in LS-APC
+        self.L_hat = np.eye(self.m)
+        self.L_hat[1:,:self.m-1] += self.l_0 * np.diag(np.ones(self.m-1))
+        
+        # -1 for the absence of l in the last column (slight memory saving)
+        self.sigma_lj_hat = np.zeros(self.m-1)
+        self.psi_hat = np.ones(self.m-1)
+        
+        self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T # + 0 (in general +2nd moment)
+        # +0 as tmpLVLT is assumed 0 a priori
+
+
+    def calculate_LVLT_hat(self):
+        """
+        Method that updates LVLT
+        """
+        
+        tmpLVLT = np.zeros((self.m, self.m))
+        tmpLVLT[1:,1:] = np.multiply(np.diag(self.sigma_lj_hat), self.V_hat[:self.m-1,:self.m-1])
+        self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T + tmpLVLT
+
+
+    def update_x(self):
+        """
+        Method that updates x
+        
+        As a result, updates x_hat, xxT_hat, sigma_x_hat
+        """
+        
+        self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.LVLT_hat)
+        mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y)
+        
+        # save results
+        self.x_hat = mu_x
+        self.xxT_hat = self.sigma_x_hat + mu_x @ mu_x.T
+
+
+    def update_V(self):
+        """
+        Method that updates V
+        """
+        
+        # Calculates LTxxTL needed for update of V
+        tmpPrep = np.zeros((self.m, self.m))
+        tmpPrep[:self.m-1,:self.m-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self.xxT_hat[1:,1:]))
+        bPrep = (self.L_hat.T @ self.xxT_hat @ self.L_hat + tmpPrep)
+        
+        # update V_hat itself
+        for j in range(self.V_hat.shape[1]):
+            alpha_j = self.alpha_0 + 1/2
+            beta_j = self.beta_0 + 1/2 * bPrep[j, j]
+            self.V_hat[j,j] = alpha_j / beta_j
+
+
+    def update_L_psi(self):
+        """
+        Method that updates L and psi (parameter of variance)
+        """
+        
+        for j in range(0,self.m-1): 
+            # update l_j
+            self.sigma_lj_hat[j] = 1/(self.V_hat[j,j] * self.xxT_hat[j+1,j+1] + self.psi_hat[j])
+            self.L_hat[j+1,j] = self.sigma_lj_hat[j] * (-self.V_hat[j,j] * self.xxT_hat[j,j+1] + self.l_0 * self.psi_hat[j])
+            
+            # update psi_j
+            zeta_j = self.zeta_0 + 1/2
+            posPart_h = self.L_hat[j+1,j] * self.L_hat[j+1,j]\
+                + self.sigma_lj_hat[j] + self.l_0**2
+            
+            negPart_h = -2*self.l_0 * self.L_hat[j+1,j]
+            
+            nu_j = self.nu_0 + 1/2 * (posPart_h + negPart_h)
+            self.psi_hat[j] = zeta_j/nu_j
+        self.calculate_LVLT_hat()
+
+
+    def update_omega(self):
+        """
+        Method that updates omega_hat
+        """
+        
+        theta = self.theta_0 + self.p/2
+        rho = self.rho_0 + (1/2) * ((self.y.T @ self.y)[0,0] 
+                                - 2 * (self.y.T @ self.M @ self.x_hat)[0,0] 
+                                + (np.trace(self.xxT_hat @ self.MTM)))
+        self.omega_hat = theta/rho

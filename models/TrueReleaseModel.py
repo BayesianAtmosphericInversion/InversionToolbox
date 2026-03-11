@@ -1,0 +1,77 @@
+import numpy as np
+from models.GeneralModel import LinearBayesianModel
+
+
+class TrueReleaseModel(LinearBayesianModel):
+    """
+    True release model - a wrapper class around true release for BilinearModel.
+    """
+    
+    def __init__(self, x_true, theta_0 = 1e-10, rho_0 = 1e-10,):
+        """
+        Initialization of the model.
+        Mainly prior params are saved and modifications to fit.
+
+        Parameters
+        ----------
+        x_true : np.array, (m,)
+            True release (x_true).
+        theta_0 : double, optional
+            Prior value for theta (used for omega).
+            The default is 1e-10.
+        rho_0 : double, optional
+            Prior value for rho (used for omega).
+            The default is 1e-10.
+        """
+        
+        # Init the basic structure of a model
+        # iter_count is set to 1 as x is known (passed via x_true)
+        super().__init__(iter_count=1,
+                     positivity=False, correct_positivity_sigma=False,
+                     generate_history = False, theta_0 = theta_0, rho_0 = rho_0)
+        
+        # Prior values
+        self.x_hat = x_true.reshape(-1,1)
+        self.xxT_hat = np.outer(x_true,x_true)
+        # As it is ground truth, it has no variance
+        self.sigma_x_hat = np.zeros_like(self.xxT_hat)
+
+
+    def init_update(self, y, M):
+        """
+        Init before update. Sets up variables before optimization starts.
+        Splitted from init as this requires y and M.
+
+        Parameters
+        ----------
+        y : np.array, (p,1)
+            vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        """
+        
+        super().init_update(y,M)
+        # Check validity
+        if M.shape[1] != self.x_hat.shape[0]:
+            raise ValueError("Shape mismatch on x_true and M")
+
+
+    def update_x(self):
+        """
+        Method that updates x
+        """
+        
+        # Do nothing, x_hat is updated
+        return
+
+
+    def update_omega(self):
+        """
+        Method that updates omega_hat
+        """
+        
+        theta = self.theta_0 + self.p/2
+        rho = self.rho_0 + (1/2) * ((self.y.T @ self.y)[0,0] 
+                                - 2 * (self.y.T @ self.M @ self.x_hat)[0,0] 
+                                + (np.trace(self.xxT_hat @ self.MTM)))
+        self.omega_hat = theta/rho

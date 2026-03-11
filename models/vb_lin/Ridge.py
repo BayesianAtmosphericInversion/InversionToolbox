@@ -1,0 +1,123 @@
+import numpy as np
+from models.GeneralModel import LinearBayesianModel
+
+
+class Ridge(LinearBayesianModel):
+    """
+    Bayesian Ridge Regression Model
+    Presented in (DOI): https://doi.org/10.1007/978-94-017-2219-3_3
+    
+    Uses scalar v to create v*I matrix.
+    This is corresponds to the ARD prior, creating ridge regression.
+    """
+    
+    def __init__(self, iter_count=100,
+                 positivity=False, correct_positivity_sigma=True,
+                 generate_history = False, seed = None,
+                 theta_0 = 1e-10, rho_0 = 1e-10,
+                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1):
+        """
+        Initialization of the model.
+        Mainly prior params are saved and modifications to fit.
+
+        Parameters
+        ----------
+        iter_count : int, optional
+            Number of iterations of fit-loop.
+            The default is 100.
+        positivity : bool, optional
+            Whether or not to enforce positivity.
+            The default is False.
+        correct_positivity_sigma : bool, optional
+            Whether or not to correct positivity. The default is True.
+        generate_history : bool, optional
+            Whether or not to track history.
+            The default is False.
+        theta_0 : double, optional
+            Prior value for theta (used for omega).
+            The default is 1e-10.
+        rho_0 : double, optional
+            Prior value for rho (used for omega).
+            The default is 1e-10.
+        alpha_0 : double, optional
+            Prior value for alpha_j (used for V).
+            The default is 1e-10.
+        beta_0 : double, optional
+            Prior value for beta_j (used for V).
+            The default is 1e-10.
+        v_0 : double, optional
+            Prior value for elements of V (used for V).
+            The default is 1e-10.
+        """
+        
+        # Init the basic structure of a model
+        super().__init__(iter_count=iter_count,
+                     positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
+                     generate_history = generate_history, theta_0 = theta_0, rho_0 = rho_0)
+        
+        # Prior values
+        self.alpha_0 = alpha_0
+        self.beta_0 = beta_0
+        self.v_0 = v_0
+
+
+    def init_update(self, y, M):
+        """
+        Init before update. Sets up variables before optimization starts.
+        Splitted from init as this requires y and M.
+        
+        For ridge: sets V_hat to corresponding v_0
+
+        Parameters
+        ----------
+        y : np.array, (p,1)
+            vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        """
+        
+        super().init_update(y,M)
+        self.V_hat = self.v_0 * np.eye(self.m)
+
+
+    def update_x(self):
+        """
+        Method that updates x
+        
+        As a result, updates x_hat, xxT_hat, sigma_x_hat
+        """
+        
+        self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.V_hat)
+        mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y)
+        
+        # save results
+        self.x_hat = mu_x
+        self.xxT_hat = self.sigma_x_hat + mu_x @ mu_x.T
+
+
+    def update_V(self):
+        """
+        Method that updates V_hat
+        """
+        
+        alpha_j = self.alpha_0 + self.V_hat.shape[1]/2
+        
+        # Calculate beta_j - it contains all beta_j from Sparse summed together
+        beta_j = self.beta_0
+        for j in range(self.V_hat.shape[1]):
+            beta_j += 1/2 * self.xxT_hat[j, j]
+        
+        # Update entire V_hat
+        self.V_hat = (alpha_j/beta_j) * np.eye(self.V_hat.shape[1])
+
+
+    def update_omega(self):
+        """
+        Method that updates omega_hat
+        """
+        
+        theta = self.theta_0 + self.p/2
+        rho = self.rho_0 + (1/2) * ((self.y.T @ self.y)[0,0] 
+                                - 2 * (self.y.T @ self.M @ self.x_hat)[0,0] 
+                                + (np.trace(self.xxT_hat @ self.MTM)))
+        self.omega_hat = theta/rho
