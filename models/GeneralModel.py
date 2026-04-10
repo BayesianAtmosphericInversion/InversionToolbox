@@ -1,13 +1,11 @@
 import numpy as np
 import models.modelUtils as modelUtils
+import warnings
 
 
-# TODO warning pokud nezkonverguje
-# - omega_hat se "mění" nějaká procenta
-# - mění se celková emise
-# - V
-# vše relativní (samozřejmě relativní vůči daným parametrům)
-# s parametrem k (konvergence_check_durration), threshold?
+class ConvergenceWarning(UserWarning):
+    # Convergence warning
+    pass
 
 
 class BayesianModelUseInterface:
@@ -20,7 +18,8 @@ class BayesianModelUseInterface:
     
     def __init__(self, iter_count=100,
                  positivity=False, correct_positivity_sigma=True,
-                 generate_history = False):
+                 generate_history = True,
+                 flag_check_convergence = True, convergence_limit_iter = 20):
         """
         Initialization of interface. Parameters influence fit.
 
@@ -37,7 +36,15 @@ class BayesianModelUseInterface:
             The default is True.
         generate_history : bool, optional
             Whether or not to track history.
-            The default is False.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
         """
         
         self._fitted = False
@@ -47,6 +54,40 @@ class BayesianModelUseInterface:
         
         self._generate_history = generate_history
         self._history = None
+        self._iter_convergence = -1
+        
+        # store k+1 value to check k iters
+        self._flag_check_convergence = flag_check_convergence
+        self._iter_check_history = convergence_limit_iter+1
+        self._convergence_x = [None]*self._iter_check_history
+        self._convergence_omega = [None]*self._iter_check_history
+        self._convergence_V = [None]*self._iter_check_history
+        self._allowed_deviance = 0.05
+        self._allowed_deviance_norm_x = 0.01
+        
+        if self._flag_check_convergence:
+            if self._iter_check_history > self._iter_count:
+                raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
+
+
+    def convergence_hist(self):
+        """
+        Historization for convergence
+        """
+        
+        # Default unimplemented - implemented in child classes
+        
+        pass
+
+
+    def convergence_check(self):
+        """
+        Check of convergence based on stored history
+        """
+        
+        # Default unimplemented - implemented in child classes
+        
+        pass
 
 
     def fit(self, y, M, MTM = None, omega_hat = None, skip_standard_init = False):
@@ -59,7 +100,7 @@ class BayesianModelUseInterface:
             measurements, assumed: y = Mx + epsilon.
         M : np.array, (p,m)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (p,m), optional
+        MTM : np.array, (m,m), optional
             Second moment of M. If None, calculated by M.T @ M.
             Used for bilinear model (second moment of M_tilde).
             The default is None.
@@ -100,6 +141,12 @@ class BayesianModelUseInterface:
             # represents variance of noise
             self.update_omega()
             
+            # update history for convergence only
+            if self._flag_check_convergence:
+                # Check only near end (no need to waste space)
+                if iter_i >= self._iter_count - self._iter_check_history:
+                    self.convergence_hist()
+            
             # Update history if history is set
             if self._generate_history:
                 self.update_history()
@@ -109,10 +156,13 @@ class BayesianModelUseInterface:
             self._history = self.history
         self._fitted = True
         
+        if self._flag_check_convergence:
+            self.convergence_check()
+        
         return self
 
 
-    def fittedValues(self):
+    def getFittedValues(self):
         """
         Method for retriving standard values.
 
@@ -125,7 +175,7 @@ class BayesianModelUseInterface:
         -------
         mu_x : np.array, (m,)
             expected value of vector x.
-        sigma_x : np.array, (m,)
+        sigma_x : np.array, (m,m)
             expected value of sigma_x.
         omega_hat : double
             scalar representing accuracy of model (Inverse variance of noise).
@@ -133,7 +183,7 @@ class BayesianModelUseInterface:
         
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        mu_x, sigma_x, omega_hat = self.get_fitted_values()
+        mu_x, sigma_x, omega_hat = self._fittedValues()
         return mu_x, sigma_x, omega_hat
 
 
@@ -176,16 +226,16 @@ class BayesianModelUseInterface:
 
         Returns
         -------
-        y_hat : np.array, (m,)
+        y_hat : np.array, (p,)
             Prediction of y.
-        y_std : np.array, (m,)
+        y_std : np.array, (p,)
             Prediction of standard deviation.
             Plot uncertainty with (y_hat-y_std, y_hat+y_std).
         """
         
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        mu_x, sigma_x, _ = self.get_fitted_values()
+        mu_x, sigma_x, _ = self._fittedValues()
         predict = M @ (mu_x.reshape(-1,1))
         predict_conf_std = M @ np.sqrt(np.diag(sigma_x).reshape(-1,1))
         return predict.reshape(-1), predict_conf_std.reshape(-1)
@@ -202,7 +252,9 @@ class LinearBayesianModel(BayesianModelUseInterface):
     
     def __init__(self, iter_count=100,
                  positivity=False, correct_positivity_sigma=True,
-                 generate_history = False, theta_0 = 1e-10, rho_0 = 1e-10):
+                 generate_history = True,
+                 flag_check_convergence = True, convergence_limit_iter = 20,
+                 theta_0 = 1e-10, rho_0 = 1e-10):
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -219,7 +271,15 @@ class LinearBayesianModel(BayesianModelUseInterface):
             Whether or not to correct positivity. The default is True.
         generate_history : bool, optional
             Whether or not to track history.
-            The default is False.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
         theta_0 : double, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
@@ -231,12 +291,13 @@ class LinearBayesianModel(BayesianModelUseInterface):
         # Init the interface
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
-                     generate_history = generate_history)
+                     generate_history = generate_history,
+                     flag_check_convergence = flag_check_convergence,
+                     convergence_limit_iter = convergence_limit_iter)
         
         # Init basic model
         # Preparation of used moments for updates
         self.x_hat, self.xxT_hat, self.sigma_x_hat = None, None, None
-        self.omega_hat = None
         
         # Preparation of y,M (init in init_update)
         self.y = None
@@ -253,7 +314,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
     def init_update(self, y, M):
         """
         Init before update. Sets up variables before optimization starts.
-        Splitted from init as this requires y and M.
+        Split from init as this requires y and M.
 
         Parameters
         ----------
@@ -283,7 +344,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         ----------
         M : np.array, (p,m)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (p,m), optional
+        MTM : np.array, (m,m), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
         omega_hat : double, optional
@@ -301,7 +362,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
             self.omega_hat = 1/np.ndarray.max(self.MTM)
 
 
-    def get_fitted_values(self):
+    def _fittedValues(self):
         """
         Getter for fitted values: x_hat, sigma_x_hat, omega_hat
 
@@ -377,7 +438,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
 
     def update_omega(self):
         """
-        Method that updates omega_hat
+        Method that updates omega
         """
         
         # Default unimplemented - implemented in child classes
@@ -403,6 +464,63 @@ class LinearBayesianModel(BayesianModelUseInterface):
         self.history["omega_hat"].append(self.omega_hat) 
 
 
+    def convergence_hist(self):
+        """
+        Historization for convergence
+        """
+        self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
+        
+        self._convergence_x[self._iter_convergence] = np.linalg.norm(self.x_hat, 1)
+        self._convergence_omega[self._iter_convergence] = self.omega_hat
+        self._convergence_V[self._iter_convergence] = np.diag(self.V_hat)
+
+
+    def convergence_check(self):
+        """
+        Check of convergence based on stored history
+        """
+        
+        converged_x = True
+        converged_omega = True
+        converged_V = True
+        
+        for i in range(1,self._iter_check_history):
+            true_index = (i+self._iter_convergence)%self._iter_check_history
+            
+            # Check norm_1(x)
+            valRelative = self._convergence_x[true_index]/self._convergence_x[self._iter_convergence]
+            if valRelative > 1:
+                valRelative = 1/valRelative
+            if 1-valRelative > self._allowed_deviance_norm_x:
+                converged_x = False
+            
+            # Check omega_hat
+            valRelative = self._convergence_omega[true_index]/self._convergence_omega[self._iter_convergence]
+            if valRelative > 1:
+                valRelative = 1/valRelative
+            if 1-valRelative > self._allowed_deviance:
+                converged_omega = False
+            
+            # Check V
+            valRelative = np.divide(self._convergence_V[true_index],self._convergence_V[self._iter_convergence])
+            for j in range(len(valRelative)):
+                if valRelative[j] > 1:
+                    valRelative[j] = 1/valRelative[j]
+            valRelative = np.mean(valRelative)
+            if 1-valRelative > self._allowed_deviance:
+                converged_V = False
+        
+        # To force visibilty of warning
+        warnings.simplefilter("always", ConvergenceWarning)
+        
+        if not converged_x:
+            warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+        if not converged_omega:
+            warnings.warn("Not converged on omega_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
+        if not converged_V:
+            warnings.warn("Not converged on averaged value of V_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
+
+
     def update_custom(self):
         """
         Additional custom updates can be inserted here.
@@ -410,3 +528,4 @@ class LinearBayesianModel(BayesianModelUseInterface):
         """
         
         return
+

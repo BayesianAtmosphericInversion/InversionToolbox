@@ -4,7 +4,6 @@ from models.bias_corr.GeneralBilinearModel import BilinearModelUserInterface
 
 import warnings
 
-# TODO otestovat Gibbse (po updatu)
 
 class ElasticBilinearModel(BilinearModelUserInterface):
     """
@@ -16,16 +15,23 @@ class ElasticBilinearModel(BilinearModelUserInterface):
     
     def __init__(self, model_inner,
                  iter_count=100, reduced_iter_count_IM = 10, correct_positivity_sigma = False,
-                 generate_history = False, range_interval_constant = 1.1,
+                 generate_history = True, 
+                 flag_check_convergence = True, convergence_limit_iter = 20,
+                 range_interval_constant = 1.1,
                  theta_0 = 1e-10, rho_0 = 1e-10,
                  l_0 = 0, indexL = None,
                  kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-2, eta_h_0 = 1e-2,
                  kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-2, eta_v_0 = 1e-2,
                  kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-2, eta_t_0 = 1e-2,
-                 print_progress = 0):
+                 print_progress = 0,
+                 reduced_warmup_IM = None,
+                 mix_H_order = False, seed = None):
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
+        
+        **kwargs are then passed into the innerModel after first iter
+        As such, they must be compatible with the init of the 
 
         Parameters
         ----------
@@ -43,7 +49,15 @@ class ElasticBilinearModel(BilinearModelUserInterface):
             The default is True.
         generate_history : bool, optional
             Whether or not to track history.
-            The default is False.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
         range_interval_constant : double, optional
             Constant that creates a range [-value, +value] bounding Lx x from [h,v,t].
             The default is 1.1.
@@ -55,7 +69,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
             The default is 1e-10.
         l_0 : double, optional
             Prior value for elements of L (used for L).
-            The default is 1e-10.
+            The default is 0.
         indexL : None/np.array (p,p), optional
             Index lower diagonal matrix enforcing covariance interactions.
             Values should be 1 for active elements, 0 non-active.
@@ -81,13 +95,19 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         print_progress : int, optional
             Whether or not to print each print_progress-iterations.
             The default is 0.
+        reduced_warmup_IM : None/int, optional
+            None = does no reduction (compatible with models without warmup).
+            int = sets value of warmup in model_inner to the value passed (after first iteration).
+            Set this parameter to non-None value only for Gibbs inner model.
+            The default is None.
         """
         
         # Init the basic structure of a model
         super().__init__(model_inner, iter_count=iter_count, reduced_iter_count_IM=reduced_iter_count_IM,
                      generate_history = generate_history,
+                     flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
                      correct_positivity_sigma = correct_positivity_sigma,
-                     print_progress=print_progress)
+                     print_progress=print_progress, reduced_warmup_IM = reduced_warmup_IM )
         
         # Prior values
         self.theta_0 = theta_0
@@ -111,48 +131,75 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.l_0 = l_0
         self.indexL = indexL
         self.range_interval_constant = range_interval_constant
+        
+        self._mix_H_order = mix_H_order
+        self._rng_mixing = np.random.default_rng(seed)
 
 
-    def generate_default_L(self):
-        # Default L is Sparse (LVLT reduces to V), but gives warning
+    def _generateDefaultL(self):
+        """
+        Generates default indexL as zero-diagonal identity (Sparse-equivalent).
+        Issues a warning as the model runs without spatial topology.
+        """
+
         warnings.warn("indexL was not passed (is None), model runs without topology and is using default Sparse model for all bias-corr coeficients H")
         self.indexL = 0*np.eye(self.p)
 
 
-    def isLValid(self):
+    def _isLValid(self):
+        """
+        Validates shape and diagonal constraints of indexL.
+
+        Returns
+        -------
+        bool
+            True if indexL is 2D, square, matches M row dimension, and has zero diagonal.
+        """
+
         no_extra_shape = len(self.indexL.shape) == 2
         is_indexL_square = self.indexL.shape[0] == self.indexL.shape[1]
         do_dimensions_match = self.indexL.shape[0] == self.M.shape[0]
-        
+
         # Check no value on diag
         for val in np.diag(self.indexL):
             if val != 0:
                 return False
-        
+
         return no_extra_shape and is_indexL_square and do_dimensions_match
 
 
     def init_update(self, y, M, Mh, Mv, Mt):
+        """
+        Init before update. Sets up variables before optimization starts.
+        Split from init as this requires y and all M matrices.
+
+        For ElasticBilinearModel:
+            initializes M_tilde to M, bias correction matrices (Hh, Hv, Ht) to zero,
+            lower triangular L matrices (Lh, Lv, Lt) with prior l_0 on off-diagonal,
+            per-column covariance arrays of L, and precomputes active index structures.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            Vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        Mh : np.array, (p,m)
+            Horizontal SRS matrix of system.
+        Mv : np.array, (p,m)
+            Vertical SRS matrix of system.
+        Mt : np.array, (p,m)
+            Time SRS matrix of system.
+        """
+
         # Init basic update
         super().init_update(y, M, Mh, Mv, Mt)
         
-        # Save Ms
-        self.M, self.Mh, self.Mv, self.Mt = M, Mh, Mv, Mt
-        self.p = self.M.shape[0]
-        self.m = self.M.shape[1]
-        
-        # Init M_tilde
-        self.M_tilde = self.M.copy()
-        self.MTM_tilde = self.M_tilde.T @ self.M_tilde
-        
-        # Save y
-        self.y = y.reshape(-1,1)
-        
         # Init L
         if self.indexL is None:
-            self.generate_default_L()
+            self._generateDefaultL()
         else:
-            if not self.isLValid():
+            if not self._isLValid():
                 raise ValueError("Size of indexL mis-match detected. L needs to be matrix of shape m x m [M is of shape m x n]")
         
         # Init rest
@@ -192,33 +239,68 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.psit_hat = 1.0 * self.indexLIn.copy()
 
 
-    def _fitBiasCorr(self):
-        # update omega
-        self.update_omega()
-        
-        # update Hh
+    def _updateHh(self):
+        """
+        Runs generic H update for horizontal direction and stores HhMh_hat.
+        """
+
         self.hh_hat, self.sigma_h_hat, self.hhhh_hat,\
         self.Lh_hat, self.arr_sigma_Lh_j_hat, self.LhWhLhT_hat, self.psih_hat = self.update_H_generic(self.Mh,
                                                                                                self.HvMv_hat, self.HtMt_hat, self.Lh_hat,
                                                                                                self.arr_sigma_Lh_j_hat, self.LhWhLhT_hat, self.psih_hat,
                                                                                                    self.kappa_h_0, self.nu_h_0, self.zeta_h_0, self.eta_h_0)
         self.HhMh_hat = self.hh_hat.reshape(-1, 1) * self.Mh
-        
-        # update Hv
+
+
+    def _updateHv(self):
+        """
+        Runs generic H update for vertical direction and stores HvMv_hat.
+        """
+
         self.hv_hat, self.sigma_v_hat, self.hvhv_hat,\
         self.Lv_hat, self.arr_sigma_Lv_j_hat, self.LvWvLvT_hat, self.psiv_hat = self.update_H_generic(self.Mv,
                                                                                                self.HhMh_hat, self.HtMt_hat, self.Lv_hat,
                                                                                                self.arr_sigma_Lv_j_hat, self.LvWvLvT_hat, self.psiv_hat,
                                                                                                    self.kappa_v_0, self.nu_v_0, self.zeta_v_0, self.eta_v_0)
         self.HvMv_hat = self.hv_hat.reshape(-1, 1) * self.Mv
-        
-        # update Ht
+
+
+    def _updateHt(self):
+        """
+        Runs generic H update for temporal dimension and stores HtMt_hat.
+        """
+
         self.ht_hat, self.sigma_t_hat, self.htht_hat,\
         self.Lt_hat, self.arr_sigma_Lt_j_hat, self.LtWtLtT_hat, self.psit_hat = self.update_H_generic(self.Mt,
                                                                                                self.HhMh_hat, self.HvMv_hat, self.Lt_hat,
                                                                                                self.arr_sigma_Lt_j_hat, self.LtWtLtT_hat, self.psit_hat,
                                                                                                    self.kappa_t_0, self.nu_t_0, self.zeta_t_0, self.eta_t_0)
         self.HtMt_hat = self.ht_hat.reshape(-1, 1) * self.Mt
+
+
+    def _fitBiasCorr(self):
+        """
+        # TODO: add docstring
+        """
+
+        # update omega
+        self.update_omega()
+        order = [0,1,2]
+        
+        if self._mix_H_order:
+            # randomly permute array
+            order = self._rng_mixing.permutation(order)
+        
+        for val in order:
+            if val == 0:
+                # update Hh
+                self._updateHh()
+            if val == 1:
+                # update Hv
+                self._updateHv()
+            if val == 2:
+                # update Ht
+                self._updateHt()
         
         # update Mtilde
         self.update_Mtilde()
@@ -295,7 +377,6 @@ class ElasticBilinearModel(BilinearModelUserInterface):
             # if len(off_rows) > 0:
                 # local_off = off_rows - j # local in [0, p-j)
                 # nu_j += np.sum(arr_sigma_L_j_hat[j][1:,1:] * hSMHat[j:, j:][np.ix_(local_off, local_off)])
-            
             # nu[j] = nu_j
             
             # Optimized used version

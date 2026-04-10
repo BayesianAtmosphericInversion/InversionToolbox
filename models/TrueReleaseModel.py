@@ -28,6 +28,7 @@ class TrueReleaseModel(LinearBayesianModel):
         # iter_count is set to 1 as x is known (passed via x_true)
         super().__init__(iter_count=1,
                      positivity=False, correct_positivity_sigma=False,
+                     flag_check_convergence = False,
                      generate_history = False, theta_0 = theta_0, rho_0 = rho_0)
         
         # Prior values
@@ -67,7 +68,7 @@ class TrueReleaseModel(LinearBayesianModel):
 
     def update_omega(self):
         """
-        Method that updates omega_hat
+        Method that updates omega
         """
         
         theta = self.theta_0 + self.p/2

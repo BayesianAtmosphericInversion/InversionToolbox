@@ -12,8 +12,11 @@ class LSAPC(LinearBayesianModel):
     
     def __init__(self, iter_count=100,
                  positivity=False, correct_positivity_sigma=True,
-                 generate_history = False, theta_0 = 1e-10, rho_0 = 1e-10,
-                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1, l_0 = -1, zeta_0 = 1e-2, nu_0 = 1e-2):
+                 generate_history = True,
+                 flag_check_convergence = True, convergence_limit_iter = 20,
+                 theta_0 = 1e-10, rho_0 = 1e-10,
+                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1.0,
+                 l_0 = -1.0, zeta_0 = 1e-2, nu_0 = 1e-2):
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -30,7 +33,15 @@ class LSAPC(LinearBayesianModel):
             Whether or not to correct positivity. The default is True.
         generate_history : bool, optional
             Whether or not to track history.
-            The default is False.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
         theta_0 : double, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
@@ -45,10 +56,10 @@ class LSAPC(LinearBayesianModel):
             The default is 1e-10.
         v_0 : double, optional
             Prior value for elements of V (used for V).
-            The default is 1e-10.
+            The default is 1.0.
         l_0 : double, optional
             Prior value for elements of L (used for L).
-            The default is 1e-10.
+            The default is -1.0.
         zeta_0 : double, optional
             Prior value for zeta_j (used for L).
             The default is 1e-2.
@@ -60,7 +71,10 @@ class LSAPC(LinearBayesianModel):
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
-                     generate_history = generate_history, theta_0 = theta_0, rho_0 = rho_0)
+                     generate_history = generate_history,
+                     flag_check_convergence = flag_check_convergence,
+                     convergence_limit_iter = convergence_limit_iter,
+                     theta_0 = theta_0, rho_0 = rho_0)
         
         # Prior values
         self.alpha_0,self.beta_0 = alpha_0, beta_0
@@ -68,10 +82,11 @@ class LSAPC(LinearBayesianModel):
         self.l_0 = l_0
         self.zeta_0, self.nu_0 = zeta_0, nu_0
 
+
     def init_update(self, y, M):
         """
         Init before update. Sets up variables before optimization starts.
-        Splitted from init as this requires y and M.
+        Split from init as this requires y and M.
         
         For LSAPC:
             sets V_hat to corresponding v_0,
@@ -97,15 +112,15 @@ class LSAPC(LinearBayesianModel):
         self.sigma_lj_hat = np.zeros(self.m-1)
         self.psi_hat = np.ones(self.m-1)
         
-        self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T # + 0 (in general +2nd moment)
+        self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T  # + 0 (in general +2nd moment)
         # +0 as tmpLVLT is assumed 0 a priori
 
 
-    def calculate_LVLT_hat(self):
+    def _calculate_LVLT_hat(self):
         """
         Method that updates LVLT
         """
-        
+
         tmpLVLT = np.zeros((self.m, self.m))
         tmpLVLT[1:,1:] = np.multiply(np.diag(self.sigma_lj_hat), self.V_hat[:self.m-1,:self.m-1])
         self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T + tmpLVLT
@@ -162,12 +177,12 @@ class LSAPC(LinearBayesianModel):
             
             nu_j = self.nu_0 + 1/2 * (posPart_h + negPart_h)
             self.psi_hat[j] = zeta_j/nu_j
-        self.calculate_LVLT_hat()
+        self._calculate_LVLT_hat()
 
 
     def update_omega(self):
         """
-        Method that updates omega_hat
+        Method that updates omega
         """
         
         theta = self.theta_0 + self.p/2

@@ -13,9 +13,10 @@ class Ridge(LinearBayesianModel):
     
     def __init__(self, iter_count=100,
                  positivity=False, correct_positivity_sigma=True,
-                 generate_history = False, seed = None,
+                 generate_history = True,
+                 flag_check_convergence = True, convergence_limit_iter = 20,
                  theta_0 = 1e-10, rho_0 = 1e-10,
-                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1):
+                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1.0):
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -32,7 +33,15 @@ class Ridge(LinearBayesianModel):
             Whether or not to correct positivity. The default is True.
         generate_history : bool, optional
             Whether or not to track history.
-            The default is False.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
         theta_0 : double, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
@@ -40,20 +49,23 @@ class Ridge(LinearBayesianModel):
             Prior value for rho (used for omega).
             The default is 1e-10.
         alpha_0 : double, optional
-            Prior value for alpha_j (used for V).
+            Prior value for alpha (used for V).
             The default is 1e-10.
         beta_0 : double, optional
-            Prior value for beta_j (used for V).
+            Prior value for beta (used for V).
             The default is 1e-10.
         v_0 : double, optional
             Prior value for elements of V (used for V).
-            The default is 1e-10.
+            The default is 1.0.
         """
         
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
-                     generate_history = generate_history, theta_0 = theta_0, rho_0 = rho_0)
+                     generate_history = generate_history,
+                     flag_check_convergence = flag_check_convergence,
+                     convergence_limit_iter = convergence_limit_iter,
+                     theta_0 = theta_0, rho_0 = rho_0)
         
         # Prior values
         self.alpha_0 = alpha_0
@@ -64,7 +76,7 @@ class Ridge(LinearBayesianModel):
     def init_update(self, y, M):
         """
         Init before update. Sets up variables before optimization starts.
-        Splitted from init as this requires y and M.
+        Split from init as this requires y and M.
         
         For ridge: sets V_hat to corresponding v_0
 
@@ -97,23 +109,23 @@ class Ridge(LinearBayesianModel):
 
     def update_V(self):
         """
-        Method that updates V_hat
+        Method that updates V
         """
-        
-        alpha_j = self.alpha_0 + self.V_hat.shape[1]/2
-        
-        # Calculate beta_j - it contains all beta_j from Sparse summed together
-        beta_j = self.beta_0
-        for j in range(self.V_hat.shape[1]):
-            beta_j += 1/2 * self.xxT_hat[j, j]
-        
+
+        alpha = self.alpha_0 + self.m/2
+
+        # Calculate beta - it contains all beta_j from Sparse summed together
+        beta = self.beta_0
+        for j in range(self.m):
+            beta += 1/2 * self.xxT_hat[j, j]
+
         # Update entire V_hat
-        self.V_hat = (alpha_j/beta_j) * np.eye(self.V_hat.shape[1])
+        self.V_hat = (alpha/beta) * np.eye(self.m)
 
 
     def update_omega(self):
         """
-        Method that updates omega_hat
+        Method that updates omega
         """
         
         theta = self.theta_0 + self.p/2

@@ -14,9 +14,12 @@ class GibbsRidge(GibbsLinearBayesian):
     
     def __init__(self, iter_count=1100, warmup = 100,
                  positivity=False,
-                 generate_history = False, seed = None,
+                 generate_history = True,
+                 flag_check_convergence = True, convergence_limit_iter = 20,
+                 seed = None,
                  theta_0 = 1e-10, rho_0 = 1e-10,
-                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1):
+                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1,
+                 skip_zero_columns = False):
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -29,7 +32,7 @@ class GibbsRidge(GibbsLinearBayesian):
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
-        warmpup : int, optional
+        warmup : int, optional
             Length of warmup period (measurements taken during this period will not be used to estimate parameters).
             The default is 100.
         seed : None/int, optional
@@ -37,7 +40,15 @@ class GibbsRidge(GibbsLinearBayesian):
             The default is None.
         generate_history : bool, optional
             Whether or not to track history.
-            The default is False.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than (iter_count - warmup).
+            The default is 20.
         theta_0 : double, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
@@ -45,21 +56,29 @@ class GibbsRidge(GibbsLinearBayesian):
             Prior value for rho (used for omega).
             The default is 1e-10.
         alpha_0 : double, optional
-            Prior value for alpha_j (used for V).
+            Prior value for alpha (used for V).
             The default is 1e-10.
         beta_0 : double, optional
-            Prior value for beta_j (used for V).
+            Prior value for beta (used for V).
             The default is 1e-10.
         v_0 : double, optional
             Prior value for elements of V (used for V).
-            The default is 1e-10.
+            The default is 1.0.
+        skip_zero_columns : bool, optional
+            Whether or not to skip zero columns of M before fitting.
+            Recommended if estimation collapses.
+            The default is False.
         """
-        
+
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count, warmup = warmup,
                      positivity=positivity,
-                     generate_history = generate_history, seed=seed,
-                     theta_0 = theta_0, rho_0 = rho_0)
+                     generate_history = generate_history,
+                     flag_check_convergence = flag_check_convergence,
+                     convergence_limit_iter = convergence_limit_iter,
+                     seed=seed,
+                     theta_0 = theta_0, rho_0 = rho_0,
+                     skip_zero_columns = skip_zero_columns)
         
         # Prior values
         self.alpha_0 = alpha_0
@@ -70,7 +89,7 @@ class GibbsRidge(GibbsLinearBayesian):
     def init_update(self, y, M):
         """
         Init before update. Sets up variables before optimization starts.
-        Splitted from init as this requires y and M.
+        Split from init as this requires y and M.
         
         For ridge: sets V_hat to corresponding v_0
 
@@ -87,7 +106,7 @@ class GibbsRidge(GibbsLinearBayesian):
 
     def update_omega(self):
         """
-        Method that updates omega_hat
+        Method that updates omega
         """
         
         theta = self.theta_0 + self.p/2
@@ -100,14 +119,14 @@ class GibbsRidge(GibbsLinearBayesian):
 
     def update_V(self):
         """
-        Method that updates V_hat
+        Method that updates V
         """
         # update V
         alpha = self.alpha_0 + self.m/2
         beta = self.beta_0 + 1/2 * np.dot(self.x_hat.reshape(-1), self.x_hat.reshape(-1))
-        
+
         # 1/beta = rate into shape
-        self.V_hat = np.random.gamma(alpha,1/beta) * np.diag(np.ones(self.m))
+        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.m)
 
 
     def update_x(self):

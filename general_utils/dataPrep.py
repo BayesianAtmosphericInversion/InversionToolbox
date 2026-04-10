@@ -62,6 +62,7 @@ def scalarRescaleDataGibbs(y_in, M_in, *args):
     
     return y, M, *args
 
+
 def get_Gibbs_scalingFactor(y_in, M_in):
     """
     Scale data in such a way, that np.dot(col, col) is 1. Default: y and M.
