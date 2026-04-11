@@ -205,7 +205,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
                 if dotProduct > 0:
                     self._cols_keep.append(col)
             self.M = self.M[:,self._cols_keep]
-        self.MTM = M.T @ M
+        self.MTM = self.M.T @ self.M
         
         self.p = self.M.shape[0]
         self.m = self.M.shape[1]
@@ -215,11 +215,42 @@ class GibbsLinearBayesian(LinearBayesianModel):
         # set inital solution numerically
         if self._positivity:
             # non-negative LSQ
-            scale = M.max() # hotfix of bug of newer versions of scipy
-            self.x_hat = nnls(M / scale, y.reshape(-1)/scale)[0].reshape(-1,1)
+            scale = self.M.max() # hotfix of bug of newer versions of scipy
+            self.x_hat = nnls(self.M / scale, y.reshape(-1)/scale)[0].reshape(-1,1)
         else:
             # LSQ
-            self.x_hat = lsq_linear(M,y.reshape(-1)).x.reshape(-1,1)
+            self.x_hat = lsq_linear(self.M,y.reshape(-1)).x.reshape(-1,1)
+
+    
+    def init_bilinear_prep(self, M, MTM = None, omega_hat = None):
+        """
+        Additional init part for bilinear model.
+        To be fully compatible, model needs to take in matrix M, MTM and omega_hat.
+
+        Parameters
+        ----------
+        M : np.array, (p,m)
+            SRS matrix (matrix of linear system).
+        MTM : np.array, (m,m), optional
+            Second moment of M. If None, calculated by M.T @ M.
+            The default is None.
+        omega_hat : double, optional
+            Input omega_hat. If None, calculated as inverse of max of second moment of M.
+            The default is None.
+        """
+        
+        self.M = M.copy()
+        if self.skip_zero_columns:
+            self.M_orig = M.copy()
+            self.M = self.M[:,self._cols_keep]
+        
+        self.MTM = MTM
+        if self.MTM is None:
+            self.MTM = self.M.T @ self.M
+        
+        self.omega_hat = omega_hat
+        if self.omega_hat is None:
+            self.omega_hat = 1/np.ndarray.max(self.MTM)
 
 
     def save_values(self):

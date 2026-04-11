@@ -311,6 +311,5 @@ def plot_bias_corrections(bias_corrections, bias_corrections_gt=None, range_inte
         ax.set_xlim(right=len(h)+1)
         if range_interval is not None:
             ax.set_ylim(-range_interval, range_interval)
-        ax.legend()
 
     plt.show()

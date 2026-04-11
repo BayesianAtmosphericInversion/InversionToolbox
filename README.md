@@ -21,6 +21,8 @@ Following were skipped as walkthrough bias will no longer be part of showcase (d
 - recheck doc-comments, add where missing
 - recheck code and add _ where private things are used to not overwhelm user
 - explicitly write all versions of runEtex.py code for clarity
+- remove walkthrough-BIAS
+- **At the end: package as project**
 
 
 ## Content
@@ -29,7 +31,7 @@ Structure of the code:
 	-    vb_lin -> 3 models Sparse/Ridge/LSAPC
 	- gibbs_lin -> 3 models Sparse/Ridge/LSAPC
 	- bias_corr -> for now just ElasticBilinear + TODO add ElasticGPBilinear
-- general_utils -> contains dataPrep/synthDataGeneration/vizualizationTools
+- general_utils -> contains data preparation/basic synth data generation/vizualization tools
 
 
 ## How to run
@@ -54,7 +56,7 @@ TODO
 
 # Rundown of changes
 - convergence checker VB+G
-- walkthrough bias TODO rework
+- walkthrough bias - skipped (showcase still present)
 - control for warmup after first iter (BiasCorr)
 - refactor
 - renaming of get_params (small rewrite)
