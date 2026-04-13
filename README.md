@@ -5,7 +5,6 @@ Standard methods of atmopsheric inverse modelling
 ### Implementation TODOs
 - runEtex: showcase LS-APC Gibbs with BiasCorr
 - GPBilinear
-- BiasCorr is order-specific - test both randomized order and keep order
 
 
 ### Skipped
@@ -45,7 +44,7 @@ TODO
     - as a result, added temp rescaling before calling NNLS as it rescales incorrectly inside
     - when nnls got fixxed, it no longer produced the collapse to 0 or weird solutions
     - still, added option to skip columns with 0 dot product - default false
-    - is it ok?
+    - is it ok? - ok
 - Figgured out:
     - Given randomly generated corrections, ground truth for Hh/Hv/Ht is not recovered even if x_hat is fixed (checked against Tonča's implementation of BiasCorr \[Sheng\])
         - both result in prioritizing the first -> randomize order?
@@ -66,3 +65,4 @@ TODO
 - convergence checker BiasCorr
 - Gibbs: skip 0-columns for numerical stability - optional param
 - no more walkthrough-BIAS -> after consultation decided it does not showcase the algorithm correctly when using randomly generated Ms
+- BiasCorr is order-specific - tested both randomized order and keep order on ETEX for LSAPC
