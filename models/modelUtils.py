@@ -379,3 +379,83 @@ def precompute_active_indexes(indexL):
     
     return active_rows_indexes_with_diag, active_rows_indexes, active_rows_indexes_relative
 
+def int_distance_broad(a1, b1, a2, b2):
+    """
+    Function for ElasticGPBilinear.
+    Distance between intervals <a1, b1> and <a2, b2>. For definition see Appendinx A of the papper.
+    
+    :param a1: Vector of interval starts for first set of intervals, shape (number of intervals)x(1)
+    :param b1: Vector of interval ends for first set of intervals, shape (number of intervals)x(1)
+    :param a2: Vector of interval starts for second set of intervals, shape (1)x(number of intervals)
+    :param b2: Vector of interval ends for second set of intervals, shape (1)x(number of intervals)
+    """
+    # Case: a1 < a2
+    case1 = a1 < a2
+    case1_no_overlap = case1 & (b1 <= a2)
+    case1_overlap    = case1 & ~(b1 <= a2)
+
+    # Case: a2 <= a1
+    case2 = ~case1
+    case2_no_overlap = case2 & (b2 <= a1)
+    case2_overlap    = case2 & ~(b2 <= a1)
+
+    # Initialize outputs
+    iou_dist = np.zeros_like(a2)
+    euc_dist = np.zeros_like(a2)
+
+    # Fill per case
+    iou_dist[case1_overlap] = (np.minimum(b1, b2[case1_overlap]) - a2[case1_overlap]) / \
+                            (np.maximum(b1, b2[case1_overlap]) - a1)
+    euc_dist[case1_no_overlap] = a2[case1_no_overlap] - b1
+
+    iou_dist[case2_overlap] = (np.minimum(b1, b2[case2_overlap]) - a1) / \
+                            (np.maximum(b1, b2[case2_overlap]) - a2[case2_overlap])
+    euc_dist[case2_no_overlap] = a1 - b2[case2_no_overlap]
+
+    return ((1 - iou_dist) + euc_dist) / 2
+
+def interval_distance_matrix(intervals1, intervals2):
+    """
+    Function for ElasticGPBilinear.
+    Compute RBF kernel between intervals using custom L2 indicator distance.
+
+    intervals: (N, 2) torch tensor
+    intervals2: (M, 2) torch tensor
+    """
+    if (intervals1.ndim != 2) or (intervals2.ndim != 2):
+        raise ValueError("Intervals array needs to be two-dimensional.")
+
+    if intervals1.shape[1] != 2:
+        _intervals1 = intervals1.reshape(-1, 1)
+    else:
+        _intervals1 = intervals1.copy()
+    if intervals2.shape[1] != 2:
+        _intervals2 = intervals2.reshape(-1, 1)
+    else:
+        _intervals2 = intervals2.copy()
+    
+    N1 = _intervals1.shape[0]
+    N2 = _intervals2.shape[0]
+    dist_matrix = np.zeros((N1, N2))
+    for i in range(N1):
+        dist_matrix[i, :] = int_distance_broad(_intervals1[i, 0], _intervals1[i, 1], _intervals2[:, 0], _intervals2[:, 1])
+
+    return dist_matrix 
+
+def distance_matrix(X1, X2):
+    """
+    Function for ElasticGPBilinear.
+    Computes the  squared distance matrix between points in X1 and X2.
+    
+    :param X1: tensor of coordinates of first set of points, shape (number of points)x(4)
+                where the second dimension is (longitude, latitude, start of time interval, end of time interval)
+    :param X2: tensor of coordinates of second set of points, shape (number of points)x(4) 
+                where the second dimension is (longitude, latitude, start of time interval, end of time interval)
+    """
+    int_dist = interval_distance_matrix(X1[:, 2:4], X2[:, 2:4])**2 #distance between time intervals
+    diff = X1[:, None, 0:2] - X2[None, :, 0:2]   
+    point_dist = (diff ** 2).sum(-1)             
+
+
+    return int_dist + point_dist   
+
