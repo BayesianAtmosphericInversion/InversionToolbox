@@ -127,7 +127,7 @@ class BilinearModelUserInterface:
         self.y = y.reshape(-1,1)
 
 
-    def fit(self, y, M, Mh, Mv, Mt):
+    def fit(self, y, M, Mh, Mv, Mt, **init_kwargs): 
         """
         Fit model on data.
 
@@ -150,7 +150,7 @@ class BilinearModelUserInterface:
         """
         
         # Initialize bias corr
-        self.init_update(y, M, Mh, Mv, Mt)
+        self.init_update(y, M, Mh, Mv, Mt, **init_kwargs)
         
         # Init history
         if self._generate_history:
@@ -163,7 +163,8 @@ class BilinearModelUserInterface:
         for iter_i in range(self._iter_count):
             # Fit inner model (linear)
             self.model_inner = self.model_inner.fit(y, self.M_tilde, MTM = self.MTM_tilde, omega_hat = self.omega_hat, skip_standard_init = skip_init)
-            
+            print("Inner model fitted! With omega: ", self.model_inner.omega_hat)
+
             # Get values for bias correction
             self.x_hat, self.sigma_x_hat, self.omega_hat = self.model_inner.getFittedValues()
             self.xxT_hat = self.model_inner.xxT_hat
