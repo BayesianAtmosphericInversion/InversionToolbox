@@ -1,6 +1,13 @@
 import math
 import numpy as np
 import matplotlib.pylab as plt
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
+import matplotlib.patheffects as pe
+import cartopy.mpl.ticker as cticker
+import matplotlib.cm as cm
+from matplotlib.colors import Normalize, ListedColormap
+from matplotlib.patches import FancyBboxPatch
 
 
 def plot_minimalistic(x_hat, sigma_x_hat, omega_hat, title_plot="Estimate of x", x_true=None):
@@ -313,3 +320,345 @@ def plot_bias_corrections(bias_corrections, bias_corrections_gt=None, range_inte
             ax.set_ylim(-range_interval, range_interval)
 
     plt.show()
+
+def plot_predicted_shifts(longitudes, latitudes, times, y_observed, tm_int, lon_min, lon_max, lat_min, lat_max, 
+                          xstar, hs, ht, scale = 1.0):
+    """
+    Create a plot of predicted shifts over the domain of interest.
+
+    Parameters
+    ---------
+    longitudes : np.array(p)
+        longitudes of the measurements locations.
+    latitudes : np.array(p) 
+        latitudes of the measurements locations.
+    times : np.array(p, 2)  
+        time intervals of the measurements, first column is start, second end of the interval.
+    y_observed : np.array(p,)
+        observed values for the measurements.
+    tm_int : np.array(2,)
+        time interval of the prediction.
+    lat_min : float
+        smallest latitude of the domain.
+    lat_max : float
+        largest latitude of the domain.
+    lon_min : float
+        smallest longitude of the domain.
+    lon_max : float
+        largest longitude of the domain.
+    xstar : np.array(n, 4)
+        spatio-temporal coordinates of the grid.
+    hs : np.array(n, 3)
+        predicted shifts for coordinates in xstar - should be in real scale. 
+        First column is horizontal shift, second vertical, third and fourth start and end of the interval.
+    ht : np.array(p,)
+        estimated time shift in the locations of stations 
+        (ElasticGPBilinearModel.bias_corr[2]*ElasticGPBilinearModel.shvt[2]).
+    scale : float
+        scaling coefficient that scales the shifts to make them visible.
+
+    Returns the Figure and Axes objects. 
+    """
+    projection = ccrs.PlateCarree()
+    lon_span, lat_span = lon_max - lon_min, lat_max - lat_min
+    fig, ax = plt.subplots(1,1, figsize=(10, 10 * lat_span / lon_span),
+        subplot_kw={"projection": ccrs.PlateCarree()},)
+
+    #indices of predictions of the desired timestep
+    tmind = np.where((xstar[:, 2] == tm_int[0]) & (xstar[:, 3] == tm_int[1]))[0]
+
+    #find the active stations
+    alllonlats = np.stack((longitudes, latitudes), axis=1)
+    valid_lonlats = alllonlats[(y_observed > 0) & (times[:, 0] == tm_int[0]) & (times[:, 1] == tm_int[1])]
+    stations = np.unique(valid_lonlats, axis=0)
+    tm_max = np.max([np.abs(hs[2]).max(), np.abs(ht).max()])
+
+    #plot the shifts, modifies ax
+    hs_array = np.stack(hs, axis=1)[:,:,0]
+    hs_i = hs_array[tmind, :]*scale
+    xcords = np.unique(xstar[:, 0])
+    stepsize = xcords[1] - xcords[0]
+    _map_plot(ax, hs_i, tm_max, lon_min, lon_max, lat_min, lat_max, xstar[tmind,0], xstar[tmind,1], stations, stepsize)
+
+    #create the legend
+    N = 256
+    alphas = np.linspace(0.2, 1.0, N)
+    blues = np.zeros((N, 4))
+    blues[:, 1] = 6/225  # Blue channel
+    blues[:, 2] = 117/225  # Blue channel
+    blues[:, 3] = alphas  # Alpha channel
+    blue_cmap = ListedColormap(blues)
+
+    greens = np.zeros((N, 4))
+    greens[:, 1] = 105/255  # Green channel
+    greens[:, 2] = 19/255  # Green channel
+    greens[:, 3] = alphas
+    green_cmap = ListedColormap(greens)
+
+    norm = Normalize(vmin=0, vmax=1)
+    sm_blue = cm.ScalarMappable(norm=norm, cmap=blue_cmap)
+    sm_green = cm.ScalarMappable(norm=norm, cmap=green_cmap)
+    sm_blue.set_array([])
+    sm_green.set_array([])
+
+    cax_blue = fig.add_axes([0.3, 0.1, 0.15, 0.01])   # [x0, y0, width, height]
+    cax_green = fig.add_axes([0.55, 0.1, 0.15, 0.01])
+
+    cbar1 = fig.colorbar(sm_blue, cax = cax_blue, orientation='horizontal', label='Positive |time shift|')
+    cbar2 = fig.colorbar(sm_green, cax = cax_green, orientation='horizontal', label='Negative |time shift|')
+
+    cbar1.ax.xaxis.label.set_size(13) 
+    cbar2.ax.xaxis.label.set_size(13)
+    cbar1.ax.xaxis.label.set_size(12)
+    cbar2.ax.xaxis.label.set_size(12)
+
+    fig.subplots_adjust(bottom=0.2)
+
+    return fig, ax
+
+
+def _map_plot(ax, hs_i, time_max, lon_min, lon_max, lat_min, lat_max, 
+             longitudes, latitudes, stations, stepsize):
+    """
+    Plots the shifts into provided Axes object.
+
+    Parameters
+    ------------
+    ax : Axes
+        the axes object where shifts should be plotted.
+    hs_i : np.array
+        array of predicted shifts for the selected time interval.
+    time_max : float
+        largest absolute shift in time axis.
+    lon_min : float
+        smallest longitude of the domain.
+    lon_max : float
+        largest longitude of the domain.
+    lat_min : float
+        smallest latitude of the domain.
+    lat_max : float
+        largest latitude of the domain.
+    longitudes : np.array
+        longitudes of the grid.
+    latitudes : np.array
+        latitudes of the grid.
+    stations : np.array
+        locations of the active stations, first column is longitude, second latitude.
+    stepsize : float
+        the spacing between grid points.
+    """
+    
+    colors = []
+    alphas = []
+    timeshifts = hs_i[:, 2]/time_max
+    for val in timeshifts.flatten():
+        # Blue for positive, green for negative
+        if val >= 0:
+            base_color = np.array([0, 6/255, 177/255])  # Blue RGB
+        else:
+            base_color = np.array([0, 105/255, 19/255])  # Green RGB
+
+        # Alpha: stronger if further from zero
+        alpha = np.min((0.2 + abs(val/5*4), 1.0))  # abs in [0, 1]
+
+        rgba = np.concatenate([base_color, [alpha]])
+        colors.append(rgba)
+        alphas.append(alpha)
+
+    colors = np.array(colors)
+
+    # Add map features
+    ax.add_feature(cfeature.BORDERS, linewidth=0.5)
+    ax.add_feature(cfeature.COASTLINE, linewidth=0.5)
+    ax.add_feature(cfeature.LAND, facecolor='lightgray', alpha=0.5)
+    ax.add_feature(cfeature.OCEAN, facecolor='lightblue', alpha=0.2)
+    ax.set_extent([lon_min - stepsize, lon_max + stepsize,
+                        lat_min - stepsize, lat_max + stepsize])
+    ax.set_aspect('equal')
+    # Set ticks
+    ax.set_xticks(np.arange(lon_min, lon_max+1, 5), crs=ccrs.PlateCarree())
+    ax.set_yticks(np.arange(lat_min, lat_max+1, 5), crs=ccrs.PlateCarree())
+
+    # Format ticks with degree symbols
+    lon_formatter = cticker.LongitudeFormatter()
+    lat_formatter = cticker.LatitudeFormatter()
+
+    ax.xaxis.set_major_formatter(lon_formatter)
+    ax.yaxis.set_major_formatter(lat_formatter)
+
+    # Quivers
+    quiv = ax.quiver(longitudes, latitudes, hs_i[:, 0], hs_i[:, 1], 
+                angles='xy', scale_units='xy', scale=1, width=0.005, color=colors, transform=ccrs.PlateCarree())
+    
+    quiv.set_path_effects([pe.Stroke(linewidth=0.1, foreground='black'), pe.Normal()])
+    
+    ax.plot(stations[:, 0], stations[:, 1], 'o', color="black", linestyle="None", markersize=3, label="Station", transform=ccrs.PlateCarree())   
+
+def multi_L_curve(ls, ss, mses, mxhs, shvt):
+    """
+    Creates multi-L-curve plot for a grid of lengthscale and outputscale values.
+    Does not contain labels for the outputscale values, to avoid clutter.
+
+    Parameters
+    ----------
+    ls : np.array(ls_size), 
+        vector of lengthscales.
+    ss : np.array(ss_size), 
+        vector of outputscales.
+    mses : np.array(ls_size, ss_size), 
+        matrix of MSE values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
+    mxhs : np.array(ls_size, ss_size), 
+        matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
+
+    Returns the figure and axes object.
+    """
+    #check if ls and ss are increasing
+    if not np.all(np.diff(ls) > 0):
+        order = np.argsort(ls)
+        ls = ls[order]
+        mses = mses[order, :]
+        mxhs = mxhs[order, :]
+    if not np.all(np.diff(ss) > 0):
+        order = np.argsort(ss)
+        ss = ss[order]
+        mses = mses[:, order]
+        mxhs = mxhs[:, order]
+
+    fig, ax = plt.subplots(1,1,figsize=(12,5))
+    for (iss, s) in enumerate(ss):
+        line, = ax.plot(mses[:, iss], mxhs[:, iss], linestyle=':', alpha=0.4, linewidth=0.7, color = 'black')
+       
+    for (il, l) in enumerate(ls):
+        line, = ax.plot(mses[il, :], mxhs[il,:], linestyle='--', alpha=0.5, linewidth=1.0)
+        ax.plot(mses[il, :], mxhs[il,:], linestyle='None', marker='x', color=line.get_color(), alpha=1.0, label = f"l={l}°/{l*6:.2f}hr", markersize = 9)
+
+    ax.set_ylabel("Maximal shift ", fontsize=15)
+    ax.set_xlabel("MSE", fontsize=15)
+    ax.legend(fontsize=14)
+    ax.set_title("Multi-L-curve plot", fontsize=17)
+
+    ax.axhline(y=1.0, color='black', linestyle='--', linewidth=0.5)
+
+    ytick_positions = ax.get_yticks()
+    ax.set_yticks(ytick_positions)
+
+    custom_labels = [f"{y*shvt[0]:.1f}°/{y*shvt[1]:.1f}°/{y*shvt[2]:.0f}hr" for y in ytick_positions]
+    ax.set_yticklabels(custom_labels)
+    ax.tick_params(axis='both', labelsize=13)
+
+    return fig, ax
+
+def multi_L_curve_labeled(ls, ss, mses, mxhs, shvt, deg2hour_factor, labeled_lengthscale = None):
+    """
+    Creates multi-L-curve plot for a grid of lengthscale and outputscale values.
+    Outputscale values are labeled in a strip below the x-axis, with each value
+    connected by a thin line to the corresponding point on the lowest-lengthscale curve.
+
+    Parameters
+    ----------
+    ls : np.array(ls_size), 
+        vector of lengthscales.
+    ss : np.array(ss_size), 
+        vector of outputscales.
+    mses : np.array(ls_size, ss_size), 
+        matrix of MSE values for the grid, lengthscale is fixed for rows, outputscale
+        is fixed for columns, the order is the same as in ls and ss.
+    mxhs : np.array(ls_size, ss_size),  
+        matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows,
+        outputscale is fixed for columns, the order is the same as in ls and ss.
+    shvt : np.array(3), 
+        vector of scale factors for the shift values (s_h, s_v, s_t).
+    deg2hour_factor : float, 
+        factor to convert degrees to hours for length-scale values.
+    labeled_lengthscale : float, optional
+        lengthscale for which to label the outputscale values. 
+        Default is None, which means the lowest lengthscale is used for labeling.
+
+    Returns the figure and axes object.
+    """
+    # --- sort if needed ---
+    if not np.all(np.diff(ls) > 0):
+        order = np.argsort(ls)
+        ls = ls[order]
+        mses = mses[order, :]
+        mxhs = mxhs[order, :]
+    if not np.all(np.diff(ss) > 0):
+        order = np.argsort(ss)
+        ss = ss[order]
+        mses = mses[:, order]
+        mxhs = mxhs[:, order]
+
+    if labeled_lengthscale is None:
+        ll_ind = np.argmin(ls)
+    else:
+        if np.isin(labeled_lengthscale, ls):
+            ll_ind = np.where(ls == labeled_lengthscale)[0][0]
+        else:
+            raise ValueError(f"labeled_lengthscale {labeled_lengthscale} is not in provided length-scale values!")
+
+
+    fig, ax = plt.subplots(1, 1, figsize=(12, 6))
+    fig.subplots_adjust(bottom=0.25)   # reserve room for the callout strip
+
+    # --- per-lengthscale curves (colored, marker x) ---
+    for il, l in enumerate(ls):
+        line, = ax.plot(mses[il, :], mxhs[il, :],
+                        linestyle='--', alpha=0.5, linewidth=1.0)
+        ax.plot(mses[il, :], mxhs[il, :],
+                linestyle='None', marker='x', color=line.get_color(),
+                alpha=1.0, label=f"l={l}°/{l*deg2hour_factor:.2f}hr", markersize=9)
+        if il == ll_ind:
+            ls_col = line.get_color()
+
+    line, = ax.plot(mses[ll_ind, :], mxhs[ll_ind, :],
+                        linestyle='--', alpha=0.5, linewidth=1.0, color = ls_col)
+    ax.plot(mses[ll_ind, :], mxhs[ll_ind, :],
+            linestyle='None', marker='x', color=ls_col,
+            alpha=1.0, label=f"l={l}°/{l*deg2hour_factor:.2f}hr", markersize=9)
+
+    ax.set_ylabel("Maximal shift ", fontsize=15)
+    ax.set_xlabel("MSE", fontsize=15)
+    ax.legend(fontsize=14, loc='upper right')   # away from the strip
+    ax.set_title("Multi-L-curve plot", fontsize=17)
+    ax.axhline(y=1.0, color='black', linestyle='--', linewidth=0.5)
+
+    # --- custom y-tick labels (real-units triple) ---
+    ytick_positions = ax.get_yticks()
+    ax.set_yticks(ytick_positions)
+    custom_labels = [f"{y*shvt[0]:.1f}°/{y*shvt[1]:.1f}°/{y*shvt[2]:.0f}hr"
+                     for y in ytick_positions]
+    ax.set_yticklabels(custom_labels)
+    ax.tick_params(axis='both', labelsize=13)
+
+    # --- outputscale callout strip (anchored to lowest-lengthscale curve = ls[0]) ---
+    n_s = len(ss)+1
+    y_text = -0.18    # vertical position of labels in axes fraction
+    x_text = (0.5) / n_s
+    ax.text(
+        x_text, y_text, r"$\sigma:$", color = ls_col,
+        transform=ax.transAxes, ha='center', va='center', fontsize=13,
+    )
+
+    for iss, s in enumerate(ss):
+        x_pt = mses[ll_ind, iss]
+        y_pt = mxhs[ll_ind, iss]
+        x_text = (n_s - 0.5 - iss ) / n_s 
+        ax.annotate(
+            f"{s:.1e}",
+            xy=(x_pt, y_pt), xycoords='data',
+            xytext=(x_text, y_text), textcoords='axes fraction',
+            ha='center', va='center', fontsize=10,
+            arrowprops=dict(arrowstyle='-', color='gray', lw=0.5, linestyle=":"),
+        )
+
+    # box around the strip
+    box = FancyBboxPatch(
+        (0.0, y_text - 0.05), 1.0, 0.085,
+        boxstyle='round,pad=0.005',
+        transform=ax.transAxes,
+        facecolor='white', edgecolor='gray', linewidth=0.6,
+        clip_on=False, zorder=0,
+    )
+    ax.add_patch(box)
+
+    return fig, ax
