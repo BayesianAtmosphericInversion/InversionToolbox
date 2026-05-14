@@ -1,1 +1,577 @@
-# TODO
+import numpy as np
+from sklearn.preprocessing import MinMaxScaler
+import warnings
+from models.GeneralModel import ConvergenceWarning
+
+
+from models.bias_corr.GeneralBilinearModel import BilinearModelUserInterface
+from models.modelUtils import distance_matrix
+
+
+class ElasticGPBilinearModel(BilinearModelUserInterface):
+    """
+    Implementation of a bilinear model utilizing Gaussian Process prior bias correction
+    Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2026.141523
+    
+    Uses 3 correctional matricies (h,v,t) and Guassian prior for them.
+    """
+    def __init__(self, model_inner, l_h, l_v, l_t, sig_h, sig_v, sig_t, 
+                 iter_count=100, reduced_iter_count_IM = 1,
+                 generate_history = True, theta_0 = 1e-10, rho_0 = 1e-10,
+                 flag_check_convergence = True, convergence_limit_iter = 20,
+                 print_progress = 0, mix_H_order = False,
+                 reduced_warmup_IM = 50):
+        """
+        Initialization of the model.
+        Mainly prior params are saved and modifications to fit.
+        
+        **kwargs are then passed into the innerModel after first iter
+        As such, they must be compatible with the init of the 
+
+        Parameters
+        ----------
+        model_inner : child of BayesianModelUseInterface
+            model used in fit method.
+        l_h: float, must be positive
+            Horizontal legth-scale
+        l_v: float, must be positive
+            Vertical legth-scale
+        l_t: float, must be positive
+            Time legth-scale
+        sig_h: float, must be positive
+            Horizontal output-scale
+        sig_v: float, must be positive
+            Vertical output-scale
+        sig_t: float, must be positive
+            Time output-scale
+        iter_count : int, optional
+            Number of iterations of fit-loop.
+            The default is 100.
+        reduced_iter_count_IM : None/int, optional
+            None = does no reduction.
+            int = sets value of iter_count in model_inner to the value passed (after first iteration).
+            The default is 10.
+        correct_positivity_sigma : bool, optional
+            Whether or not to correct positivity.
+            The default is True.
+        generate_history : bool, optional
+            Whether or not to track history.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
+        reduced_warmup_IM : None/int, optional
+            None = does no reduction (compatible with models without warmup).
+            int = sets value of warmup in model_inner to the value passed (after first iteration).
+            Set this parameter to non-None value only for Gibbs inner model.
+            The default is None.
+       
+        """
+        
+        # Init the basic structure of a model
+        super().__init__(model_inner, iter_count=iter_count, reduced_iter_count_IM=reduced_iter_count_IM,
+                     generate_history = generate_history,
+                     flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
+                     correct_positivity_sigma = False,
+                     print_progress=print_progress, reduced_warmup_IM = reduced_warmup_IM )
+        
+        self._mix_H_order = mix_H_order
+        
+        #set lengthscales
+        if (l_h <= 0.0) or (l_v <= 0.0) or (l_t <= 0.0):
+            raise ValueError("Length-scale must be positive!")
+        self.lengthscales = np.array([l_h, l_v, l_t])   #real length-scales
+        self.ls = None                                  #normalized length-scales
+
+        #set outputscales
+        if (sig_h <= 0.0) or (sig_v <= 0.0) or (sig_t <= 0.0):
+            raise ValueError("Output-scale must be positive!")
+        self.outputscales = np.array([sig_h, sig_v, sig_t]) 
+
+        #prior values for omega update
+        self.theta_0 = theta_0
+        self.rho_0 = rho_0
+
+        #prepare model specific convergence checks
+        self._convergence_maxh = [None] * self._iter_check_history
+        self._convergence_mse = [None] * self._iter_check_history
+
+
+    def init_update(self, y, M, Mh, Mv, Mt, train_coordinates, shvt):
+        """
+        Init before update. Sets up variables before optimization starts.
+        Split from init as this requires y and all M matrices.
+
+        For ElasticBilinearModel:
+            initializes M_tilde to M, bias correction matrices (Hh, Hv, Ht) to zero,
+            lower triangular L matrices (Lh, Lv, Lt) with prior l_0 on off-diagonal,
+            per-column covariance arrays of L, and precomputes active index structures.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            Vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        Mh : np.array, (p,m)
+            Horizontal SRS matrix of system.
+        Mv : np.array, (p,m)
+            Vertical SRS matrix of system.
+        Mt : np.array, (p,m)
+            Time SRS matrix of system.
+        train_coordinates: np array, (p, 4)
+            Contains coordinates of measurements: longitude, latitude, start of measurement, end of measurement by columns
+        shvt: np.array, (3,)
+            Distances to neighbours on a grid, (s_h, s_v, s_t).
+        """
+
+        # Init basic update
+        super().init_update(y, M, Mh, Mv, Mt)
+        
+        # Init rest
+        self.HhMh_hat = np.zeros_like(Mh)
+        self.HvMv_hat = np.zeros_like(Mv)
+        self.HtMt_hat = np.zeros_like(Mt)
+        
+        self.bias_corr = (np.zeros((self.p)),
+                          np.zeros((self.p)),
+                          np.zeros((self.p)))
+        
+        if train_coordinates.shape[1] != 4:
+            raise ValueError("Wrong shape of coordinates!")
+
+        # Normalize input to [0, 1]
+        self.hv_scaler = MinMaxScaler() #scalar of longitude and latitude
+        _hv = self.hv_scaler.fit_transform(train_coordinates[:,0:2]) #scale longitude and latitude separately
+        self.time_scaler = MinMaxScaler() #scalar of time intervals
+        _time = self.time_scaler.fit_transform(train_coordinates[:,2:4].reshape(-1, 1)) 
+        _time = _time.reshape(-1,2) #back to interval shape
+        self.train_X = np.concatenate((_hv, _time), axis=1)
+        self.dist_mat = distance_matrix(self.train_X, self.train_X)
+        self.expHalfNegDistmat = np.exp(-self.dist_mat/2)
+        self.ls = np.zeros((3))
+        self.ls[:2] = self.lengthscales[:2]/self.hv_scaler.data_range_
+        self.ls[2] = self.lengthscales[2]/self.time_scaler.data_range_[0]
+        self.mask = np.eye(y.shape[0])
+        self.Kh = self.prior_cov_mat_h()
+        self.Kv = self.prior_cov_mat_v()
+        self.Kt = self.prior_cov_mat_t()
+        self.shvt = shvt
+        
+    def update_Mtilde(self):
+        # First moment
+        self.M_tilde = self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat
+        
+        # Second moment
+        self.MTM_tilde  = self.M.T @ (self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat)
+        self.MTM_tilde += self.HhMh_hat.T @ (self.M + self.HvMv_hat + self.HtMt_hat)
+        self.MTM_tilde += self.HvMv_hat.T @ (self.M + self.HhMh_hat + self.HtMt_hat)
+        self.MTM_tilde += self.HtMt_hat.T @ (self.M + self.HhMh_hat + self.HvMv_hat)
+        self.MTM_tilde += (self.Mh.T * self.diag_hhhh_hat[np.newaxis, :]) @ self.Mh \
+                        + (self.Mv.T * self.diag_hvhv_hat[np.newaxis, :]) @ self.Mv \
+                        + (self.Mt.T * self.diag_htht_hat[np.newaxis, :]) @ self.Mt
+
+    def update_omega(self):
+        theta = self.theta_0 + self.p / 2
+        rho = self.rho_0 + 0.5 * (
+            (self.y.T @ self.y).squeeze()
+            - 2 * (self.y.T @ self.M_tilde @ self.x_hat).squeeze()
+            + np.trace(self.xxT_hat @ self.MTM_tilde)
+        )
+        self.omega_hat = (theta / rho).squeeze()
+    
+    def _prior_rbf_mat_generic(self, l, s, exp_half_neg_distance_matrix):
+        """
+        Compute the RBF kernel matrix for given length scale, output scale and exp(-distance/2) matrix.
+
+        Parameters        ----------
+        l: float        
+            Length scale of the GP prior.
+        s: float            
+            Output scale of the GP prior.
+        exp_half_neg_distance_matrix: np.array, (n1, n2)
+            Matrix of exp(-distance/2) values.
+
+        Returns
+        -------
+        np.array, (n1, n2)
+            RBF kernel matrix.
+        """
+        return s*(exp_half_neg_distance_matrix**(1/(l**2)))
+
+    def _prior_cov_mat_generic(self, l, s):
+        """
+        Compute the prior covariance matrix for given length scale and output scale.
+        Parameters       
+        ----------
+        l: float
+            Length scale of the GP prior.
+        s: float
+            Output scale of the GP prior.
+
+        Returns
+        -------
+        np.array, (p,p)
+            Prior covariance matrix.
+        """
+        return self._prior_rbf_mat_generic(l, s, self.expHalfNegDistmat)
+
+    def prior_cov_mat_h(self):
+        """
+        Compute the prior covariance matrix for the horizontal bias correction.
+        Returns
+        -------
+        Kh = np.array, (p,p)
+            Prior covariance matrix of horizontal corrections.
+        """
+        return self._prior_cov_mat_generic(self.ls[0], self.outputscales[0])
+    
+    def prior_cov_mat_v(self):
+        """
+        Compute the prior covariance matrix for the vertical bias correction.
+        Returns
+        -------
+        Kv = np.array, (p,p)
+            Prior covariance matrix of vertical corrections.
+        """
+        return self._prior_cov_mat_generic(self.ls[1], self.outputscales[1])
+    
+    def prior_cov_mat_t(self):
+        """
+        Compute the prior covariance matrix for the temporal bias correction.
+        Returns
+        -------
+        Kt = np.array, (p,p)
+            Prior covariance matrix of temporal corrections.
+        """
+        return self._prior_cov_mat_generic(self.ls[2], self.outputscales[2])
+
+    def _update_Sigma_generic(self, M_actual, Sigma_prior):
+        """
+        Update the posterior covariance matrix for the bias correction.
+        Parameters
+        ----------
+        M_actual: np.array, (p, n)
+            Matrix of SRS differences corresponding to the axis of bias correction.
+        Sigma_prior: np.array, (p, p)
+            Prior covariance matrix of corresponding axis of bias correction.
+
+        Returns
+        -------
+        Sigma_posterior: np.array, (p, p)
+            Posterior covariance matrix of corresponding axis of bias correction.
+        """
+        quad_term = (M_actual @ (self.xxT_hat) @ M_actual.T)*self.mask 
+        quad_Kxx = self.omega_hat*quad_term @ Sigma_prior
+        Sigma_posterior = Sigma_prior - Sigma_prior @ np.linalg.solve(self.mask + quad_Kxx + 1e-8 * self.mask,
+                                                                       quad_Kxx)
+
+        return Sigma_posterior
+    
+    def _update_mu_generic(self, M_actual, HM1, HM2, Sigma_posterior):
+        """
+        Update the posterior mean for the bias correction.
+        Parameters
+        ----------
+        M_actual: np.array, (p, n)
+            Matrix of SRS differences corresponding to the axis of bias correction.
+        HM1: np.array, (p, n)
+            HM_hat of first different axis than the one beiing updated.
+        HM2: np.array, (p, n)
+            HM_hat of second different axis than the one beiing updated.
+        Sigma_posterior: np.array, (p, p)
+            Posterior covariance matrix of corresponding axis of bias correction.
+
+        Returns
+        -------
+        mu_posterior: np.array, (p, 1)
+            Posterior mean of corresponding axis of bias correction.
+        """
+        fo_term = (M_actual @ self.x_hat) * self.y
+        L = self.M + HM1 + HM2
+        quad_terms = M_actual @ self.xxT_hat @ L.T
+        mu_posterior = Sigma_posterior @ (fo_term - np.diag(quad_terms)[:, None]) * self.omega_hat
+
+        return mu_posterior
+    
+    def _update_H_generic(self, M_actual, HM1, HM2, Sigma_prior):
+        """
+        Complete update of one bias correction axis.
+            
+        Parameters
+        ----------
+        M_actual: np.array, (p, n)
+            Matrix of SRS differences corresponding to the axis of bias correction.
+        HM1: np.array, (p, n)
+            HM_hat of first different axis than the one beiing updated.
+        HM2: np.array, (p, n)
+            HM_hat of second different axis than the one beiing updated.
+        Sigma_prior: np.array, (p, p)
+            Prior covariance matrix of corresponding axis of bias correction.
+
+        Returns
+        -------
+        mu_posterior: np.array, (p, 1)
+            Posterior mean of corresponding axis of bias correction.
+        diag_mumuT: np.array, (p,)
+            Diagonal of the second moment of the bias correction.
+        HM: np.array, (p, n)
+            HM_hat of the updated axis.
+        """
+        Sigma_posterior = self._update_Sigma_generic(M_actual, Sigma_prior)
+        mu_posterior = self._update_mu_generic(M_actual, HM1, HM2, Sigma_posterior)
+        diag_mumuT = mu_posterior.ravel()**2 + np.diag(Sigma_posterior)
+        HM = mu_posterior.reshape(-1, 1) * M_actual
+
+        return mu_posterior, diag_mumuT, HM
+    
+    def _updateHt(self):
+        """
+        Update the temporal bias correction.
+        """
+        self.ht_hat, self.diag_htht_hat, self.HtMt_hat = self._update_H_generic(self.Mt, self.HvMv_hat, self.HhMh_hat, self.Kt)
+
+    def _updateHv(self):
+        """
+        Update the vertical bias correction.
+        """     
+        self.hv_hat, self.diag_hvhv_hat, self.HvMv_hat = self._update_H_generic(self.Mv, self.HtMt_hat, self.HhMh_hat, self.Kv)
+
+    def _updateHh(self):
+        """
+        Update the horizontal bias correction.
+        """
+        self.hh_hat, self.diag_hhhh_hat, self.HhMh_hat = self._update_H_generic(self.Mh, self.HvMv_hat, self.HtMt_hat, self.Kh)
+
+    def update_Mtilde(self):
+        # First moment
+        self.M_tilde = self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat
+        
+        # Second moment
+        self.MTM_tilde  = self.M.T @ (self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat)
+        self.MTM_tilde += self.HhMh_hat.T @ (self.M + self.HvMv_hat + self.HtMt_hat)
+        self.MTM_tilde += self.HvMv_hat.T @ (self.M + self.HhMh_hat + self.HtMt_hat)
+        self.MTM_tilde += self.HtMt_hat.T @ (self.M + self.HhMh_hat + self.HvMv_hat)
+        self.MTM_tilde += (self.Mh.T * self.diag_hhhh_hat[np.newaxis, :]) @ self.Mh \
+                        + (self.Mv.T * self.diag_hvhv_hat[np.newaxis, :]) @ self.Mv \
+                        + (self.Mt.T * self.diag_htht_hat[np.newaxis, :]) @ self.Mt
+    
+    def _fitBiasCorr(self):
+        """
+        # TODO: add docstring
+        """
+
+        # update omega
+        self.update_omega()
+        order = [0,1,2]
+        
+        if self._mix_H_order:
+            # randomly permute array
+            order = self._rng_mixing.permutation(order)
+        
+        for val in order:
+            if val == 0:
+                # update Hh
+                self._updateHh()
+            if val == 1:
+                # update Hv
+                self._updateHv()
+            if val == 2:
+                # update Ht
+                self._updateHt()
+        
+        # update Mtilde
+        self.update_Mtilde()
+        
+        # save used bias corrections and prep new ones
+        self.bias_corr = (self.hh_hat.reshape(-1),
+                             self.hv_hat.reshape(-1),
+                             self.ht_hat.reshape(-1))
+        
+    def getRealFittedBiasCorr(self):
+        """
+        Get the bias correction in the real scale. 
+        """
+        hh_scaled = self.hh_hat.reshape(-1)*self.shvt[0]
+        hv_scaled = self.hv_hat.reshape(-1)*self.shvt[1]
+        ht_scaled = self.ht_hat.reshape(-1)*self.shvt[2]
+
+        return (hh_scaled, hv_scaled, ht_scaled)
+
+            
+    def init_history(self):
+        """
+        Init tracking of history
+        """
+        
+        # Default implementation tracks: x_hat + omega_hat
+        self.history = {"x_hat": [], "omega_hat": [], "max_normalized_h": [], "MSE": []}
+
+
+    def update_history(self):
+        """
+        Update history
+        """
+        
+        # Default implementation tracks: x_hat + omega_hat
+        self.history["x_hat"].append(self.x_hat.reshape(-1))
+        self.history["omega_hat"].append(self.omega_hat)
+        self.history["max_normalized_h"].append(np.abs(self.bias_corr).max())
+        mse = np.mean((self.y - self.M_tilde @ self.x_hat)**2)
+        self.history["MSE"].append(mse)
+
+    def convergence_hist(self):
+        """
+        Historization for convergence
+        """
+        super().convergence_hist()
+
+        self._convergence_maxh[self._iter_convergence] = np.abs(self.bias_corr).max() 
+        self._convergence_mse[self._iter_convergence] = np.mean((self.y - self.M_tilde @ self.x_hat)**2)
+
+    def check_convergence(self):
+        """
+        Check convergence based on history.
+        Default implementation checks convergence of x_hat and omega_hat.
+        """
+        converged_maxh = True
+        converged_mse = True 
+        super().check_convergence()
+
+        for i in range(1,self._iter_check_history):
+            true_index = (i+self._iter_convergence)%self._iter_check_history
+            
+            # Check maxh
+            valRelative = self._convergence_maxh[true_index]/self._convergence_maxh[self._iter_convergence]
+            if valRelative > 1:
+                valRelative = 1/valRelative
+            if 1-valRelative > self._allowed_deviance_norm_x:
+                converged_maxh = False
+
+            # Check mse
+            valRelative = self._convergence_mse[true_index]/self._convergence_mse[self._iter_convergence]
+            if valRelative > 1:
+                valRelative = 1/valRelative
+            if 1-valRelative > self._allowed_deviance_norm_x:
+                converged_mse = False
+
+        if not converged_maxh:
+            warnings.warn("Not converged on max of normalized shift. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+        if not converged_mse:
+            warnings.warn("Not converged on MSE. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+
+
+    def prepare_prediction_coordinates(self, start_lon, start_lat, end_lon, end_lat, time_int, stepsize):
+        """
+        Creates the real and normalized coordinates of the new points.
+
+        Parameters
+        ----------
+        start_lon: float
+            start of the prediction grid in longitude. 
+        start_lat: float
+            start of the prediction grid in latitude.
+        end_lon: float
+            end of the prediction grid in longitude.
+        end_lat: float
+            end of the prediction grid in latitude.
+        time_int: np.array(n, 2)
+            time intervals for the grid.
+        stepsize: float
+            stepsize on the spatial grid in degrees.
+
+        Returns:
+        x_star: coordinates in real units.
+        test_X: normalized coordinates.  
+        """
+        len_times = time_int.shape[0]
+        span_lat = end_lat - start_lat
+        span_lon = end_lon - start_lon
+        steps_lon = int(round((span_lon+stepsize)/stepsize))
+        steps_lat = int(round((span_lat+stepsize)/stepsize))
+        print(f"{steps_lon} steps in longitude")
+        print(f"{steps_lat} steps in latitude")
+        grid_lons = np.linspace(start_lon, end_lon, steps_lon)
+        grid_lats = np.linspace(start_lat, end_lat, steps_lat)
+        ln, lt, tm = np.meshgrid(grid_lons, grid_lats, np.linspace(0, len_times-1, len_times), indexing='ij')
+        x_star = np.stack([ln, lt, time_int[tm.astype(int), 0], time_int[tm.astype(int), 1]], axis=-1).reshape(-1, 4)
+
+        #scale the inputs
+        X_star = x_star[:, :2]
+        X_star = self.hv_scaler.transform(X_star)
+        T_star = x_star[:, 2:].reshape(-1, 1)
+        T_star = self.time_scaler.transform(T_star)
+        test_X = np.concatenate((X_star, T_star.reshape(-1,2)), axis =1)
+
+        return x_star, test_X
+    
+    def _predict_bc_one_axis(self, predExpHalfNegDistmat, mu_posterior, prior_cov_mat, l, s):
+        """
+        Predict bias correction in new locations for one axis from fitted GP.
+
+        Parameters
+        ----------      
+        predExpHalfNegDistmat: np.array(p, p_star)
+            Matrix of exp(-distance/2) between training (coordinates of measurements) and prediction points (new coordinates).
+        mu_posterior: np.array(n, 1)
+            Prior mean at training points.
+        prior_cov_mat: np.array, (n, n)
+            Prior covariance matrix.
+        l: float
+            Length scale of the GP prior.
+        s: float
+            Output scale of the GP prior.
+
+        Returns
+        -------
+        pred_mean: np.array, (p, 1)
+            Predicted mean at prediction points.
+        """
+        K_xxs = self._prior_rbf_mat_generic(l, s, predExpHalfNegDistmat)
+
+        pred_mean = K_xxs.T @ np.linalg.solve(prior_cov_mat + s*1e-6*self.mask, mu_posterior.reshape(-1, 1))
+
+        return pred_mean
+    
+    def predict_bc(self, test_X):
+        """
+        Predict bias correction in new locations from fitted GP.
+        
+        Parameters
+        ----------
+        test_X: np.array(p_star, 4)
+            Normalized coordinates of prediction points.
+
+        Returns
+        -------
+        normalized: tuple of np.array(p_star,)
+            Predicted bias corrections in normalized scale.
+        real_scale: tuple of np.array(p_star, 1)
+            Predicted bias corrections in real scale.
+        """
+        pred_dist_mat = distance_matrix(self.train_X, test_X)
+        pred_expHalfNegDistmat = np.exp(-pred_dist_mat/2)
+
+        Kh = self.prior_cov_mat_h()
+        Kv = self.prior_cov_mat_v()     
+        Kt = self.prior_cov_mat_t()
+        
+        mu_h_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hh_hat, Kh, self.ls[0], self.outputscales[0])
+        mu_v_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hv_hat, Kv, self.ls[1], self.outputscales[1])
+        mu_t_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.ht_hat, Kt, self.ls[2], self.outputscales[2])
+
+        normalized = (mu_h_xs, mu_v_xs, mu_t_xs)
+        real_scale = (mu_h_xs*self.shvt[0], mu_v_xs*self.shvt[1], mu_t_xs*self.shvt[2])
+        
+        return normalized, real_scale
+    
+    
+
+    
+
+
