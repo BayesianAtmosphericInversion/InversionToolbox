@@ -570,6 +570,91 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         
         return normalized, real_scale
     
+    def detect_largest_corrections(self, n=3, time_start = None, time_end = None, lon_min = None, lon_max = None, lat_min = None, lat_max = None, normalized = False):
+        """
+        Detect the measurements with the largest bias corrections.
+
+        Parameters
+        ----------
+        n: int
+            Number of measurements to return.
+        time_start: float, optional
+            Minimum start time of measurements to consider. If None, no minimum is applied.
+        time_end: float, optional   
+            Maximum end time of measurements to consider. If None, no maximum is applied.
+        lon_min: float, optional        
+            Minimum longitude of measurements to consider. If None, no minimum is applied.
+        lon_max: float, optional
+            Maximum longitude of measurements to consider. If None, no maximum is applied.
+        lat_min: float, optional
+            Minimum latitude of measurements to consider. If None, no minimum is applied.
+        lat_max: float, optional
+            Maximum latitude of measurements to consider. If None, no maximum is applied.
+        normalized: bool, optional
+            Whether given coordinate range is in normalized values or not.
+            If False, the coordinate range is expected in real units and will be normalized internally.
+            If True, the coordinate range is expected in normalized units. The default is False.
+
+        Returns
+        ------- 
+        np.array, (n)
+             Array of the n measurements with the largest bias corrections. Columns are: 
+             Measurement index, Correction axis, Longitude, Latitude, Time start, Time end.
+        """
+        dtype = [
+            ("Measurement index", int),   # string up to 20 chars
+            ("Max normalized shift", float),
+            ("Correction axis", "U20"),
+            ("Longitude", float),
+            ("Latitude", float),
+            ("Time start", float),
+            ("Time end", float),
+        ]
+        arr = np.zeros((n), dtype=dtype)
+
+
+        if time_start is not None:
+            time_start_mask = self.train_X[:,2] >= time_start if normalized else self.train_X[:,2] >= self.time_scaler.transform([[time_start]])[0,0]
+        else:
+            time_start_mask = np.ones(self.train_X.shape[0], dtype=bool)
+        if time_end is not None:
+            time_end_mask = self.train_X[:,3] <= time_end if normalized else self.train_X[:,3] <= self.time_scaler.transform([[time_end]])[0,0]
+        else:
+            time_end_mask = np.ones(self.train_X.shape[0], dtype=bool)
+        if lon_min is not None:
+            lon_min_mask = self.train_X[:,0] >= lon_min if normalized else self.train_X[:,0] >= self.hv_scaler.transform([[lon_min, 0]])[0,0]
+        else:
+            lon_min_mask = np.ones(self.train_X.shape[0], dtype=bool)
+        if lon_max is not None:
+            lon_max_mask = self.train_X[:,0] <= lon_max if normalized else self.train_X[:,0] <= self.hv_scaler.transform([[lon_max, 0]])[0,0]
+        else:
+            lon_max_mask = np.ones(self.train_X.shape[0], dtype=bool)
+        if lat_min is not None:
+            lat_min_mask = self.train_X[:,1] >= lat_min if normalized else self.train_X[:,1] >= self.hv_scaler.transform([[0, lat_min]])[0,1]
+        else:
+            lat_min_mask = np.ones(self.train_X.shape[0], dtype=bool)
+        if lat_max is not None:
+            lat_max_mask = self.train_X[:,1] <= lat_max if normalized else self.train_X[:,1] <= self.hv_scaler.transform([[0, lat_max]])[0,1]       
+        else:
+            lat_max_mask = np.ones(self.train_X.shape[0], dtype=bool)
+
+        mask = time_start_mask & time_end_mask & lon_min_mask & lon_max_mask & lat_min_mask & lat_max_mask
+
+        bias_corr_mat = np.stack(self.bias_corr).T
+        bias_corr_mat = bias_corr_mat[mask,:]
+
+        flat_idx = np.argpartition(np.abs(bias_corr_mat).ravel(), -n)[-n:]
+        rows, cols = np.unravel_index(flat_idx, bias_corr_mat.shape)
+
+        coords_original = self.hv_scaler.inverse_transform(self.train_X[mask, 0:2])
+        time_original = self.time_scaler.inverse_transform(self.train_X[mask, 2:4].reshape(-1,1)).reshape(-1,2)
+
+        for i in range(n):
+            arr[i] = (rows[i], np.abs(bias_corr_mat)[rows[i], cols[i]], ["Horizontal", "Vertical", "Temporal"][cols[i]], coords_original[i, 0], coords_original[i, 1], time_original[i, 0], time_original[i, 1])
+
+
+        return arr
+    
     
 
     
