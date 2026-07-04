@@ -492,7 +492,8 @@ def _map_plot(ax, hs_i, time_max, lon_min, lon_max, lat_min, lat_max,
     
     quiv.set_path_effects([pe.Stroke(linewidth=0.1, foreground='black'), pe.Normal()])
     
-    ax.plot(stations[:, 0], stations[:, 1], 'o', color="black", linestyle="None", markersize=3, label="Station", transform=ccrs.PlateCarree())   
+    ax.plot(stations[:, 0], stations[:, 1], 'o', color="black", linestyle="None", markersize=3, label="Station", transform=ccrs.PlateCarree())
+
 
 def multi_L_curve(ls, ss, mses, mxhs, shvt):
     """
@@ -547,6 +548,7 @@ def multi_L_curve(ls, ss, mses, mxhs, shvt):
     ax.tick_params(axis='both', labelsize=13)
 
     return fig, ax
+
 
 def multi_L_curve_labeled(ls, ss, mses, mxhs, shvt, deg2hour_factor, labeled_lengthscale = None):
     """

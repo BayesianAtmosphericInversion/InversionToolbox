@@ -12,10 +12,10 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
     """
     Implementation of a bilinear model utilizing Gaussian Process prior bias correction
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2026.141523
-    
-    Uses 3 correctional matricies (h,v,t) and Guassian prior for them.
+
+    Uses 3 correctional matricies (h,v,t) and Gaussian prior for them.
     """
-    def __init__(self, model_inner, l_h, l_v, l_t, sig_h, sig_v, sig_t, 
+    def __init__(self, model_inner, l_h, l_v, l_t, sig_h, sig_v, sig_t,
                  iter_count=100, reduced_iter_count_IM = 1,
                  generate_history = True, theta_0 = 1e-10, rho_0 = 1e-10,
                  flag_check_convergence = True, convergence_limit_iter = 20,
@@ -24,20 +24,20 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
-        
+
         **kwargs are then passed into the innerModel after first iter
-        As such, they must be compatible with the init of the 
+        As such, they must be compatible with the init of the
 
         Parameters
         ----------
         model_inner : child of BayesianModelUseInterface
             model used in fit method.
         l_h: float, must be positive
-            Horizontal legth-scale
+            Horizontal length-scale
         l_v: float, must be positive
-            Vertical legth-scale
+            Vertical length-scale
         l_t: float, must be positive
-            Time legth-scale
+            Time length-scale
         sig_h: float, must be positive
             Horizontal output-scale
         sig_v: float, must be positive
@@ -50,10 +50,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         reduced_iter_count_IM : None/int, optional
             None = does no reduction.
             int = sets value of iter_count in model_inner to the value passed (after first iteration).
-            The default is 10.
-        correct_positivity_sigma : bool, optional
-            Whether or not to correct positivity.
-            The default is True.
+            The default is 1.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
@@ -70,18 +67,17 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
             The default is None.
-       
         """
-        
+
         # Init the basic structure of a model
         super().__init__(model_inner, iter_count=iter_count, reduced_iter_count_IM=reduced_iter_count_IM,
                      generate_history = generate_history,
                      flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
                      correct_positivity_sigma = False,
                      print_progress=print_progress, reduced_warmup_IM = reduced_warmup_IM )
-        
+
         self._mix_H_order = mix_H_order
-        
+
         #set lengthscales
         if (l_h <= 0.0) or (l_v <= 0.0) or (l_t <= 0.0):
             raise ValueError("Length-scale must be positive!")
@@ -91,7 +87,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         #set outputscales
         if (sig_h <= 0.0) or (sig_v <= 0.0) or (sig_t <= 0.0):
             raise ValueError("Output-scale must be positive!")
-        self.outputscales = np.array([sig_h, sig_v, sig_t]) 
+        self.outputscales = np.array([sig_h, sig_v, sig_t])
 
         #prior values for omega update
         self.theta_0 = theta_0
@@ -132,16 +128,16 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
 
         # Init basic update
         super().init_update(y, M, Mh, Mv, Mt)
-        
+
         # Init rest
         self.HhMh_hat = np.zeros_like(Mh)
         self.HvMv_hat = np.zeros_like(Mv)
         self.HtMt_hat = np.zeros_like(Mt)
-        
+
         self.bias_corr = (np.zeros((self.p)),
                           np.zeros((self.p)),
                           np.zeros((self.p)))
-        
+
         if train_coordinates.shape[1] != 4:
             raise ValueError("Wrong shape of coordinates!")
 
@@ -149,7 +145,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         self.hv_scaler = MinMaxScaler() #scalar of longitude and latitude
         _hv = self.hv_scaler.fit_transform(train_coordinates[:,0:2]) #scale longitude and latitude separately
         self.time_scaler = MinMaxScaler() #scalar of time intervals
-        _time = self.time_scaler.fit_transform(train_coordinates[:,2:4].reshape(-1, 1)) 
+        _time = self.time_scaler.fit_transform(train_coordinates[:,2:4].reshape(-1, 1))
         _time = _time.reshape(-1,2) #back to interval shape
         self.train_X = np.concatenate((_hv, _time), axis=1)
         self.dist_mat = distance_matrix(self.train_X, self.train_X)
@@ -162,11 +158,12 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         self.Kv = self.prior_cov_mat_v()
         self.Kt = self.prior_cov_mat_t()
         self.shvt = shvt
-        
+
+
     def update_Mtilde(self):
         # First moment
         self.M_tilde = self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat
-        
+
         # Second moment
         self.MTM_tilde  = self.M.T @ (self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat)
         self.MTM_tilde += self.HhMh_hat.T @ (self.M + self.HvMv_hat + self.HtMt_hat)
@@ -176,6 +173,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
                         + (self.Mv.T * self.diag_hvhv_hat[np.newaxis, :]) @ self.Mv \
                         + (self.Mt.T * self.diag_htht_hat[np.newaxis, :]) @ self.Mt
 
+
     def update_omega(self):
         theta = self.theta_0 + self.p / 2
         rho = self.rho_0 + 0.5 * (
@@ -184,15 +182,17 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             + np.trace(self.xxT_hat @ self.MTM_tilde)
         )
         self.omega_hat = (theta / rho).squeeze()
-    
+
+
     def _prior_rbf_mat_generic(self, l, s, exp_half_neg_distance_matrix):
         """
         Compute the RBF kernel matrix for given length scale, output scale and exp(-distance/2) matrix.
 
-        Parameters        ----------
-        l: float        
+        Parameters
+        ----------
+        l: float
             Length scale of the GP prior.
-        s: float            
+        s: float
             Output scale of the GP prior.
         exp_half_neg_distance_matrix: np.array, (n1, n2)
             Matrix of exp(-distance/2) values.
@@ -204,10 +204,12 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         """
         return s*(exp_half_neg_distance_matrix**(1/(l**2)))
 
+
     def _prior_cov_mat_generic(self, l, s):
         """
         Compute the prior covariance matrix for given length scale and output scale.
-        Parameters       
+
+        Parameters
         ----------
         l: float
             Length scale of the GP prior.
@@ -221,6 +223,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         """
         return self._prior_rbf_mat_generic(l, s, self.expHalfNegDistmat)
 
+
     def prior_cov_mat_h(self):
         """
         Compute the prior covariance matrix for the horizontal bias correction.
@@ -230,7 +233,8 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             Prior covariance matrix of horizontal corrections.
         """
         return self._prior_cov_mat_generic(self.ls[0], self.outputscales[0])
-    
+
+
     def prior_cov_mat_v(self):
         """
         Compute the prior covariance matrix for the vertical bias correction.
@@ -240,7 +244,8 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             Prior covariance matrix of vertical corrections.
         """
         return self._prior_cov_mat_generic(self.ls[1], self.outputscales[1])
-    
+
+
     def prior_cov_mat_t(self):
         """
         Compute the prior covariance matrix for the temporal bias correction.
@@ -251,9 +256,11 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         """
         return self._prior_cov_mat_generic(self.ls[2], self.outputscales[2])
 
+
     def _update_Sigma_generic(self, M_actual, Sigma_prior):
         """
         Update the posterior covariance matrix for the bias correction.
+
         Parameters
         ----------
         M_actual: np.array, (p, n)
@@ -266,24 +273,26 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         Sigma_posterior: np.array, (p, p)
             Posterior covariance matrix of corresponding axis of bias correction.
         """
-        quad_term = (M_actual @ (self.xxT_hat) @ M_actual.T)*self.mask 
+        quad_term = (M_actual @ (self.xxT_hat) @ M_actual.T)*self.mask
         quad_Kxx = self.omega_hat*quad_term @ Sigma_prior
         Sigma_posterior = Sigma_prior - Sigma_prior @ np.linalg.solve(self.mask + quad_Kxx + 1e-8 * self.mask,
                                                                        quad_Kxx)
 
         return Sigma_posterior
-    
+
+
     def _update_mu_generic(self, M_actual, HM1, HM2, Sigma_posterior):
         """
         Update the posterior mean for the bias correction.
+
         Parameters
         ----------
         M_actual: np.array, (p, n)
             Matrix of SRS differences corresponding to the axis of bias correction.
         HM1: np.array, (p, n)
-            HM_hat of first different axis than the one beiing updated.
+            HM_hat of first different axis than the one being updated.
         HM2: np.array, (p, n)
-            HM_hat of second different axis than the one beiing updated.
+            HM_hat of second different axis than the one being updated.
         Sigma_posterior: np.array, (p, p)
             Posterior covariance matrix of corresponding axis of bias correction.
 
@@ -298,19 +307,20 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         mu_posterior = Sigma_posterior @ (fo_term - np.diag(quad_terms)[:, None]) * self.omega_hat
 
         return mu_posterior
-    
+
+
     def _update_H_generic(self, M_actual, HM1, HM2, Sigma_prior):
         """
         Complete update of one bias correction axis.
-            
+
         Parameters
         ----------
         M_actual: np.array, (p, n)
             Matrix of SRS differences corresponding to the axis of bias correction.
         HM1: np.array, (p, n)
-            HM_hat of first different axis than the one beiing updated.
+            HM_hat of first different axis than the one being updated.
         HM2: np.array, (p, n)
-            HM_hat of second different axis than the one beiing updated.
+            HM_hat of second different axis than the one being updated.
         Sigma_prior: np.array, (p, p)
             Prior covariance matrix of corresponding axis of bias correction.
 
@@ -329,18 +339,21 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         HM = mu_posterior.reshape(-1, 1) * M_actual
 
         return mu_posterior, diag_mumuT, HM
-    
+
+
     def _updateHt(self):
         """
         Update the temporal bias correction.
         """
         self.ht_hat, self.diag_htht_hat, self.HtMt_hat = self._update_H_generic(self.Mt, self.HvMv_hat, self.HhMh_hat, self.Kt)
 
+
     def _updateHv(self):
         """
         Update the vertical bias correction.
-        """     
+        """
         self.hv_hat, self.diag_hvhv_hat, self.HvMv_hat = self._update_H_generic(self.Mv, self.HtMt_hat, self.HhMh_hat, self.Kv)
+
 
     def _updateHh(self):
         """
@@ -348,19 +361,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         """
         self.hh_hat, self.diag_hhhh_hat, self.HhMh_hat = self._update_H_generic(self.Mh, self.HvMv_hat, self.HtMt_hat, self.Kh)
 
-    def update_Mtilde(self):
-        # First moment
-        self.M_tilde = self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat
-        
-        # Second moment
-        self.MTM_tilde  = self.M.T @ (self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat)
-        self.MTM_tilde += self.HhMh_hat.T @ (self.M + self.HvMv_hat + self.HtMt_hat)
-        self.MTM_tilde += self.HvMv_hat.T @ (self.M + self.HhMh_hat + self.HtMt_hat)
-        self.MTM_tilde += self.HtMt_hat.T @ (self.M + self.HhMh_hat + self.HvMv_hat)
-        self.MTM_tilde += (self.Mh.T * self.diag_hhhh_hat[np.newaxis, :]) @ self.Mh \
-                        + (self.Mv.T * self.diag_hvhv_hat[np.newaxis, :]) @ self.Mv \
-                        + (self.Mt.T * self.diag_htht_hat[np.newaxis, :]) @ self.Mt
-    
+
     def _fitBiasCorr(self):
         """
         # TODO: add docstring
@@ -369,11 +370,11 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         # update omega
         self.update_omega()
         order = [0,1,2]
-        
+
         if self._mix_H_order:
             # randomly permute array
             order = self._rng_mixing.permutation(order)
-        
+
         for val in order:
             if val == 0:
                 # update Hh
@@ -384,18 +385,19 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             if val == 2:
                 # update Ht
                 self._updateHt()
-        
+
         # update Mtilde
         self.update_Mtilde()
-        
+
         # save used bias corrections and prep new ones
         self.bias_corr = (self.hh_hat.reshape(-1),
                              self.hv_hat.reshape(-1),
                              self.ht_hat.reshape(-1))
-        
+
+
     def getRealFittedBiasCorr(self):
         """
-        Get the bias correction in the real scale. 
+        Get the bias correction in the real scale.
         """
         hh_scaled = self.hh_hat.reshape(-1)*self.shvt[0]
         hv_scaled = self.hv_hat.reshape(-1)*self.shvt[1]
@@ -403,12 +405,12 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
 
         return (hh_scaled, hv_scaled, ht_scaled)
 
-            
+
     def init_history(self):
         """
         Init tracking of history
         """
-        
+
         # Default implementation tracks: x_hat + omega_hat
         self.history = {"x_hat": [], "omega_hat": [], "max_normalized_h": [], "MSE": []}
 
@@ -417,7 +419,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         """
         Update history
         """
-        
+
         # Default implementation tracks: x_hat + omega_hat
         self.history["x_hat"].append(self.x_hat.reshape(-1))
         self.history["omega_hat"].append(self.omega_hat)
@@ -425,27 +427,29 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         mse = np.mean((self.y - self.M_tilde @ self.x_hat)**2)
         self.history["MSE"].append(mse)
 
+
     def convergence_hist(self):
         """
         Historization for convergence
         """
         super().convergence_hist()
 
-        self._convergence_maxh[self._iter_convergence] = np.abs(self.bias_corr).max() 
+        self._convergence_maxh[self._iter_convergence] = np.abs(self.bias_corr).max()
         self._convergence_mse[self._iter_convergence] = np.mean((self.y - self.M_tilde @ self.x_hat)**2)
 
-    def check_convergence(self):
+
+    def convergence_check(self):
         """
         Check convergence based on history.
         Default implementation checks convergence of x_hat and omega_hat.
         """
         converged_maxh = True
-        converged_mse = True 
-        super().check_convergence()
+        converged_mse = True
+        super().convergence_check()
 
         for i in range(1,self._iter_check_history):
             true_index = (i+self._iter_convergence)%self._iter_check_history
-            
+
             # Check maxh
             valRelative = self._convergence_maxh[true_index]/self._convergence_maxh[self._iter_convergence]
             if valRelative > 1:
@@ -473,7 +477,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         Parameters
         ----------
         start_lon: float
-            start of the prediction grid in longitude. 
+            start of the prediction grid in longitude.
         start_lat: float
             start of the prediction grid in latitude.
         end_lon: float
@@ -487,7 +491,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
 
         Returns:
         x_star: coordinates in real units.
-        test_X: normalized coordinates.  
+        test_X: normalized coordinates.
         """
         len_times = time_int.shape[0]
         span_lat = end_lat - start_lat
@@ -509,13 +513,14 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         test_X = np.concatenate((X_star, T_star.reshape(-1,2)), axis =1)
 
         return x_star, test_X
-    
+
+
     def _predict_bc_one_axis(self, predExpHalfNegDistmat, mu_posterior, prior_cov_mat, l, s):
         """
         Predict bias correction in new locations for one axis from fitted GP.
 
         Parameters
-        ----------      
+        ----------
         predExpHalfNegDistmat: np.array(p, p_star)
             Matrix of exp(-distance/2) between training (coordinates of measurements) and prediction points (new coordinates).
         mu_posterior: np.array(n, 1)
@@ -537,11 +542,12 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         pred_mean = K_xxs.T @ np.linalg.solve(prior_cov_mat + s*1e-6*self.mask, mu_posterior.reshape(-1, 1))
 
         return pred_mean
-    
+
+
     def predict_bc(self, test_X):
         """
         Predict bias correction in new locations from fitted GP.
-        
+
         Parameters
         ----------
         test_X: np.array(p_star, 4)
@@ -558,18 +564,19 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         pred_expHalfNegDistmat = np.exp(-pred_dist_mat/2)
 
         Kh = self.prior_cov_mat_h()
-        Kv = self.prior_cov_mat_v()     
+        Kv = self.prior_cov_mat_v()
         Kt = self.prior_cov_mat_t()
-        
+
         mu_h_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hh_hat, Kh, self.ls[0], self.outputscales[0])
         mu_v_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hv_hat, Kv, self.ls[1], self.outputscales[1])
         mu_t_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.ht_hat, Kt, self.ls[2], self.outputscales[2])
 
         normalized = (mu_h_xs, mu_v_xs, mu_t_xs)
         real_scale = (mu_h_xs*self.shvt[0], mu_v_xs*self.shvt[1], mu_t_xs*self.shvt[2])
-        
+
         return normalized, real_scale
-    
+
+
     def detect_largest_corrections(self, n=3, time_start = None, time_end = None, lon_min = None, lon_max = None, lat_min = None, lat_max = None, normalized = False):
         """
         Detect the measurements with the largest bias corrections.
@@ -580,9 +587,9 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             Number of measurements to return.
         time_start: float, optional
             Minimum start time of measurements to consider. If None, no minimum is applied.
-        time_end: float, optional   
+        time_end: float, optional
             Maximum end time of measurements to consider. If None, no maximum is applied.
-        lon_min: float, optional        
+        lon_min: float, optional
             Minimum longitude of measurements to consider. If None, no minimum is applied.
         lon_max: float, optional
             Maximum longitude of measurements to consider. If None, no maximum is applied.
@@ -596,9 +603,9 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             If True, the coordinate range is expected in normalized units. The default is False.
 
         Returns
-        ------- 
+        -------
         np.array, (n)
-             Array of the n measurements with the largest bias corrections. Columns are: 
+             Array of the n measurements with the largest bias corrections. Columns are:
              Measurement index, Correction axis, Longitude, Latitude, Time start, Time end.
         """
         dtype = [
@@ -611,7 +618,6 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
             ("Time end", float),
         ]
         arr = np.zeros((n), dtype=dtype)
-
 
         if time_start is not None:
             time_start_mask = self.train_X[:,2] >= time_start if normalized else self.train_X[:,2] >= self.time_scaler.transform([[time_start]])[0,0]
@@ -634,7 +640,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         else:
             lat_min_mask = np.ones(self.train_X.shape[0], dtype=bool)
         if lat_max is not None:
-            lat_max_mask = self.train_X[:,1] <= lat_max if normalized else self.train_X[:,1] <= self.hv_scaler.transform([[0, lat_max]])[0,1]       
+            lat_max_mask = self.train_X[:,1] <= lat_max if normalized else self.train_X[:,1] <= self.hv_scaler.transform([[0, lat_max]])[0,1]
         else:
             lat_max_mask = np.ones(self.train_X.shape[0], dtype=bool)
 
@@ -652,11 +658,4 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         for i in range(n):
             arr[i] = (rows[i], np.abs(bias_corr_mat)[rows[i], cols[i]], ["Horizontal", "Vertical", "Temporal"][cols[i]], coords_original[i, 0], coords_original[i, 1], time_original[i, 0], time_original[i, 1])
 
-
         return arr
-    
-    
-
-    
-
-

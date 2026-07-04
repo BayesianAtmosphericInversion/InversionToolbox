@@ -4,8 +4,6 @@ from models.bias_corr.GeneralBilinearModel import BilinearModelUserInterface
 
 import warnings
 
-# TODO test že seedy se nemají overlap s Gibbsem pokud je inner model Gibbs
-
 
 class ElasticBilinearModel(BilinearModelUserInterface):
     """

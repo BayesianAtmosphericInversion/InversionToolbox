@@ -379,6 +379,7 @@ def precompute_active_indexes(indexL):
     
     return active_rows_indexes_with_diag, active_rows_indexes, active_rows_indexes_relative
 
+
 def int_distance_broad(a1, b1, a2, b2):
     """
     Function for ElasticGPBilinear.
@@ -414,6 +415,7 @@ def int_distance_broad(a1, b1, a2, b2):
 
     return ((1 - iou_dist) + euc_dist) / 2
 
+
 def interval_distance_matrix(intervals1, intervals2):
     """
     Function for ElasticGPBilinear.
@@ -440,7 +442,8 @@ def interval_distance_matrix(intervals1, intervals2):
     for i in range(N1):
         dist_matrix[i, :] = int_distance_broad(_intervals1[i, 0], _intervals1[i, 1], _intervals2[:, 0], _intervals2[:, 1])
 
-    return dist_matrix 
+    return dist_matrix
+
 
 def distance_matrix(X1, X2):
     """
