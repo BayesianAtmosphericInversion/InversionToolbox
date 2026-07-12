@@ -7,7 +7,7 @@ class TrueReleaseModel(LinearBayesianModel):
     True release model - a wrapper class around true release for BilinearModel.
     """
     
-    def __init__(self, x_true, theta_0 = 1e-10, rho_0 = 1e-10,):
+    def __init__(self, x_true: np.ndarray, theta_0: float = 1e-10, rho_0: float = 1e-10) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -38,7 +38,7 @@ class TrueReleaseModel(LinearBayesianModel):
         self.sigma_x_hat = np.zeros_like(self.xxT_hat)
 
 
-    def init_update(self, y, M):
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Splitted from init as this requires y and M.
@@ -51,22 +51,22 @@ class TrueReleaseModel(LinearBayesianModel):
             SRS matrix of system.
         """
         
-        super().init_update(y,M)
+        super()._init_update(y,M)
         # Check validity
         if M.shape[1] != self.x_hat.shape[0]:
             raise ValueError("Shape mismatch on x_true and M")
 
 
-    def update_x(self):
+    def _update_x(self) -> None:
         """
         Method that updates x
         """
-        
+
         # Do nothing, x_hat is updated
         return
 
 
-    def update_omega(self):
+    def _update_omega(self) -> None:
         """
         Method that updates omega
         """

@@ -1,3 +1,5 @@
+from typing import Self
+
 import numpy as np
 import models.modelUtils as modelUtils
 import warnings
@@ -16,10 +18,10 @@ class BayesianModelUseInterface:
     Implementation of updates during fit() is done in the models.
     """
     
-    def __init__(self, iter_count=100,
-                 positivity=False, correct_positivity_sigma=True,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20):
+    def __init__(self, iter_count: int = 100,
+                 positivity: bool = False, correct_positivity_sigma: bool = True,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20) -> None:
         """
         Initialization of interface. Parameters influence fit.
 
@@ -59,38 +61,65 @@ class BayesianModelUseInterface:
         # store k+1 value to check k iters
         self._flag_check_convergence = flag_check_convergence
         self._iter_check_history = convergence_limit_iter+1
-        self._convergence_x = [None]*self._iter_check_history
-        self._convergence_omega = [None]*self._iter_check_history
-        self._convergence_V = [None]*self._iter_check_history
+
+        # Convergence is judged on the *cumulative* L1 movement of each quantity across the
+        # check window, relative to its final value -- not on an aggregate (sum/mean) snapshot
+        # taken at each iteration. An aggregate can stay constant while mass keeps shifting
+        # between components (e.g. the estimated source hopping between grid cells), which
+        # would hide real non-convergence. Only the previous value and a running movement
+        # sum are kept, so memory use is O(m) instead of O(m * convergence_limit_iter).
+        self._convergence_x_prev = None
+        self._convergence_x_movement = 0.0
+        self._convergence_omega_prev = None
+        self._convergence_omega_movement = 0.0
+        self._convergence_V_prev = None
+        self._convergence_V_movement = 0.0
         self._allowed_deviance = 0.05
         self._allowed_deviance_norm_x = 0.01
-        
+
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count:
                 raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
 
 
-    def convergence_hist(self):
+    def _reset_convergence_state(self) -> None:
+        """
+        Reset convergence-tracking state so that a fit() call is judged only on its own
+        iteration history, not on leftover values from a previous fit() call on this instance
+        (relevant since the bilinear wrapper re-fits the same inner model every outer iteration).
+        """
+
+        self._iter_convergence = -1
+        self._convergence_x_prev = None
+        self._convergence_x_movement = 0.0
+        self._convergence_omega_prev = None
+        self._convergence_omega_movement = 0.0
+        self._convergence_V_prev = None
+        self._convergence_V_movement = 0.0
+
+
+    def _convergence_hist(self) -> None:
         """
         Historization for convergence
         """
-        
+
         # Default unimplemented - implemented in child classes
-        
+
         pass
 
 
-    def convergence_check(self):
+    def _convergence_check(self) -> None:
         """
         Check of convergence based on stored history
         """
-        
+
         # Default unimplemented - implemented in child classes
-        
+
         pass
 
 
-    def fit(self, y, M, MTM = None, omega_hat = None, skip_standard_init = False):
+    def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
+            omega_hat: float | None = None, skip_standard_init: bool = False) -> Self:
         """
         Main loop of the algorithm. Calls updates implemented in child classes.
 
@@ -114,55 +143,71 @@ class BayesianModelUseInterface:
         
         # Initialize model with data
         if not skip_standard_init:
-            self.init_update(y.reshape(-1,1),M)
-        self.init_bilinear_prep(M, MTM=MTM, omega_hat = omega_hat)
-        
+            self._init_update(y.reshape(-1,1),M)
+        self._init_bilinear_prep(M, MTM=MTM, omega_hat = omega_hat)
+
+        # Reset convergence-tracking state for this fit() call
+        if self._flag_check_convergence:
+            self._reset_convergence_state()
+
         # Reset and initialize history
         if self._generate_history:
-            self.init_history()
-        
+            self._init_history()
+
         # General update loop
         for iter_i in range(self._iter_count):
             # update x (y = Mx)
-            self.update_x()
+            self._update_x()
             
             # enforce positivity of x
             if self._positivity:
-                self.enforce_positivity_x()
+                self._enforce_positivity_x()
                 if self._correct_positivity_sigma:
-                    self.positivity_sigma_correction()
+                    self._positivity_sigma_correction()
             
             # update variance of x
             # examples: I, vI (scalar v), V (diagonal V) or LVLT (LVLT decomposition of covariance)
-            self.update_V()
-            self.update_L_psi()
+            self._update_V()
+            self._update_L_psi()
             
             # update omega
             # represents variance of noise
-            self.update_omega()
+            self._update_omega()
             
             # update history for convergence only
             if self._flag_check_convergence:
                 # Check only near end (no need to waste space)
                 if iter_i >= self._iter_count - self._iter_check_history:
-                    self.convergence_hist()
+                    self._convergence_hist()
             
             # Update history if history is set
             if self._generate_history:
-                self.update_history()
+                self._update_history()
         
         # Set model as fitted
         if self._generate_history:
             self._history = self.history
         self._fitted = True
-        
+
         if self._flag_check_convergence:
-            self.convergence_check()
-        
+            if self._iter_count >= self._iter_check_history:
+                self._convergence_check()
+            else:
+                # Not enough iterations this call to fill the convergence-check window:
+                # skip rather than compare against unset (None) history slots or silently
+                # report convergence with no evidence for it.
+                warnings.simplefilter("always", ConvergenceWarning)
+                warnings.warn(
+                    f"Skipping convergence check: iter_count ({self._iter_count}) is smaller than "
+                    f"convergence_limit_iter + 1 ({self._iter_check_history}), so the check window "
+                    "could not be filled this fit() call.",
+                    ConvergenceWarning, stacklevel=2,
+                )
+
         return self
 
 
-    def getFittedValues(self):
+    def getFittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
         Method for retriving standard values.
 
@@ -187,7 +232,7 @@ class BayesianModelUseInterface:
         return mu_x, sigma_x, omega_hat
 
 
-    def getHistory(self):
+    def getHistory(self) -> dict:
         """
         Method for retriving history.
 
@@ -209,7 +254,7 @@ class BayesianModelUseInterface:
         return self._history
 
 
-    def predict(self, M):
+    def predict(self, M: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """
         Method used to predict using estimated mu_x and sigma_x.
 
@@ -250,11 +295,11 @@ class LinearBayesianModel(BayesianModelUseInterface):
     Also provides functions for calculating moments of truncated normal for x.
     """
     
-    def __init__(self, iter_count=100,
-                 positivity=False, correct_positivity_sigma=True,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 theta_0 = 1e-10, rho_0 = 1e-10):
+    def __init__(self, iter_count: int = 100,
+                 positivity: bool = False, correct_positivity_sigma: bool = True,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 theta_0: float = 1e-10, rho_0: float = 1e-10) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -299,7 +344,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         # Preparation of used moments for updates
         self.x_hat, self.xxT_hat, self.sigma_x_hat = None, None, None
         
-        # Preparation of y,M (init in init_update)
+        # Preparation of y,M (init in _init_update)
         self.y = None
         self.M = None
         # Also prepare MTM and omega_hat for compatibility with bilinear
@@ -311,7 +356,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         self.rho_0 = rho_0
 
 
-    def init_update(self, y, M):
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and M.
@@ -323,7 +368,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         M : np.array, (p,m)
             SRS matrix of system.
         """
-        
+
         self.y = y.copy()
         
         self.M = M.copy()
@@ -335,7 +380,8 @@ class LinearBayesianModel(BayesianModelUseInterface):
         self.omega_hat = 1/np.ndarray.max(self.MTM)
 
 
-    def init_bilinear_prep(self, M, MTM = None, omega_hat = None):
+    def _init_bilinear_prep(self, M: np.ndarray, MTM: np.ndarray | None = None,
+                            omega_hat: float | None = None) -> None:
         """
         Additional init part for bilinear model.
         To be fully compatible, model needs to take in matrix M, MTM and omega_hat.
@@ -362,7 +408,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
             self.omega_hat = 1/np.ndarray.max(self.MTM)
 
 
-    def _fittedValues(self):
+    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
         Getter for fitted values: x_hat, sigma_x_hat, omega_hat
 
@@ -375,20 +421,20 @@ class LinearBayesianModel(BayesianModelUseInterface):
         omega_hat : double
             scalar representing accuracy of model (Inverse variance of noise).
         """
-        
+
         return self.x_hat.reshape(-1), self.sigma_x_hat, self.omega_hat
 
 
-    def update_x(self):
+    def _update_x(self) -> None:
         """
         Method that updates x
         """
-        
+
         # Default unimplemented - implemented in child classes
         pass
 
 
-    def enforce_positivity_x(self):
+    def _enforce_positivity_x(self) -> None:
         """
         Enforce positivity on x_hat using truncated normal [0,+inf)
         """
@@ -408,53 +454,53 @@ class LinearBayesianModel(BayesianModelUseInterface):
         self.xxT_hat = np.outer(self.x_hat,self.x_hat) + self.sigma_x_hat
 
 
-    def positivity_sigma_correction(self):
+    def _positivity_sigma_correction(self) -> None:
         """
         Correct for sigma in positivity estimation
         """
-        
+
         self.xxT_hat = modelUtils.positivity_sigma_correction(self.x_hat, self.sigma_x_hat, self.sigma_x_hat_prep)
 
 
-    def update_V(self):
+    def _update_V(self) -> None:
         """
         Method that updates V
-        
+
         Note: in articles marked as Upsilon.
         """
-        
+
         # Does nothing - keeps V as identity
         return
 
 
-    def update_L_psi(self):
+    def _update_L_psi(self) -> None:
         """
         Method that updates L and psi
         """
-        
+
         # Does nothing - keeps L as identitiy
         return
 
 
-    def update_omega(self):
+    def _update_omega(self) -> None:
         """
         Method that updates omega
         """
-        
+
         # Default unimplemented - implemented in child classes
         pass
 
 
-    def init_history(self):
+    def _init_history(self) -> None:
         """
         Init tracking of history for the model.
         """
-        
+
         # Default implementation tracks: x_hat + omega_hat
         self.history = {"x_hat": [], "omega_hat": []}
 
 
-    def update_history(self):
+    def _update_history(self) -> None:
         """
         Update history.
         """
@@ -464,64 +510,61 @@ class LinearBayesianModel(BayesianModelUseInterface):
         self.history["omega_hat"].append(self.omega_hat) 
 
 
-    def convergence_hist(self):
+    def _convergence_hist(self) -> None:
         """
-        Historization for convergence
+        Historization for convergence.
+
+        Accumulates the L1 movement of x_hat, omega_hat and diag(V_hat) between consecutive
+        iterations of the check window instead of storing every snapshot. This keeps memory
+        use independent of convergence_limit_iter, and (unlike comparing aggregate norms
+        snapshot-to-snapshot) still detects components that trade places with each other
+        without changing an aggregate sum/mean.
         """
         self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
-        
-        self._convergence_x[self._iter_convergence] = np.linalg.norm(self.x_hat, 1)
-        self._convergence_omega[self._iter_convergence] = self.omega_hat
-        self._convergence_V[self._iter_convergence] = np.diag(self.V_hat)
+
+        x_now = self.x_hat.reshape(-1)
+        if self._convergence_x_prev is not None:
+            self._convergence_x_movement += np.linalg.norm(x_now - self._convergence_x_prev, 1)
+        self._convergence_x_prev = x_now.copy()
+
+        omega_now = self.omega_hat
+        if self._convergence_omega_prev is not None:
+            self._convergence_omega_movement += abs(omega_now - self._convergence_omega_prev)
+        self._convergence_omega_prev = omega_now
+
+        # V_hat tracks per-component uncertainty (precision); individual components -- e.g.
+        # ones corresponding to pruned/near-zero sources -- can stay noisy/volatile even once
+        # the model has otherwise converged, so V's movement is judged on the *average*
+        # per-component change rather than the summed (worst-case-sensitive) change used for
+        # x_hat/Hh/Hv/Ht above.
+        V_now = np.diag(self.V_hat)
+        if self._convergence_V_prev is not None:
+            self._convergence_V_movement += np.mean(np.abs(V_now - self._convergence_V_prev))
+        self._convergence_V_prev = V_now.copy()
 
 
-    def convergence_check(self):
+    def _convergence_check(self) -> None:
         """
-        Check of convergence based on stored history
+        Check of convergence based on the cumulative movement of x_hat, omega_hat and
+        diag(V_hat) across the check window, relative to their final (most recent) value.
         """
-        
-        converged_x = True
-        converged_omega = True
-        converged_V = True
-        
-        for i in range(1,self._iter_check_history):
-            true_index = (i+self._iter_convergence)%self._iter_check_history
-            
-            # Check norm_1(x)
-            valRelative = self._convergence_x[true_index]/self._convergence_x[self._iter_convergence]
-            if valRelative > 1:
-                valRelative = 1/valRelative
-            if 1-valRelative > self._allowed_deviance_norm_x:
-                converged_x = False
-            
-            # Check omega_hat
-            valRelative = self._convergence_omega[true_index]/self._convergence_omega[self._iter_convergence]
-            if valRelative > 1:
-                valRelative = 1/valRelative
-            if 1-valRelative > self._allowed_deviance:
-                converged_omega = False
-            
-            # Check V
-            valRelative = np.divide(self._convergence_V[true_index],self._convergence_V[self._iter_convergence])
-            for j in range(len(valRelative)):
-                if valRelative[j] > 1:
-                    valRelative[j] = 1/valRelative[j]
-            valRelative = np.mean(valRelative)
-            if 1-valRelative > self._allowed_deviance:
-                converged_V = False
-        
+
+        converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
+        converged_omega = self._convergence_omega_movement <= self._allowed_deviance * abs(self._convergence_omega_prev)
+        converged_V = self._convergence_V_movement <= self._allowed_deviance * np.mean(np.abs(self._convergence_V_prev))
+
         # To force visibilty of warning
         warnings.simplefilter("always", ConvergenceWarning)
-        
+
         if not converged_x:
             warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_omega:
             warnings.warn("Not converged on omega_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
         if not converged_V:
-            warnings.warn("Not converged on averaged value of V_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on V_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
 
 
-    def update_custom(self):
+    def _update_custom(self) -> None:
         """
         Additional custom updates can be inserted here.
         This method can be used by custom models for custom updates.

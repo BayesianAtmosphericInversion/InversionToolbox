@@ -11,12 +11,12 @@ class Ridge(LinearBayesianModel):
     This is corresponds to the ARD prior, creating ridge regression.
     """
     
-    def __init__(self, iter_count=100,
-                 positivity=False, correct_positivity_sigma=True,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 theta_0 = 1e-10, rho_0 = 1e-10,
-                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1.0):
+    def __init__(self, iter_count: int = 100,
+                 positivity: bool = False, correct_positivity_sigma: bool = True,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1.0) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -73,11 +73,11 @@ class Ridge(LinearBayesianModel):
         self.v_0 = v_0
 
 
-    def init_update(self, y, M):
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and M.
-        
+
         For ridge: sets V_hat to corresponding v_0
 
         Parameters
@@ -88,26 +88,26 @@ class Ridge(LinearBayesianModel):
             SRS matrix of system.
         """
         
-        super().init_update(y,M)
+        super()._init_update(y,M)
         self.V_hat = self.v_0 * np.eye(self.m)
 
 
-    def update_x(self):
+    def _update_x(self) -> None:
         """
         Method that updates x
-        
+
         As a result, updates x_hat, xxT_hat, sigma_x_hat
         """
-        
+
         self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.V_hat)
         mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y)
-        
+
         # save results
         self.x_hat = mu_x
         self.xxT_hat = self.sigma_x_hat + mu_x @ mu_x.T
 
 
-    def update_V(self):
+    def _update_V(self) -> None:
         """
         Method that updates V
         """
@@ -123,7 +123,7 @@ class Ridge(LinearBayesianModel):
         self.V_hat = (alpha/beta) * np.eye(self.m)
 
 
-    def update_omega(self):
+    def _update_omega(self) -> None:
         """
         Method that updates omega
         """

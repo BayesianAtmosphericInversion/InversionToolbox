@@ -3,7 +3,7 @@ import numpy as np
 
 # ---
 
-def generate_xTrue(rng, shapeM, positive):
+def generate_xTrue(rng: np.random.Generator, shapeM: tuple[int, int], positive: bool) -> tuple[np.ndarray, np.random.Generator]:
     # TODO comment
     V = np.eye(shapeM[1]) * 1e-1
     xTrue = rng.multivariate_normal([10 for _ in range(shapeM[1])], np.linalg.inv(V))
@@ -12,13 +12,13 @@ def generate_xTrue(rng, shapeM, positive):
     return xTrue, rng
 
 
-def generate_M(rng, shapeM):
+def generate_M(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.ndarray, np.random.Generator]:
     # TODO comment
     M = 10 * rng.random(shapeM)
     
     return M, rng
 
-def generate_y(rng, xTrue, M, noiseVar):
+def generate_y(rng: np.random.Generator, xTrue: np.ndarray, M: np.ndarray, noiseVar: float) -> tuple[np.ndarray, np.random.Generator]:
     # TODO comment
     yTrue = M @ xTrue
     
@@ -29,7 +29,8 @@ def generate_y(rng, xTrue, M, noiseVar):
     return output_y, rng
 
 
-def generateData(shapeM = (200,36), seed=5641891, noiseVar = 0, positive=True):
+def generateData(shapeM: tuple[int, int] = (200,36), seed: int = 5641891, noiseVar: float = 0,
+                 positive: bool = True) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     # TODO comment
     # init RNG with given seed
     rng = np.random.default_rng(seed=seed)
@@ -47,7 +48,7 @@ def generateData(shapeM = (200,36), seed=5641891, noiseVar = 0, positive=True):
     return y, M, xTrue
 
 
-def generate_M_bias(rng, shapeM):
+def generate_M_bias(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.random.Generator]:
     M = 10 * rng.random(shapeM)
     M1 = 10 * rng.random(shapeM)
     M2 = 10 * rng.random(shapeM)
@@ -56,7 +57,9 @@ def generate_M_bias(rng, shapeM):
     return M, M1, M2, M3, rng
 
 
-def generateData_bias(H1, H2, H3, shapeM = (200,36), seed=5641891, noiseVar = 0, positive=True):
+def generateData_bias(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shapeM: tuple[int, int] = (200,36),
+                      seed: int = 5641891, noiseVar: float = 0,
+                      positive: bool = True) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     # TODO comment
     # init RNG with given seed
     rng = np.random.default_rng(seed=seed)

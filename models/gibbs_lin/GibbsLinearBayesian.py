@@ -1,3 +1,5 @@
+from typing import Self
+
 import numpy as np
 from models.GeneralModel import LinearBayesianModel, ConvergenceWarning
 import warnings
@@ -12,19 +14,19 @@ class GibbsLinearBayesian(LinearBayesianModel):
         - order of updates inside fit(),
         - prep for online mean for omega,
         - removal of correct_positivity_sigma,
-        - update_x is responsible for positivity enforcement (changes distribution to sample from).
+        - _update_x is responsible for positivity enforcement (changes distribution to sample from).
 
     Serves as a guide for use in custom models and provides basic updates.
     Also provides functions for calculating moments of truncated normal for x.
     """
     
-    def __init__(self, iter_count=1100, warmup = 100,
-                 positivity=False,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 seed = None,
-                 theta_0 = 1e-10, rho_0 = 1e-10,
-                 skip_zero_columns = False):
+    def __init__(self, iter_count: int = 1100, warmup: int = 100,
+                 positivity: bool = False,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 seed: int | None = None,
+                 theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 skip_zero_columns: bool = False) -> None:
         """
         Initialization of the model.
         Mainly a priori params are saved and modifications to fit.
@@ -84,7 +86,8 @@ class GibbsLinearBayesian(LinearBayesianModel):
                 raise ValueError("convergence_limit_iter must be smaller than (iter_count - warmup)")
 
 
-    def fit(self, y, M, MTM = None, omega_hat = None, skip_standard_init = False):
+    def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
+            omega_hat: float | None = None, skip_standard_init: bool = False) -> Self:
         """
         Main loop of the algorithm. Calls updates implemented in child classes.
 
@@ -109,7 +112,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         if not skip_standard_init:
             # Standard init
 
-            self.init_update(y.reshape(-1,1),M)
+            self._init_update(y.reshape(-1,1),M)
 
             # Reset aggregates of samples
             self.x_samples = []
@@ -128,31 +131,35 @@ class GibbsLinearBayesian(LinearBayesianModel):
             # Reset aggregates of samples
             self.x_samples = []
             self.omega_samples = []
-        self.init_bilinear_prep(M, MTM=MTM, omega_hat = omega_hat)
+        self._init_bilinear_prep(M, MTM=MTM, omega_hat = omega_hat)
         self._V_est_online = np.zeros((self.m,))
-        
+
+        # Reset convergence-tracking state for this fit() call
+        if self._flag_check_convergence:
+            self._reset_convergence_state()
+
         # Reset and initialize history
         if self._generate_history:
-            self.init_history()
+            self._init_history()
         
         # General update loop
         for iter_i in range(self._iter_count):
             # update omega
             # represents variance of noise
-            self.update_omega()
+            self._update_omega()
 
             # update variance of x
             # examples: I, vI (scalar v), V (diagonal V) or LVLT (LVLT decomposition of covariance)
-            self.update_V()
-            self.update_L_psi()
+            self._update_V()
+            self._update_L_psi()
             
             # update x (y = Mx), responsible for positivity enforcement
-            self.update_x()
+            self._update_x()
             
             # Save samples for needed distributions, but skip warmup samples
             if iter_i >= self.warmup:
                 effective_iter = iter_i - self.warmup
-                self.save_values()
+                self._save_values()
                 
                 if self._flag_check_convergence:
                     # Moving average for V (no need to save entire V)
@@ -160,11 +167,11 @@ class GibbsLinearBayesian(LinearBayesianModel):
                     
                     # Check only near end (no need to waste space)
                     if iter_i >= self._iter_count - self._iter_check_history:
-                        self.convergence_hist()
+                        self._convergence_hist()
             
             # Update history if history is set
             if self._generate_history:
-                self.update_history()
+                self._update_history()
         
         # For bilinear model, estimate second model
         mu_x, sigma_x, _ = self._fittedValues()
@@ -174,14 +181,26 @@ class GibbsLinearBayesian(LinearBayesianModel):
         if self._generate_history:
             self._history = self.history
         self._fitted = True
-        
+
         if self._flag_check_convergence:
-            self.convergence_check()
-        
+            if self._iter_count - self.warmup >= self._iter_check_history:
+                self._convergence_check()
+            else:
+                # Not enough post-warmup iterations this call to fill the convergence-check
+                # window: skip rather than compare against unset (None) history slots or
+                # silently report convergence with no evidence for it.
+                warnings.simplefilter("always", ConvergenceWarning)
+                warnings.warn(
+                    f"Skipping convergence check: iter_count - warmup ({self._iter_count - self.warmup}) "
+                    f"is smaller than convergence_limit_iter + 1 ({self._iter_check_history}), so the "
+                    "check window could not be filled this fit() call.",
+                    ConvergenceWarning, stacklevel=2,
+                )
+
         return self
 
 
-    def init_update(self, y, M):
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and M.
@@ -222,7 +241,8 @@ class GibbsLinearBayesian(LinearBayesianModel):
             self.x_hat = lsq_linear(self.M,y.reshape(-1)).x.reshape(-1,1)
 
     
-    def init_bilinear_prep(self, M, MTM = None, omega_hat = None):
+    def _init_bilinear_prep(self, M: np.ndarray, MTM: np.ndarray | None = None,
+                            omega_hat: float | None = None) -> None:
         """
         Additional init part for bilinear model.
         To be fully compatible, model needs to take in matrix M, MTM and omega_hat.
@@ -253,7 +273,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
             self.omega_hat = 1/np.ndarray.max(self.MTM)
 
 
-    def save_values(self):
+    def _save_values(self) -> None:
         """
         Save resulting samples of current iteration of fit.
         As model returns x and omega, these values are saved.
@@ -263,7 +283,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         self.x_samples.append(np.copy(self.x_hat.reshape(-1)))
 
 
-    def _fittedValues(self):
+    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
         Getter for fitted values: x_hat, sigma_x_hat, omega_hat.
         Values are estimated unbiased (sample mean and sample cov with 1 ddof).
@@ -297,7 +317,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         return mu_x, sigma_x, omega
 
 
-    def get_fitted_samples(self):
+    def get_fitted_samples(self) -> tuple[list[np.ndarray], list[float]]:
         """
         Getter for fitted values: x_samples, omega_samples
 
@@ -312,17 +332,32 @@ class GibbsLinearBayesian(LinearBayesianModel):
         return self.x_samples, self.omega_samples
 
 
-    def convergence_hist(self):
+    def _convergence_hist(self) -> None:
         """
-        Historization for convergence
+        Historization for convergence.
+
+        Accumulates the L1 movement of x_hat, omega_hat and the online V_hat estimate
+        between consecutive iterations of the check window, rather than storing every
+        snapshot -- see LinearBayesianModel._convergence_hist for why.
         """
-        
+
         self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
 
         x_hat_est = np.mean(np.array(self.x_samples), axis=0)
         omega_hat_est = np.mean(self.omega_samples)
-        
-        self._convergence_x[self._iter_convergence] = np.linalg.norm(x_hat_est, 1)
-        self._convergence_omega[self._iter_convergence] = omega_hat_est
-        self._convergence_V[self._iter_convergence] = self._V_est_online        
+
+        if self._convergence_x_prev is not None:
+            self._convergence_x_movement += np.linalg.norm(x_hat_est - self._convergence_x_prev, 1)
+        self._convergence_x_prev = x_hat_est.copy()
+
+        if self._convergence_omega_prev is not None:
+            self._convergence_omega_movement += abs(omega_hat_est - self._convergence_omega_prev)
+        self._convergence_omega_prev = omega_hat_est
+
+        # Judged on the average per-component change, not the sum -- see
+        # LinearBayesianModel._convergence_hist for why (individual V components can stay
+        # volatile without indicating real non-convergence).
+        if self._convergence_V_prev is not None:
+            self._convergence_V_movement += np.mean(np.abs(self._V_est_online - self._convergence_V_prev))
+        self._convergence_V_prev = self._V_est_online.copy()
 

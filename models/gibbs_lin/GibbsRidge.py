@@ -12,14 +12,14 @@ class GibbsRidge(GibbsLinearBayesian):
     This is corresponds to the ARD prior, creating ridge regression.
     """
     
-    def __init__(self, iter_count=1100, warmup = 100,
-                 positivity=False,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 seed = None,
-                 theta_0 = 1e-10, rho_0 = 1e-10,
-                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1,
-                 skip_zero_columns = False):
+    def __init__(self, iter_count: int = 1100, warmup: int = 100,
+                 positivity: bool = False,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 seed: int | None = None,
+                 theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1,
+                 skip_zero_columns: bool = False) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -86,11 +86,11 @@ class GibbsRidge(GibbsLinearBayesian):
         self.v_0 = v_0
 
 
-    def init_update(self, y, M):
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and M.
-        
+
         For ridge: sets V_hat to corresponding v_0
 
         Parameters
@@ -100,24 +100,24 @@ class GibbsRidge(GibbsLinearBayesian):
         M : np.array, (p,m)
             SRS matrix of system.
         """
-        super().init_update(y,M)
+        super()._init_update(y,M)
         self.V_hat = self.v_0 * np.eye(self.m)
 
 
-    def update_omega(self):
+    def _update_omega(self) -> None:
         """
         Method that updates omega
         """
-        
+
         theta = self.theta_0 + self.p/2
         rho = self.rho_0\
             + (1/2) * np.sum(np.power((self.M @ self.x_hat)-self.y,2))
-        
+
         # 1/rho = rate into shape
         self.omega_hat = np.random.gamma(theta, 1/rho)
 
 
-    def update_V(self):
+    def _update_V(self) -> None:
         """
         Method that updates V
         """
@@ -129,7 +129,7 @@ class GibbsRidge(GibbsLinearBayesian):
         self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.m)
 
 
-    def update_x(self):
+    def _update_x(self) -> None:
         """
         Method that updates x
         

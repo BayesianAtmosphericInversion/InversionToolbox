@@ -112,6 +112,7 @@ def translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, a, b):
     
     # Last correction - set values outside of [a,b] to a or b
     # Correct b outside of bounds
+    # TODO check if .size works!!!
     b_wrong = firstMoments > b
     if b_wrong.size > 0:
         firstMoments[b_wrong] = b
@@ -180,31 +181,6 @@ def positivity_sigma_correction(muHat, varHat, varHatPrep):
     return sm_hat
 
 # ---
-
-
-# TODO ODSTRANIT - nebude použito
-def padTopLeft(matIn, shapeToPadTo):
-    """
-    Pads matrix to be surronded by zeros from top-left.
-    Matrix is, as a result, in the bot-right.
-
-    Parameters
-    ----------
-    matIn : np.array, (m,m)
-        matrix to be padded.
-    shapeToPadTo : int
-        shape of resulting square matrix.
-
-    Returns
-    -------
-    newMat : np.array, (shapeToPadTo,shapeToPadTo)
-        matrix with the matIn in the bot-right corner, padded with zeros.
-    """
-    
-    startInd = matIn.shape[0]
-    newMat = np.zeros((shapeToPadTo,shapeToPadTo))
-    newMat[-startInd:,-startInd:] = matIn
-    return newMat
 
 
 def trimZerosMat(matIn, indexMat):

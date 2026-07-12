@@ -3,7 +3,7 @@ import numpy as np
 
 # ---
 
-def scaleData(y_in, M_in, *args):
+def scaleData(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
     """
     Scale data by maximum value of y. Default: y and M.
     
@@ -22,7 +22,7 @@ def scaleData(y_in, M_in, *args):
     
     return y, M, *args
 
-def get_scalingFactor(y_in):
+def get_scalingFactor(y_in: np.ndarray) -> float:
     """
     Scale data by maximum value of y. Default: y and M.
     
@@ -35,7 +35,7 @@ def get_scalingFactor(y_in):
 
 # ---
 
-def scalarRescaleDataGibbs(y_in, M_in, *args):
+def scalarRescaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
     """
     Scale data in such a way, that np.dot(col, col) is 1. Default: y and M.
     
@@ -63,7 +63,7 @@ def scalarRescaleDataGibbs(y_in, M_in, *args):
     return y, M, *args
 
 
-def get_Gibbs_scalingFactor(y_in, M_in):
+def get_Gibbs_scalingFactor(y_in: np.ndarray, M_in: np.ndarray) -> float:
     """
     Scale data in such a way, that np.dot(col, col) is 1. Default: y and M.
     

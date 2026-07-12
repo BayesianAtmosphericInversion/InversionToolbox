@@ -1,6 +1,8 @@
+from typing import Self
+
 import numpy as np
 import warnings
-from models.GeneralModel import ConvergenceWarning
+from models.GeneralModel import BayesianModelUseInterface, ConvergenceWarning
 
 
 class BilinearModelUserInterface:
@@ -12,12 +14,12 @@ class BilinearModelUserInterface:
     model_inner is assumed to contain x_hat, sigma_x_hat, xxT_hat and omega_hat
     """
     
-    def __init__(self, model_inner,
-                 iter_count=100, reduced_iter_count_IM = 10,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 correct_positivity_sigma=False, print_progress = 0,
-                 reduced_warmup_IM = None):
+    def __init__(self, model_inner: BayesianModelUseInterface,
+                 iter_count: int = 100, reduced_iter_count_IM: int | None = 10,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 correct_positivity_sigma: bool = False, print_progress: int = 0,
+                 reduced_warmup_IM: int | None = None) -> None:
         """
         Initialization of interface. Parameters influence fit.
 
@@ -70,11 +72,23 @@ class BilinearModelUserInterface:
         self._iter_convergence = -1
         self._flag_check_convergence = flag_check_convergence
         self._iter_check_history = convergence_limit_iter + 1
-        self._convergence_x = [None] * self._iter_check_history
-        self._convergence_Hh = [None] * self._iter_check_history
-        self._convergence_Hv = [None] * self._iter_check_history
-        self._convergence_Ht = [None] * self._iter_check_history
-        self._convergence_omega = [None] * self._iter_check_history
+
+        # Convergence is judged on the *cumulative* L1 movement of each quantity across the
+        # check window, relative to its final value -- not on an aggregate (sum) snapshot
+        # taken at each iteration. An aggregate can stay constant while mass keeps shifting
+        # between components, which would hide real non-convergence. Only the previous
+        # value and a running movement sum are kept, so memory use is O(m) instead of
+        # O(m * convergence_limit_iter).
+        self._convergence_x_prev = None
+        self._convergence_x_movement = 0.0
+        self._convergence_Hh_prev = None
+        self._convergence_Hh_movement = 0.0
+        self._convergence_Hv_prev = None
+        self._convergence_Hv_movement = 0.0
+        self._convergence_Ht_prev = None
+        self._convergence_Ht_movement = 0.0
+        self._convergence_omega_prev = None
+        self._convergence_omega_movement = 0.0
         self._allowed_deviance = 0.05
         self._allowed_deviance_norm_x = 0.01
 
@@ -83,16 +97,35 @@ class BilinearModelUserInterface:
                 raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
 
 
-    def _fitBiasCorr(self):
+    def _reset_convergence_state(self) -> None:
+        """
+        Reset convergence-tracking state so that a fit() call is judged only on its own
+        iteration history, not on leftover values from a previous fit() call on this instance.
+        """
+
+        self._iter_convergence = -1
+        self._convergence_x_prev = None
+        self._convergence_x_movement = 0.0
+        self._convergence_Hh_prev = None
+        self._convergence_Hh_movement = 0.0
+        self._convergence_Hv_prev = None
+        self._convergence_Hv_movement = 0.0
+        self._convergence_Ht_prev = None
+        self._convergence_Ht_movement = 0.0
+        self._convergence_omega_prev = None
+        self._convergence_omega_movement = 0.0
+
+
+    def _fitBiasCorr(self) -> None:
         """
         Main function of fit. Does bias correction itself.
         Default unimplemented, implemented in child class
         """
-        
+
         pass
 
 
-    def init_update(self, y, M, Mh, Mv, Mt):
+    def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Splitted from init as this requires y and all M matricies.
@@ -127,7 +160,7 @@ class BilinearModelUserInterface:
         self.y = y.reshape(-1,1)
 
 
-    def fit(self, y, M, Mh, Mv, Mt, **init_kwargs): 
+    def fit(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray, **init_kwargs) -> Self:
         """
         Fit model on data.
 
@@ -150,11 +183,15 @@ class BilinearModelUserInterface:
         """
         
         # Initialize bias corr
-        self.init_update(y, M, Mh, Mv, Mt, **init_kwargs)
-        
+        self._init_update(y, M, Mh, Mv, Mt, **init_kwargs)
+
+        # Reset convergence-tracking state for this fit() call
+        if self._flag_check_convergence:
+            self._reset_convergence_state()
+
         # Init history
         if self._generate_history:
-            self.init_history()
+            self._init_history()
         
         # Initialize the inner model in the first iteration
         skip_init = False
@@ -192,24 +229,36 @@ class BilinearModelUserInterface:
             if self._flag_check_convergence:
                 # Check only near end (no need to waste space)
                 if iter_i >= self._iter_count - self._iter_check_history:
-                    self.convergence_hist()
+                    self._convergence_hist()
             
             # Update history if history is set
             if self._generate_history:
-                self.update_history()
+                self._update_history()
         
         # Mark model as fitted and save history
         if self._generate_history:
             self._history = self.history
         self._fitted = True
-        
+
         if self._flag_check_convergence:
-            self.convergence_check()
-        
+            if self._iter_count >= self._iter_check_history:
+                self._convergence_check()
+            else:
+                # Not enough iterations this call to fill the convergence-check window:
+                # skip rather than compare against unset (None) history slots or silently
+                # report convergence with no evidence for it.
+                warnings.simplefilter("always", ConvergenceWarning)
+                warnings.warn(
+                    f"Skipping convergence check: iter_count ({self._iter_count}) is smaller than "
+                    f"convergence_limit_iter + 1 ({self._iter_check_history}), so the check window "
+                    "could not be filled this fit() call.",
+                    ConvergenceWarning, stacklevel=2,
+                )
+
         return self
 
 
-    def _fittedValues(self):
+    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float, tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """
         Getter for fitted values: x_hat, sigma_x_hat, omega_hat, bias_corr
 
@@ -228,7 +277,7 @@ class BilinearModelUserInterface:
         return self.x_hat.reshape(-1), self.sigma_x_hat, self.omega_hat, self.bias_corr
 
 
-    def getFittedValues(self):
+    def getFittedValues(self) -> tuple[np.ndarray, np.ndarray, float, tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """
         Method for retriving standard values.
 
@@ -255,7 +304,7 @@ class BilinearModelUserInterface:
         return x_hat, sigma_x_hat, omega_hat, bias_corr
 
 
-    def getHistory(self):
+    def getHistory(self) -> dict:
         if not self._generate_history:
             raise ValueError("Model needs to be fitted with generate_history=True to be able to draw from history")
         if not self._fitted:
@@ -263,7 +312,7 @@ class BilinearModelUserInterface:
         return self._history
 
 
-    def predict(self, M, Mh, Mv, Mt):
+    def predict(self, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """
         Method used to predict using estimated mu_x and sigma_x.
 
@@ -305,73 +354,61 @@ class BilinearModelUserInterface:
         return predict.reshape(-1), predict_conf_std.reshape(-1)
 
 
-    def convergence_hist(self):
+    def _convergence_hist(self) -> None:
         """
-        Historization for convergence
+        Historization for convergence.
+
+        Accumulates the L1 movement of x_hat, omega_hat and the Hh/Hv/Ht bias-correction
+        vectors between consecutive iterations of the check window, instead of storing
+        every snapshot -- see LinearBayesianModel._convergence_hist (models/GeneralModel.py)
+        for why this matters: an aggregate sum/norm can stay constant while the correction
+        keeps shifting between measurements, which would hide real non-convergence.
         """
-        
+
         self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
 
-        self._convergence_x[self._iter_convergence] = np.linalg.norm(self.x_hat, 1)
-        self._convergence_omega[self._iter_convergence] = self.omega_hat
+        x_now = self.x_hat.reshape(-1)
+        if self._convergence_x_prev is not None:
+            self._convergence_x_movement += np.linalg.norm(x_now - self._convergence_x_prev, 1)
+        self._convergence_x_prev = x_now.copy()
 
-        self._convergence_Hh[self._iter_convergence] = np.linalg.norm(self.hh_hat, 1)
-        self._convergence_Hv[self._iter_convergence] = np.linalg.norm(self.hv_hat, 1)
-        self._convergence_Ht[self._iter_convergence] = np.linalg.norm(self.ht_hat, 1)
+        omega_now = self.omega_hat
+        if self._convergence_omega_prev is not None:
+            self._convergence_omega_movement += abs(omega_now - self._convergence_omega_prev)
+        self._convergence_omega_prev = omega_now
+
+        Hh_now = self.hh_hat.reshape(-1)
+        if self._convergence_Hh_prev is not None:
+            self._convergence_Hh_movement += np.linalg.norm(Hh_now - self._convergence_Hh_prev, 1)
+        self._convergence_Hh_prev = Hh_now.copy()
+
+        Hv_now = self.hv_hat.reshape(-1)
+        if self._convergence_Hv_prev is not None:
+            self._convergence_Hv_movement += np.linalg.norm(Hv_now - self._convergence_Hv_prev, 1)
+        self._convergence_Hv_prev = Hv_now.copy()
+
+        Ht_now = self.ht_hat.reshape(-1)
+        if self._convergence_Ht_prev is not None:
+            self._convergence_Ht_movement += np.linalg.norm(Ht_now - self._convergence_Ht_prev, 1)
+        self._convergence_Ht_prev = Ht_now.copy()
 
 
-    def convergence_check(self):
+    def _convergence_check(self) -> None:
         """
-        Check of convergence based on stored history
+        Check of convergence based on the cumulative movement of x_hat, omega_hat and the
+        Hh/Hv/Ht bias-correction vectors across the check window, relative to their final
+        (most recent) value.
         """
-        
-        converged_x = True
-        converged_omega = True
 
-        converged_Hh = True
-        converged_Hv = True
-        converged_Ht = True
-        
-        for i in range(1,self._iter_check_history):
-            true_index = (i+self._iter_convergence)%self._iter_check_history
-            
-            # Check norm_1(x)
-            valRelative = self._convergence_x[true_index]/self._convergence_x[self._iter_convergence]
-            if valRelative > 1:
-                valRelative = 1/valRelative
-            if 1-valRelative > self._allowed_deviance_norm_x:
-                converged_x = False
-            
-            # Check omega_hat
-            valRelative = self._convergence_omega[true_index]/self._convergence_omega[self._iter_convergence]
-            if valRelative > 1:
-                valRelative = 1/valRelative
-            if 1-valRelative > self._allowed_deviance:
-                converged_omega = False
-                
-            # Check Hh/Hv/Ht
-            valRelative = self._convergence_Hh[true_index]/self._convergence_Hh[self._iter_convergence]
-            if valRelative > 1:
-                valRelative = 1/valRelative
-            if 1-valRelative > self._allowed_deviance_norm_x:
-                converged_Hh = False
-            # Hv
-            valRelative = self._convergence_Hv[true_index]/self._convergence_Hv[self._iter_convergence]
-            if valRelative > 1:
-                valRelative = 1/valRelative
-            if 1-valRelative > self._allowed_deviance_norm_x:
-                converged_Hv = False
-            # Ht
-            valRelative = self._convergence_Ht[true_index]/self._convergence_Ht[self._iter_convergence]
-            if valRelative > 1:
-                valRelative = 1/valRelative
-            if 1-valRelative > self._allowed_deviance_norm_x:
-                converged_Ht = False
-            
-        
+        converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
+        converged_omega = self._convergence_omega_movement <= self._allowed_deviance * abs(self._convergence_omega_prev)
+        converged_Hh = self._convergence_Hh_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_Hh_prev, 1)
+        converged_Hv = self._convergence_Hv_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_Hv_prev, 1)
+        converged_Ht = self._convergence_Ht_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_Ht_prev, 1)
+
         # To force visibilty of warning
         warnings.simplefilter("always", ConvergenceWarning)
-        
+
         if not converged_x:
             warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_omega:

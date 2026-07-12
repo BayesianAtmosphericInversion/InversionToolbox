@@ -6,11 +6,14 @@ import cartopy.feature as cfeature
 import matplotlib.patheffects as pe
 import cartopy.mpl.ticker as cticker
 import matplotlib.cm as cm
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 from matplotlib.colors import Normalize, ListedColormap
 from matplotlib.patches import FancyBboxPatch
 
 
-def plot_minimalistic(x_hat, sigma_x_hat, omega_hat, title_plot="Estimate of x", x_true=None):
+def plot_minimalistic(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float,
+                      title_plot: str = "Estimate of x", x_true: np.ndarray | None = None) -> tuple[Figure, Axes]:
     """
     Plot x_hat with 1 std as estimated as diagonal of sigma_x_hat.
     Optionally: compare with x_true
@@ -29,12 +32,14 @@ def plot_minimalistic(x_hat, sigma_x_hat, omega_hat, title_plot="Estimate of x",
     x_true : np.array (p,), optional
         x_true to plot for comparison with x_hat if passed.
         The default is None.
+
+    Returns the Figure and Axes objects.
     """
-    
+
     plt.rc("font", size=12)
     plt.rc("axes", titlesize=16)
     plt.rc("axes", labelsize=16)
-    
+
     fig, ax = plt.subplots(1, 1, figsize=(10, 5))
     
     
@@ -69,11 +74,12 @@ def plot_minimalistic(x_hat, sigma_x_hat, omega_hat, title_plot="Estimate of x",
         print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]}")
         print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
     print(f"omega_hat = {omega_hat}")
-    
-    plt.show()
+
+    return fig, ax
 
 
-def plot_basic(x_hat, sigma_x_hat, omega_hat, hist_omega, title_plot="Estimate of x", x_true=None):
+def plot_basic(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float, hist_omega: list[float],
+               title_plot: str = "Estimate of x", x_true: np.ndarray | None = None) -> tuple[Figure, np.ndarray]:
     """
     Same as plot_minimalistic + second plot of development of omega (as passed in hist_omega).
 
@@ -93,6 +99,8 @@ def plot_basic(x_hat, sigma_x_hat, omega_hat, hist_omega, title_plot="Estimate o
     x_true : np.array (p,), optional
         x_true to plot for comparison with x_hat if passed.
         The default is None.
+
+    Returns the Figure and Axes objects.
     """
 
     plt.rc("font", size=12)
@@ -138,15 +146,15 @@ def plot_basic(x_hat, sigma_x_hat, omega_hat, hist_omega, title_plot="Estimate o
         print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]}")
         print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
     print(f"omega_hat = {omega_hat}")
-    
-    plt.show()
+
+    return fig, axs
 
 
-def plot_extended(x_hat, sigma_x_hat, omega_hat, hist_omega,
-                  V_hat, y_observed, y_predict,
-                  title_plot="Estimate of x", x_true=None,
-                  data_fit_low_lim = 0.0, data_fit_high_lim = 1.1,
-                  log_scale: bool = False, min_value = None):
+def plot_extended(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float, hist_omega: list[float],
+                  V_hat: np.ndarray | None, y_observed: np.ndarray, y_predict: np.ndarray,
+                  title_plot: str = "Estimate of x", x_true: np.ndarray | None = None,
+                  data_fit_low_lim: float = 0.0, data_fit_high_lim: float = 1.1,
+                  log_scale: bool = False, min_value: float | None = None) -> tuple[Figure, np.ndarray]:
     """
     Same as plot_basic + scatter plot of data fit and diagonal of V_hat.
 
@@ -184,6 +192,8 @@ def plot_extended(x_hat, sigma_x_hat, omega_hat, hist_omega,
     min_value : double, optional
         If not None, drops all y-values lower than this value for data fit scatter plot.
         The default is None.
+
+    Returns the Figure and Axes objects.
     """
 
     plt.rc("font", size=12)
@@ -273,11 +283,13 @@ def plot_extended(x_hat, sigma_x_hat, omega_hat, hist_omega,
     if V_hat is not None:
         print(f"Min diag(V_hat) = {min(np.diag(V_hat))}")
         print(f"Max diag(V_hat) = {max(np.diag(V_hat))}")
-    
-    plt.show()
+
+    return fig, axs
 
 
-def plot_bias_corrections(bias_corrections, bias_corrections_gt=None, range_interval=None):
+def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.ndarray],
+                          bias_corrections_gt: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+                          range_interval: float | None = None) -> tuple[Figure, np.ndarray]:
     """
     Plot diagonal of each bias correction matrix (Hh, Hv, Ht).
     Optionally: compare with ground truth bias corrections.
@@ -292,13 +304,15 @@ def plot_bias_corrections(bias_corrections, bias_corrections_gt=None, range_inte
     range_interval : double, optional
         If passed, y-axis is set to [-range_interval, +range_interval] on all subplots.
         The default is None (auto-scale).
+
+    Returns the Figure and Axes objects.
     """
 
     plt.rc("font", size=12)
     plt.rc("axes", titlesize=16)
     plt.rc("axes", labelsize=16)
 
-    _, axs = plt.subplots(1, 3, figsize=(20, 5), sharey=True)
+    fig, axs = plt.subplots(1, 3, figsize=(20, 5), sharey=True)
     titles = ["Hh", "Hv", "Ht"]
 
     for i, (ax, title) in enumerate(zip(axs, titles)):
@@ -319,10 +333,12 @@ def plot_bias_corrections(bias_corrections, bias_corrections_gt=None, range_inte
         if range_interval is not None:
             ax.set_ylim(-range_interval, range_interval)
 
-    plt.show()
+    return fig, axs
 
-def plot_predicted_shifts(longitudes, latitudes, times, y_observed, tm_int, lon_min, lon_max, lat_min, lat_max, 
-                          xstar, hs, ht, scale = 1.0):
+
+def plot_predicted_shifts(longitudes: np.ndarray, latitudes: np.ndarray, times: np.ndarray, y_observed: np.ndarray,
+                          tm_int: np.ndarray, lon_min: float, lon_max: float, lat_min: float, lat_max: float,
+                          xstar: np.ndarray, hs: np.ndarray, ht: np.ndarray, scale: float = 1.0) -> tuple[Figure, Axes]:
     """
     Create a plot of predicted shifts over the domain of interest.
 
@@ -417,8 +433,9 @@ def plot_predicted_shifts(longitudes, latitudes, times, y_observed, tm_int, lon_
     return fig, ax
 
 
-def _map_plot(ax, hs_i, time_max, lon_min, lon_max, lat_min, lat_max, 
-             longitudes, latitudes, stations, stepsize):
+def _map_plot(ax: Axes, hs_i: np.ndarray, time_max: float, lon_min: float, lon_max: float,
+             lat_min: float, lat_max: float, longitudes: np.ndarray, latitudes: np.ndarray,
+             stations: np.ndarray, stepsize: float) -> None:
     """
     Plots the shifts into provided Axes object.
 
@@ -495,7 +512,8 @@ def _map_plot(ax, hs_i, time_max, lon_min, lon_max, lat_min, lat_max,
     ax.plot(stations[:, 0], stations[:, 1], 'o', color="black", linestyle="None", markersize=3, label="Station", transform=ccrs.PlateCarree())
 
 
-def multi_L_curve(ls, ss, mses, mxhs, shvt):
+def multi_L_curve(ls: np.ndarray, ss: np.ndarray, mses: np.ndarray, mxhs: np.ndarray,
+                  shvt: np.ndarray) -> tuple[Figure, Axes]:
     """
     Creates multi-L-curve plot for a grid of lengthscale and outputscale values.
     Does not contain labels for the outputscale values, to avoid clutter.
@@ -511,7 +529,7 @@ def multi_L_curve(ls, ss, mses, mxhs, shvt):
     mxhs : np.array(ls_size, ss_size), 
         matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
 
-    Returns the figure and axes object.
+    Returns the Figure and Axes object.
     """
     #check if ls and ss are increasing
     if not np.all(np.diff(ls) > 0):
@@ -550,7 +568,8 @@ def multi_L_curve(ls, ss, mses, mxhs, shvt):
     return fig, ax
 
 
-def multi_L_curve_labeled(ls, ss, mses, mxhs, shvt, deg2hour_factor, labeled_lengthscale = None):
+def multi_L_curve_labeled(ls: np.ndarray, ss: np.ndarray, mses: np.ndarray, mxhs: np.ndarray, shvt: np.ndarray,
+                          deg2hour_factor: float, labeled_lengthscale: float | None = None) -> tuple[Figure, Axes]:
     """
     Creates multi-L-curve plot for a grid of lengthscale and outputscale values.
     Outputscale values are labeled in a strip below the x-axis, with each value
@@ -576,7 +595,7 @@ def multi_L_curve_labeled(ls, ss, mses, mxhs, shvt, deg2hour_factor, labeled_len
         lengthscale for which to label the outputscale values. 
         Default is None, which means the lowest lengthscale is used for labeling.
 
-    Returns the figure and axes object.
+    Returns the Figure and Axes object.
     """
     # --- sort if needed ---
     if not np.all(np.diff(ls) > 0):

@@ -10,13 +10,13 @@ class LSAPC(LinearBayesianModel):
     Uses LVLT decomposition to enforce sparsity and smoothness.
     """
     
-    def __init__(self, iter_count=100,
-                 positivity=False, correct_positivity_sigma=True,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 theta_0 = 1e-10, rho_0 = 1e-10,
-                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1.0,
-                 l_0 = -1.0, zeta_0 = 1e-2, nu_0 = 1e-2):
+    def __init__(self, iter_count: int = 100,
+                 positivity: bool = False, correct_positivity_sigma: bool = True,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1.0,
+                 l_0: float = -1.0, zeta_0: float = 1e-2, nu_0: float = 1e-2) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -83,11 +83,11 @@ class LSAPC(LinearBayesianModel):
         self.zeta_0, self.nu_0 = zeta_0, nu_0
 
 
-    def init_update(self, y, M):
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and M.
-        
+
         For LSAPC:
             sets V_hat to corresponding v_0,
             sets structure of L_hat to be lower triangular,
@@ -101,7 +101,7 @@ class LSAPC(LinearBayesianModel):
             SRS matrix of system.
         """
         
-        super().init_update(y,M)
+        super()._init_update(y,M)
         self.V_hat = self.v_0 * np.eye(self.m)
         
         # Create L matrix corresponding as describe in LS-APC
@@ -116,7 +116,7 @@ class LSAPC(LinearBayesianModel):
         # +0 as tmpLVLT is assumed 0 a priori
 
 
-    def _calculate_LVLT_hat(self):
+    def _calculate_LVLT_hat(self) -> None:
         """
         Method that updates LVLT
         """
@@ -126,22 +126,22 @@ class LSAPC(LinearBayesianModel):
         self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T + tmpLVLT
 
 
-    def update_x(self):
+    def _update_x(self) -> None:
         """
         Method that updates x
-        
+
         As a result, updates x_hat, xxT_hat, sigma_x_hat
         """
-        
+
         self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.LVLT_hat)
         mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y)
-        
+
         # save results
         self.x_hat = mu_x
         self.xxT_hat = self.sigma_x_hat + mu_x @ mu_x.T
 
 
-    def update_V(self):
+    def _update_V(self) -> None:
         """
         Method that updates V
         """
@@ -158,7 +158,7 @@ class LSAPC(LinearBayesianModel):
             self.V_hat[j,j] = alpha_j / beta_j
 
 
-    def update_L_psi(self):
+    def _update_L_psi(self) -> None:
         """
         Method that updates L and psi (parameter of variance)
         """
@@ -180,7 +180,7 @@ class LSAPC(LinearBayesianModel):
         self._calculate_LVLT_hat()
 
 
-    def update_omega(self):
+    def _update_omega(self) -> None:
         """
         Method that updates omega
         """

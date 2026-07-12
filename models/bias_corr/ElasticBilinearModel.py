@@ -1,5 +1,6 @@
 import numpy as np
 import models.modelUtils as modelUtils
+from models.GeneralModel import BayesianModelUseInterface
 from models.bias_corr.GeneralBilinearModel import BilinearModelUserInterface
 
 import warnings
@@ -13,19 +14,19 @@ class ElasticBilinearModel(BilinearModelUserInterface):
     Uses 3 correctional matricies (h,v,t) and general lower diagonal L matricies to correct for them.
     """
     
-    def __init__(self, model_inner,
-                 iter_count=100, reduced_iter_count_IM = 10, correct_positivity_sigma = False,
-                 generate_history = True, 
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 range_interval_constant = 1.1,
-                 theta_0 = 1e-10, rho_0 = 1e-10,
-                 l_0 = 0, indexL = None,
-                 kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-2, eta_h_0 = 1e-2,
-                 kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-2, eta_v_0 = 1e-2,
-                 kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-2, eta_t_0 = 1e-2,
-                 print_progress = 0,
-                 reduced_warmup_IM = None,
-                 mix_H_order = False, seed = None):
+    def __init__(self, model_inner: BayesianModelUseInterface,
+                 iter_count: int = 100, reduced_iter_count_IM: int | None = 10, correct_positivity_sigma: bool = False,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 range_interval_constant: float = 1.1,
+                 theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 l_0: float = 0, indexL: np.ndarray | None = None,
+                 kappa_h_0: float = 1e-10, nu_h_0: float = 1e-10, zeta_h_0: float = 1e-2, eta_h_0: float = 1e-2,
+                 kappa_v_0: float = 1e-10, nu_v_0: float = 1e-10, zeta_v_0: float = 1e-2, eta_v_0: float = 1e-2,
+                 kappa_t_0: float = 1e-10, nu_t_0: float = 1e-10, zeta_t_0: float = 1e-2, eta_t_0: float = 1e-2,
+                 print_progress: int = 0,
+                 reduced_warmup_IM: int | None = None,
+                 mix_H_order: bool = False, seed: int | None = None) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -136,7 +137,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self._rng_mixing = np.random.default_rng(seed)
 
 
-    def _generateDefaultL(self):
+    def _generateDefaultL(self) -> None:
         """
         Generates default indexL as zero-diagonal identity (Sparse-equivalent).
         Issues a warning as the model runs without spatial topology.
@@ -146,7 +147,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.indexL = 0*np.eye(self.p)
 
 
-    def _isLValid(self):
+    def _isLValid(self) -> bool:
         """
         Validates shape and diagonal constraints of indexL.
 
@@ -168,7 +169,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         return no_extra_shape and is_indexL_square and do_dimensions_match
 
 
-    def init_update(self, y, M, Mh, Mv, Mt):
+    def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and all M matrices.
@@ -193,7 +194,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         """
 
         # Init basic update
-        super().init_update(y, M, Mh, Mv, Mt)
+        super()._init_update(y, M, Mh, Mv, Mt)
         
         # Init L
         if self.indexL is None:
@@ -239,52 +240,52 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.psit_hat = 1.0 * self.indexLIn.copy()
 
 
-    def _updateHh(self):
+    def _updateHh(self) -> None:
         """
         Runs generic H update for horizontal direction and stores HhMh_hat.
         """
 
         self.hh_hat, self.sigma_h_hat, self.hhhh_hat,\
-        self.Lh_hat, self.arr_sigma_Lh_j_hat, self.LhWhLhT_hat, self.psih_hat = self.update_H_generic(self.Mh,
+        self.Lh_hat, self.arr_sigma_Lh_j_hat, self.LhWhLhT_hat, self.psih_hat = self._update_H_generic(self.Mh,
                                                                                                self.HvMv_hat, self.HtMt_hat, self.Lh_hat,
                                                                                                self.arr_sigma_Lh_j_hat, self.LhWhLhT_hat, self.psih_hat,
                                                                                                    self.kappa_h_0, self.nu_h_0, self.zeta_h_0, self.eta_h_0)
         self.HhMh_hat = self.hh_hat.reshape(-1, 1) * self.Mh
 
 
-    def _updateHv(self):
+    def _updateHv(self) -> None:
         """
         Runs generic H update for vertical direction and stores HvMv_hat.
         """
 
         self.hv_hat, self.sigma_v_hat, self.hvhv_hat,\
-        self.Lv_hat, self.arr_sigma_Lv_j_hat, self.LvWvLvT_hat, self.psiv_hat = self.update_H_generic(self.Mv,
+        self.Lv_hat, self.arr_sigma_Lv_j_hat, self.LvWvLvT_hat, self.psiv_hat = self._update_H_generic(self.Mv,
                                                                                                self.HhMh_hat, self.HtMt_hat, self.Lv_hat,
                                                                                                self.arr_sigma_Lv_j_hat, self.LvWvLvT_hat, self.psiv_hat,
                                                                                                    self.kappa_v_0, self.nu_v_0, self.zeta_v_0, self.eta_v_0)
         self.HvMv_hat = self.hv_hat.reshape(-1, 1) * self.Mv
 
 
-    def _updateHt(self):
+    def _updateHt(self) -> None:
         """
         Runs generic H update for temporal dimension and stores HtMt_hat.
         """
 
         self.ht_hat, self.sigma_t_hat, self.htht_hat,\
-        self.Lt_hat, self.arr_sigma_Lt_j_hat, self.LtWtLtT_hat, self.psit_hat = self.update_H_generic(self.Mt,
+        self.Lt_hat, self.arr_sigma_Lt_j_hat, self.LtWtLtT_hat, self.psit_hat = self._update_H_generic(self.Mt,
                                                                                                self.HhMh_hat, self.HvMv_hat, self.Lt_hat,
                                                                                                self.arr_sigma_Lt_j_hat, self.LtWtLtT_hat, self.psit_hat,
                                                                                                    self.kappa_t_0, self.nu_t_0, self.zeta_t_0, self.eta_t_0)
         self.HtMt_hat = self.ht_hat.reshape(-1, 1) * self.Mt
 
 
-    def _fitBiasCorr(self):
+    def _fitBiasCorr(self) -> None:
         """
         # TODO: add docstring
         """
 
         # update omega
-        self.update_omega()
+        self._update_omega()
         order = [0,1,2]
         
         if self._mix_H_order:
@@ -303,7 +304,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
                 self._updateHt()
         
         # update Mtilde
-        self.update_Mtilde()
+        self._update_Mtilde()
         
         # save used bias corrections and prep new ones
         self.bias_corr = (np.diag(self.hh_hat.reshape(-1)),
@@ -311,7 +312,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
                              np.diag(self.ht_hat.reshape(-1)))
 
 
-    def update_Mtilde(self):
+    def _update_Mtilde(self) -> None:
         # First moment
         self.M_tilde = self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat
         
@@ -328,7 +329,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
                         + (self.Mt.T * hat_ht2[np.newaxis, :]) @ self.Mt
 
 
-    def update_omega(self):
+    def _update_omega(self) -> None:
         theta = self.theta_0 + self.p / 2
         rho = self.rho_0 + 0.5 * (
             (self.y.T @ self.y).squeeze()
@@ -338,7 +339,8 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.omega_hat = (theta / rho).squeeze()
 
 
-    def update_h(self, M_matching, HM1, HM2, LWLTHat):
+    def _update_h(self, M_matching: np.ndarray, HM1: np.ndarray, HM2: np.ndarray,
+                 LWLTHat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         # calculate multivariate normal moments
         MxxT = M_matching @ self.xxT_hat
         sigma_H = np.linalg.inv(self.omega_hat * np.diag(np.diagonal(MxxT @ M_matching.T)) + LWLTHat)
@@ -365,7 +367,8 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         return hmuHat, hvarHat, hSMHat
 
 
-    def update_W(self, kappa0, nu0, hSMHat, L_hat, arr_sigma_L_j_hat):
+    def _update_W(self, kappa0: float, nu0: float, hSMHat: np.ndarray, L_hat: np.ndarray,
+                 arr_sigma_L_j_hat: list[np.ndarray]) -> np.ndarray:
         kappa = kappa0 + 0.5 * np.ones(self.p)
         nu = np.ones(self.p)
         
@@ -400,7 +403,9 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         return WHat
 
 
-    def update_LPsi(self, zeta0, eta0, hSMHat, WHat, L_hat, arr_sigma_L_j, psi_hat):
+    def _update_LPsi(self, zeta0: float, eta0: float, hSMHat: np.ndarray, WHat: np.ndarray,
+                    L_hat: np.ndarray, arr_sigma_L_j: list[np.ndarray],
+                    psi_hat: np.ndarray) -> tuple[np.ndarray, list[np.ndarray], np.ndarray, np.ndarray]:
         for col in range(self.p - 1):
             rows = self.active_rows_indexes_with_diag[col]
             off_rows = self.active_rows_indexes[col]
@@ -456,33 +461,36 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         return L_hat, arr_sigma_L_j, LWLTHat, psi_hat
 
 
-    def update_H_generic(self, M_matching, HM1, HM2,
-                         L_matching, arr_sigma_L_matching_j, LWLT_matching, psi_matching_hat,
-                         kappa_matching_0, nu_matching_0, zeta_matching_0, eta_matching_0):
+    def _update_H_generic(self, M_matching: np.ndarray, HM1: np.ndarray, HM2: np.ndarray,
+                         L_matching: np.ndarray, arr_sigma_L_matching_j: list[np.ndarray],
+                         LWLT_matching: np.ndarray, psi_matching_hat: np.ndarray,
+                         kappa_matching_0: float, nu_matching_0: float, zeta_matching_0: float,
+                         eta_matching_0: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray,
+                                                          list[np.ndarray], np.ndarray, np.ndarray]:
         # update h
-        hmuHat, hvarHat, hSMHat = self.update_h(M_matching, HM1, HM2, LWLT_matching)
+        hmuHat, hvarHat, hSMHat = self._update_h(M_matching, HM1, HM2, LWLT_matching)
         
         # update W
-        WHat = self.update_W(kappa_matching_0, nu_matching_0,
+        WHat = self._update_W(kappa_matching_0, nu_matching_0,
                              hSMHat, L_matching, arr_sigma_L_matching_j)
         
         # update L+psi
-        L_hat, arr_sigma_L_j, LWLTHat, psi_hat = self.update_LPsi(zeta_matching_0, eta_matching_0,
+        L_hat, arr_sigma_L_j, LWLTHat, psi_hat = self._update_LPsi(zeta_matching_0, eta_matching_0,
                                                                 hSMHat, WHat, L_matching, arr_sigma_L_matching_j, psi_matching_hat)
         
         return hmuHat, hvarHat, hSMHat, L_hat, arr_sigma_L_j, LWLTHat, psi_hat
 
 
-    def init_history(self):
+    def _init_history(self) -> None:
         """
         Init tracking of history
         """
-        
+
         # Default implementation tracks: x_hat + omega_hat
         self.history = {"x_hat": [], "omega_hat": []}
 
 
-    def update_history(self):
+    def _update_history(self) -> None:
         """
         Update history
         """

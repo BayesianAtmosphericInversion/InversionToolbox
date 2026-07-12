@@ -12,15 +12,15 @@ class GibbsLSAPC(GibbsLinearBayesian):
     Uses LVL decomposition to enforce smoothness and sparsity.
     """
     
-    def __init__(self, iter_count=1100, warmup = 100,
-                 positivity=False,
-                 generate_history = True,
-                 flag_check_convergence = True, convergence_limit_iter = 20,
-                 seed=None,
-                 theta_0 = 1e-10, rho_0 = 1e-10,
-                 alpha_0 = 1e-10, beta_0 = 1e-10, v_0 = 1,
-                 l_0 = -1, zeta_0 = 1e-2, nu_0 = 1e-2,
-                 skip_zero_columns = False):
+    def __init__(self, iter_count: int = 1100, warmup: int = 100,
+                 positivity: bool = False,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 seed: int | None = None,
+                 theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1,
+                 l_0: float = -1, zeta_0: float = 1e-2, nu_0: float = 1e-2,
+                 skip_zero_columns: bool = False) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -99,12 +99,12 @@ class GibbsLSAPC(GibbsLinearBayesian):
         self.nu_0 = nu_0
 
 
-    def init_update(self, y, M):
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and M.
-        
-        For LS-APC: 
+
+        For LS-APC:
             sets V_hat to corresponding v_0
             and sets L to match l_0.
 
@@ -116,26 +116,26 @@ class GibbsLSAPC(GibbsLinearBayesian):
             SRS matrix of system.
         """
         
-        super().init_update(y,M)
+        super()._init_update(y,M)
         self.V_hat = self.v_0 * np.eye(self.m)
         self.L_hat = np.eye(self.m) + self.l_0 * np.eye(self.m, k=-1)
         self.psi_hat = np.ones(self.m-1)
 
 
-    def update_omega(self):
+    def _update_omega(self) -> None:
         """
         Method that updates omega
         """
-        
+
         theta = self.theta_0 + self.p/2
         rho = self.rho_0\
             + (1/2) * np.sum(np.power((self.M @ self.x_hat)-self.y,2))
-        
+
         # 1/rho = rate into shape
         self.omega_hat = np.random.gamma(theta, 1/rho)
 
 
-    def update_V(self):
+    def _update_V(self) -> None:
         """
         Method that updates V
         """
@@ -154,11 +154,11 @@ class GibbsLSAPC(GibbsLinearBayesian):
             self.V_hat[j,j] = np.random.gamma(alpha_j,1/beta_j)
 
 
-    def update_L_psi(self):
+    def _update_L_psi(self) -> None:
         """
         Method that updates L and psi (parameter of variance)
         """
-        for j in range(0,self.m-1): 
+        for j in range(0,self.m-1):
             # update l_j
             sigma_Lj = 1/(self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j+1,0] + self.psi_hat[j])
             mu_Lj = sigma_Lj * (-self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j,0] + self.l_0 * self.psi_hat[j])
@@ -171,10 +171,10 @@ class GibbsLSAPC(GibbsLinearBayesian):
             self.psi_hat[j] = np.random.gamma(zeta_j,1/nu_j)
 
 
-    def update_x(self):
+    def _update_x(self) -> None:
         """
         Method that updates x
-        
+
         As a result, updates x_hat, sigma_x_hat
         """
         
