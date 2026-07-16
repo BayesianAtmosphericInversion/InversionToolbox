@@ -11,6 +11,8 @@ from matplotlib.figure import Figure
 from matplotlib.colors import Normalize, ListedColormap
 from matplotlib.patches import FancyBboxPatch
 
+# TODO projít ten cartopy: nejde udělat optional?
+# TODO promyslet zda nejdou ty funkce zpřehlednit
 
 def plot_minimalistic(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float,
                       title_plot: str = "Estimate of x", x_true: np.ndarray | None = None) -> tuple[Figure, Axes]:

@@ -114,13 +114,13 @@ def translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, a, b):
     # Correct b outside of bounds
     # TODO check if .size works!!!
     b_wrong = firstMoments > b
-    if b_wrong.size > 0:
+    if np.any(b_wrong):
         firstMoments[b_wrong] = b
         secondMoments[b_wrong] = np.abs(b)
     
     # Correct a outside of bounds
     a_wrong = firstMoments < a
-    if a_wrong.size > 0:
+    if np.any(a_wrong.size):
         firstMoments[a_wrong] = a
         secondMoments[a_wrong] = np.abs(a)
     
