@@ -3,6 +3,9 @@ from typing import Self
 import numpy as np
 import models.modelUtils as modelUtils
 import warnings
+from tqdm import tqdm
+
+from models.ModelUserInterface import ModelUserInterface
 
 
 class ConvergenceWarning(UserWarning):
@@ -10,18 +13,21 @@ class ConvergenceWarning(UserWarning):
     pass
 
 
-class BayesianModelUseInterface:
+class BayesianModelUseInterface(ModelUserInterface):
     """
-    Abstract class that contains a general programmer-interface.
-    
-    Implements methods for using a model (init, fit, predict and a getter for fitted values and history).
+    Abstract class that contains the Bayesian-model programmer-interface.
+
+    Extends ModelUserInterface with the VB/Gibbs-specific fit loop (moment updates
+    for x, V, L/psi and omega, with optional positivity enforcement) and the
+    posterior-covariance-based predict()/_fittedValues() contract.
     Implementation of updates during fit() is done in the models.
     """
     
     def __init__(self, iter_count: int = 100,
                  positivity: bool = False, correct_positivity_sigma: bool = True,
                  generate_history: bool = True,
-                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20) -> None:
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 show_progress: bool = False) -> None:
         """
         Initialization of interface. Parameters influence fit.
 
@@ -47,15 +53,17 @@ class BayesianModelUseInterface:
             Does nothing when flag_check_convergence is False.
             Must be at maximum 1 lower than iter_count.
             The default is 20.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
         """
-        
-        self._fitted = False
+
+        super().__init__(iter_count=iter_count,
+                          generate_history=generate_history,
+                          show_progress=show_progress)
+
         self._positivity = positivity
         self._correct_positivity_sigma = correct_positivity_sigma
-        self._iter_count = iter_count
-        
-        self._generate_history = generate_history
-        self._history = None
         self._iter_convergence = -1
         
         # store k+1 value to check k iters
@@ -155,7 +163,7 @@ class BayesianModelUseInterface:
             self._init_history()
 
         # General update loop
-        for iter_i in range(self._iter_count):
+        for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Fitting"):
             # update x (y = Mx)
             self._update_x()
             
@@ -207,53 +215,6 @@ class BayesianModelUseInterface:
         return self
 
 
-    def getFittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
-        """
-        Method for retriving standard values.
-
-        Raises
-        ------
-        ValueError
-            If model is not fitted, results in an error.
-
-        Returns
-        -------
-        mu_x : np.array, (m,)
-            expected value of vector x.
-        sigma_x : np.array, (m,m)
-            expected value of sigma_x.
-        omega_hat : double
-            scalar representing accuracy of model (Inverse variance of noise).
-        """
-        
-        if not self._fitted:
-            raise ValueError("Model needs to be fitted to access fitted values")
-        mu_x, sigma_x, omega_hat = self._fittedValues()
-        return mu_x, sigma_x, omega_hat
-
-
-    def getHistory(self) -> dict:
-        """
-        Method for retriving history.
-
-        Raises
-        ------
-        ValueError
-            If model was not fitted or was fitted without history generation.
-
-        Returns
-        -------
-        history : dict
-            dictionary containing lists as definied in history init and update.
-        """
-        
-        if not self._generate_history:
-            raise ValueError("Model needs to be fitted with generate_history=True to be able to draw from history")
-        if not self._fitted:
-            raise ValueError("Model needs to be fitted to access history")
-        return self._history
-
-
     def predict(self, M: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """
         Method used to predict using estimated mu_x and sigma_x.
@@ -299,7 +260,8 @@ class LinearBayesianModel(BayesianModelUseInterface):
                  positivity: bool = False, correct_positivity_sigma: bool = True,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 theta_0: float = 1e-10, rho_0: float = 1e-10) -> None:
+                 theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 show_progress: bool = False) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -331,14 +293,18 @@ class LinearBayesianModel(BayesianModelUseInterface):
         rho_0 : double, optional
             Prior value for rho (used for omega).
             The default is 1e-10.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
         """
-        
+
         # Init the interface
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
                      generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
-                     convergence_limit_iter = convergence_limit_iter)
+                     convergence_limit_iter = convergence_limit_iter,
+                     show_progress = show_progress)
         
         # Init basic model
         # Preparation of used moments for updates

@@ -421,6 +421,56 @@ def interval_distance_matrix(intervals1, intervals2):
     return dist_matrix
 
 
+def gradFwd(x):
+    """
+    Forward finite-difference operator D (1D, zero boundary).
+
+    Ported from: blinddeconv_mex/@TVOP/private/D.m (1D branch).
+    D(x)[i] = x[i+1] - x[i] for i < n-1, D(x)[n-1] = 0.
+
+    Parameters
+    ----------
+    x : np.array, (n,)
+        Vector to difference.
+
+    Returns
+    -------
+    np.array, (n,)
+        Forward difference of x.
+    """
+
+    d = np.empty_like(x)
+    d[:-1] = x[1:] - x[:-1]
+    d[-1] = 0.0
+    return d
+
+
+def gradAdj(y):
+    """
+    Adjoint of gradFwd, D^T.
+
+    Ported from: blinddeconv_mex/@TVOP/private/adjD.m (adjDx branch, column-vector case).
+
+    Parameters
+    ----------
+    y : np.array, (n,)
+        Vector to apply the adjoint difference operator to.
+
+    Returns
+    -------
+    np.array, (n,)
+        D^T y.
+    """
+
+    d = np.empty_like(y)
+    d[0] = -y[0]
+    d[1:-1] = y[:-2] - y[1:-1]
+    d[-1] = y[-2]
+    return d
+
+# ---
+
+
 def distance_matrix(X1, X2):
     """
     Function for ElasticGPBilinear.
