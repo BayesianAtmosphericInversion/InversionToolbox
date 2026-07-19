@@ -24,7 +24,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
                  kappa_h_0: float = 1e-10, nu_h_0: float = 1e-10, zeta_h_0: float = 1e-2, eta_h_0: float = 1e-2,
                  kappa_v_0: float = 1e-10, nu_v_0: float = 1e-10, zeta_v_0: float = 1e-2, eta_v_0: float = 1e-2,
                  kappa_t_0: float = 1e-10, nu_t_0: float = 1e-10, zeta_t_0: float = 1e-2, eta_t_0: float = 1e-2,
-                 print_progress: int = 0,
+                 show_progress: bool = False,
                  reduced_warmup_IM: int | None = None,
                  mix_H_order: bool = False, seed: int | None = None) -> None:
         """
@@ -93,9 +93,9 @@ class ElasticBilinearModel(BilinearModelUserInterface):
             x is [h,v,t]
             Prior value for eta_x_j (used for L).
             The default is 1e-2.
-        print_progress : int, optional
-            Whether or not to print each print_progress-iterations.
-            The default is 0.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
         reduced_warmup_IM : None/int, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
@@ -108,7 +108,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
                      generate_history = generate_history,
                      flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
                      correct_positivity_sigma = correct_positivity_sigma,
-                     print_progress=print_progress, reduced_warmup_IM = reduced_warmup_IM )
+                     show_progress=show_progress, reduced_warmup_IM = reduced_warmup_IM )
         
         # Prior values
         self.theta_0 = theta_0

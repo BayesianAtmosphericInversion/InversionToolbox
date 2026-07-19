@@ -2,6 +2,7 @@ from typing import Self
 
 import numpy as np
 import warnings
+from tqdm import tqdm
 from models.GeneralModel import BayesianModelUseInterface, ConvergenceWarning
 
 
@@ -18,7 +19,7 @@ class BilinearModelUserInterface:
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 10,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 correct_positivity_sigma: bool = False, print_progress: int = 0,
+                 correct_positivity_sigma: bool = False, show_progress: bool = False,
                  reduced_warmup_IM: int | None = None) -> None:
         """
         Initialization of interface. Parameters influence fit.
@@ -48,9 +49,9 @@ class BilinearModelUserInterface:
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity.
             The default is True.
-        print_progress : int, optional
-            Whether or not to print each print_progress-iterations.
-            The default is 0.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
         reduced_warmup_IM : None/int, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
@@ -64,7 +65,7 @@ class BilinearModelUserInterface:
         self._iter_count = iter_count
         self._reduced_iter_count = reduced_iter_count_IM
         self._reduced_warmup_IM = reduced_warmup_IM
-        self._print_progress = print_progress
+        self._show_progress = show_progress
         
         self._generate_history = generate_history
         self._history = None
@@ -197,7 +198,7 @@ class BilinearModelUserInterface:
         skip_init = False
         
         # General update loop
-        for iter_i in range(self._iter_count):
+        for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Bias correction fit"):
             # Fit inner model (linear)
             self.model_inner = self.model_inner.fit(y, self.M_tilde, MTM = self.MTM_tilde, omega_hat = self.omega_hat, skip_standard_init = skip_init)
 
@@ -217,11 +218,7 @@ class BilinearModelUserInterface:
             
             # Fit bias correction
             self._fitBiasCorr()
-            
-            if self._print_progress != 0:
-                if iter_i % self._print_progress == 0:
-                    print(f"Finished {iter_i + 1}. iter")
-            
+
             # Do not re-initialize model for the next iteration
             skip_init = True
 
