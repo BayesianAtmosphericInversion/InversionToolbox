@@ -16,7 +16,8 @@ class LSAPC(LinearBayesianModel):
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
                  alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1.0,
-                 l_0: float = -1.0, zeta_0: float = 1e-2, nu_0: float = 1e-2) -> None:
+                 l_0: float = -1.0, zeta_0: float = 1e-2, nu_0: float = 1e-2,
+                 show_progress: bool = False) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -66,15 +67,19 @@ class LSAPC(LinearBayesianModel):
         nu_0 : double, optional
             Prior value for nu_j (used for L).
             The default is 1e-2.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
         """
-        
+
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
                      generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
-                     theta_0 = theta_0, rho_0 = rho_0)
+                     theta_0 = theta_0, rho_0 = rho_0,
+                     show_progress = show_progress)
         
         # Prior values
         self.alpha_0,self.beta_0 = alpha_0, beta_0
