@@ -19,7 +19,8 @@ class GibbsRidge(GibbsLinearBayesian):
                  seed: int | None = None,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
                  alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1,
-                 skip_zero_columns: bool = False) -> None:
+                 skip_zero_columns: bool = False,
+                 show_progress: bool = False) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -68,6 +69,9 @@ class GibbsRidge(GibbsLinearBayesian):
             Whether or not to skip zero columns of M before fitting.
             Recommended if estimation collapses.
             The default is False.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
         """
 
         # Init the basic structure of a model
@@ -78,7 +82,8 @@ class GibbsRidge(GibbsLinearBayesian):
                      convergence_limit_iter = convergence_limit_iter,
                      seed=seed,
                      theta_0 = theta_0, rho_0 = rho_0,
-                     skip_zero_columns = skip_zero_columns)
+                     skip_zero_columns = skip_zero_columns,
+                     show_progress = show_progress)
         
         # Prior values
         self.alpha_0 = alpha_0

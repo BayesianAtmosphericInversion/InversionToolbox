@@ -3,6 +3,7 @@ from typing import Self
 import numpy as np
 from models.GeneralModel import LinearBayesianModel, ConvergenceWarning
 import warnings
+from tqdm import tqdm
 
 from scipy.optimize import lsq_linear, nnls
 
@@ -26,7 +27,8 @@ class GibbsLinearBayesian(LinearBayesianModel):
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  seed: int | None = None,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
-                 skip_zero_columns: bool = False) -> None:
+                 skip_zero_columns: bool = False,
+                 show_progress: bool = False) -> None:
         """
         Initialization of the model.
         Mainly a priori params are saved and modifications to fit.
@@ -66,15 +68,19 @@ class GibbsLinearBayesian(LinearBayesianModel):
             Whether or not to skip zero columns of M before fitting.
             Recommended if estimation collapses.
             The default is False.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
         """
-        
+
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=False,
-                     generate_history = generate_history, 
+                     generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
-                     theta_0 = theta_0, rho_0 = rho_0)
+                     theta_0 = theta_0, rho_0 = rho_0,
+                     show_progress = show_progress)
         
         # Save warmup
         self.warmup = warmup
@@ -143,7 +149,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
             self._init_history()
         
         # General update loop
-        for iter_i in range(self._iter_count):
+        for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Fitting"):
             # update omega
             # represents variance of noise
             self._update_omega()
