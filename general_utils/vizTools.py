@@ -14,8 +14,12 @@ from matplotlib.patches import FancyBboxPatch
 # TODO projít ten cartopy: nejde udělat optional?
 # TODO promyslet zda nejdou ty funkce zpřehlednit
 
-def plot_minimalistic(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float,
-                      title_plot: str = "Estimate of x", x_true: np.ndarray | None = None) -> tuple[Figure, Axes]:
+def plot_minimalistic(x_hat: np.ndarray,
+                      sigma_x_hat: np.ndarray,
+                      omega_hat: float,
+                      title_plot: str = "Estimate of x",
+                      x_true: np.ndarray | None = None
+) -> tuple[Figure, Axes]:
     """
     Plot x_hat with 1 std as estimated as diagonal of sigma_x_hat.
     Optionally: compare with x_true
@@ -80,8 +84,13 @@ def plot_minimalistic(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: flo
     return fig, ax
 
 
-def plot_basic(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float, hist_omega: list[float],
-               title_plot: str = "Estimate of x", x_true: np.ndarray | None = None) -> tuple[Figure, np.ndarray]:
+def plot_basic(x_hat: np.ndarray,
+                sigma_x_hat: np.ndarray,
+                omega_hat: float,
+                  hist_omega: list[float],
+               title_plot: str = "Estimate of x",
+                 x_true: np.ndarray | None = None
+    ) -> tuple[Figure, np.ndarray]:
     """
     Same as plot_minimalistic + second plot of development of omega (as passed in hist_omega).
 
@@ -152,11 +161,20 @@ def plot_basic(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float, his
     return fig, axs
 
 
-def plot_extended(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float, hist_omega: list[float],
-                  V_hat: np.ndarray | None, y_observed: np.ndarray, y_predict: np.ndarray,
-                  title_plot: str = "Estimate of x", x_true: np.ndarray | None = None,
-                  data_fit_low_lim: float = 0.0, data_fit_high_lim: float = 1.1,
-                  log_scale: bool = False, min_value: float | None = None) -> tuple[Figure, np.ndarray]:
+def plot_extended(x_hat: np.ndarray,
+                  sigma_x_hat: np.ndarray,
+                  omega_hat: float,
+                  hist_omega: list[float],
+                  V_hat: np.ndarray | None,
+                  y_observed: np.ndarray,
+                  y_predict: np.ndarray,
+                  title_plot: str = "Estimate of x",
+                  x_true: np.ndarray | None = None,
+                  data_fit_low_lim: float = 0.0,
+                  data_fit_high_lim: float = 1.1,
+                  log_scale: bool = False,
+                  min_value: float | None = None
+) -> tuple[Figure, np.ndarray]:
     """
     Same as plot_basic + scatter plot of data fit and diagonal of V_hat.
 
@@ -289,6 +307,143 @@ def plot_extended(x_hat: np.ndarray, sigma_x_hat: np.ndarray, omega_hat: float, 
     return fig, axs
 
 
+def plot_pamilt(x_hat: np.ndarray,
+                x_hat_history: list[np.ndarray],
+                y_observed: np.ndarray,
+                y_predict: np.ndarray,
+                k_hat: np.ndarray | None = None,
+                title_plot: str = "Estimate of x",
+                x_true: np.ndarray | None = None,
+                data_fit_low_lim: float = 0.0,
+                data_fit_high_lim: float = 1.1,
+                log_scale: bool = False,
+                min_value: float | None = None
+) -> tuple[Figure, np.ndarray]:
+    """
+    2x2 diagnostic plot for PAMILT-style point-estimate models (no covariance/omega_hat).
+
+    (top-left) estimate of x_hat, as in plot_extended but without an uncertainty band.
+    (top-right) development of ||x_hat||_1 over fit iterations.
+    (bottom-left) scatter plot of data fit, same as plot_extended.
+    (bottom-right) k_hat (correction coefficients); subplot hidden if k_hat is None.
+
+    Parameters
+    ----------
+    x_hat : np.array (m,)
+        Estimation of x (point estimate, no covariance).
+    x_hat_history : list of np.array (m,)
+        Historic values of x_hat across fit iterations (e.g. model.getHistory()["x_hat"]),
+        used for the ||x_hat||_1 development plot.
+    y_observed : np.array (p,)
+        Observed measurements.
+    y_predict : np.array (p,)
+        Predicted measurements from fitted model.
+    k_hat : np.array (p,), optional
+        Estimated correction coefficients; if None the subplot is hidden.
+        The default is None.
+    title_plot : string, optional
+        Title of the main plot.
+        The default is "Estimate of x".
+    x_true : np.array (m,), optional
+        x_true to plot for comparison with x_hat if passed.
+        The default is None.
+    data_fit_low_lim : double, optional
+        Lower axis limit for the data fit scatter plot.
+        The default is 0.0. Must be positive when log_scale=True.
+    data_fit_high_lim : double, optional
+        Upper axis limit for the data fit scatter plot.
+        The default is 1.1.
+    log_scale : bool, optional
+        If True, both axes of the data fit scatter plot use log scale.
+        The default is False.
+    min_value : double, optional
+        If not None, drops all y-values lower than this value for data fit scatter plot.
+        The default is None.
+
+    Returns the Figure and Axes objects.
+    """
+
+    plt.rc("font", size=12)
+    plt.rc("axes", titlesize=16)
+    plt.rc("axes", labelsize=16)
+    fig, axs = plt.subplots(2, 2, figsize=(15, 12))
+
+    x_index = range(1, len(x_hat)+1)
+    axs[0,0].plot(x_index, x_hat, color='blue', label="x_hat")
+    axs[0,0].set_title(title_plot)
+    axs[0,0].set_xlabel("Source index")
+    axs[0,0].set_ylabel("value (source term)")
+    axs[0,0].set_xticks([t if t > 0 else 1 for t in axs[0,0].get_xticks()])
+    axs[0,0].set_xlim(right=len(x_hat)+1)
+
+    if x_true is not None:
+        axs[0,0].plot(x_index, x_true, color='orange', label="x_true", linestyle='dashed')
+    axs[0,0].legend()
+
+    l1_hist = [np.linalg.norm(x_i, 1) for x_i in x_hat_history]
+    axs[0,1].plot(range(1, len(l1_hist)+1), l1_hist)
+    axs[0,1].set_title("||x_hat||_1 development")
+    axs[0,1].set_xlabel("Iteration")
+    axs[0,1].set_xticks([t if t > 0 else 1 for t in axs[0,1].get_xticks()])
+    axs[0,1].set_xlim(right=len(l1_hist)+1)
+    axs[0,1].set_ylabel("||x_hat||_1")
+
+    y_plot_obs = None
+    y_plot_predict = None
+    if min_value:
+        y_plot_obs = y_observed[y_observed > min_value]
+        y_plot_predict = y_predict[y_observed > min_value]
+    else:
+        y_plot_obs = y_observed
+        y_plot_predict = y_predict
+    axs[1,0].scatter(y_plot_obs, y_plot_predict, label="data fit")
+    axs[1,0].set_xlim(data_fit_low_lim,data_fit_high_lim)
+    axs[1,0].set_ylim(data_fit_low_lim,data_fit_high_lim)
+    if log_scale:
+        axs[1,0].set_xscale("log")
+        axs[1,0].set_yscale("log")
+
+    shared_ticks = axs[1,0].get_xticks()
+    axs[1,0].set_xticks(shared_ticks)
+    axs[1,0].set_yticks(shared_ticks)
+    axs[1,0].set_xlim(data_fit_low_lim, data_fit_high_lim)
+    axs[1,0].set_ylim(data_fit_low_lim, data_fit_high_lim)
+
+    lims = [
+        np.min([axs[1,0].get_xlim(), axs[1,0].get_ylim()]),  # min of both axes
+        np.max([axs[1,0].get_xlim(), axs[1,0].get_ylim()]),  # max of both axes
+    ]
+    axs[1,0].plot(lims, lims, color="green", linestyle="dashed", label="perfect fit")
+    axs[1,0].set_xlabel("y observed")
+    axs[1,0].set_ylabel("y predicted")
+    axs[1,0].legend()
+    axs[1,0].set_title("Data fit - scatter plot")
+
+    if k_hat is None:
+        fig.delaxes(axs[1,1])
+    else:
+        k_index = range(1, len(k_hat)+1)
+        axs[1,1].plot(k_index, k_hat)
+        axs[1,1].set_title("k_hat (correction coefficients)")
+        axs[1,1].set_xlabel("Measurement index")
+        axs[1,1].set_ylabel("value (k_hat)")
+        axs[1,1].set_xticks([t if t > 0 else 1 for t in axs[1,1].get_xticks()])
+        axs[1,1].set_xlim(right=len(k_hat)+1)
+
+    print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
+    print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
+    if x_true is not None:
+        print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]}")
+        print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
+    print(f"MAE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed, 1)/y_predict.shape[0]}")
+    print(f"RMSE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed)/np.sqrt(y_predict.shape[0])}")
+    if k_hat is not None:
+        print(f"Min k_hat = {np.min(k_hat)}")
+        print(f"Max k_hat = {np.max(k_hat)}")
+
+    return fig, axs
+
+
 def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.ndarray],
                           bias_corrections_gt: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
                           range_interval: float | None = None) -> tuple[Figure, np.ndarray]:
@@ -338,9 +493,20 @@ def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.nda
     return fig, axs
 
 
-def plot_predicted_shifts(longitudes: np.ndarray, latitudes: np.ndarray, times: np.ndarray, y_observed: np.ndarray,
-                          tm_int: np.ndarray, lon_min: float, lon_max: float, lat_min: float, lat_max: float,
-                          xstar: np.ndarray, hs: np.ndarray, ht: np.ndarray, scale: float = 1.0) -> tuple[Figure, Axes]:
+def plot_predicted_shifts(longitudes: np.ndarray,
+                          latitudes: np.ndarray,
+                          times: np.ndarray,
+                          y_observed: np.ndarray,
+                          tm_int: np.ndarray,
+                          lon_min: float,
+                          lon_max: float,
+                          lat_min: float,
+                          lat_max: float,
+                          xstar: np.ndarray,
+                          hs: np.ndarray,
+                          ht: np.ndarray,
+                          scale: float = 1.0
+) -> tuple[Figure, Axes]:
     """
     Create a plot of predicted shifts over the domain of interest.
 
@@ -435,9 +601,18 @@ def plot_predicted_shifts(longitudes: np.ndarray, latitudes: np.ndarray, times: 
     return fig, ax
 
 
-def _map_plot(ax: Axes, hs_i: np.ndarray, time_max: float, lon_min: float, lon_max: float,
-             lat_min: float, lat_max: float, longitudes: np.ndarray, latitudes: np.ndarray,
-             stations: np.ndarray, stepsize: float) -> None:
+def _map_plot(ax: Axes,
+              hs_i: np.ndarray,
+              time_max: float,
+              lon_min: float,
+              lon_max: float,
+              lat_min: float,
+              lat_max: float,
+              longitudes: np.ndarray,
+              latitudes: np.ndarray,
+              stations: np.ndarray,
+              stepsize: float
+) -> None:
     """
     Plots the shifts into provided Axes object.
 
@@ -514,8 +689,12 @@ def _map_plot(ax: Axes, hs_i: np.ndarray, time_max: float, lon_min: float, lon_m
     ax.plot(stations[:, 0], stations[:, 1], 'o', color="black", linestyle="None", markersize=3, label="Station", transform=ccrs.PlateCarree())
 
 
-def multi_L_curve(ls: np.ndarray, ss: np.ndarray, mses: np.ndarray, mxhs: np.ndarray,
-                  shvt: np.ndarray) -> tuple[Figure, Axes]:
+def multi_L_curve(ls: np.ndarray,
+                  ss: np.ndarray,
+                  mses: np.ndarray,
+                  mxhs: np.ndarray,
+                  shvt: np.ndarray
+) -> tuple[Figure, Axes]:
     """
     Creates multi-L-curve plot for a grid of lengthscale and outputscale values.
     Does not contain labels for the outputscale values, to avoid clutter.
@@ -533,6 +712,7 @@ def multi_L_curve(ls: np.ndarray, ss: np.ndarray, mses: np.ndarray, mxhs: np.nda
 
     Returns the Figure and Axes object.
     """
+
     #check if ls and ss are increasing
     if not np.all(np.diff(ls) > 0):
         order = np.argsort(ls)
@@ -570,8 +750,14 @@ def multi_L_curve(ls: np.ndarray, ss: np.ndarray, mses: np.ndarray, mxhs: np.nda
     return fig, ax
 
 
-def multi_L_curve_labeled(ls: np.ndarray, ss: np.ndarray, mses: np.ndarray, mxhs: np.ndarray, shvt: np.ndarray,
-                          deg2hour_factor: float, labeled_lengthscale: float | None = None) -> tuple[Figure, Axes]:
+def multi_L_curve_labeled(ls: np.ndarray,
+                          ss: np.ndarray,
+                          mses: np.ndarray,
+                          mxhs: np.ndarray,
+                          shvt: np.ndarray,
+                          deg2hour_factor: float,
+                          labeled_lengthscale: float | None = None
+) -> tuple[Figure, Axes]:
     """
     Creates multi-L-curve plot for a grid of lengthscale and outputscale values.
     Outputscale values are labeled in a strip below the x-axis, with each value
@@ -599,6 +785,7 @@ def multi_L_curve_labeled(ls: np.ndarray, ss: np.ndarray, mses: np.ndarray, mxhs
 
     Returns the Figure and Axes object.
     """
+
     # --- sort if needed ---
     if not np.all(np.diff(ls) > 0):
         order = np.argsort(ls)
