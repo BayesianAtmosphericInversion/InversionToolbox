@@ -3,16 +3,14 @@ Standard methods of atmopsheric inverse modelling
 
 ## List of TODOs
 ### Implementation TODOs
-- re-check ease of use
 - re-check numerical stability
 - add option to add a small non-zero value to diagonal of V (on-by-default)
+- PAMILT introduction
 
 
 ### Stylistic/code review TODOs
 - run pylint and stylize
-- import syntax checker of type for easier usage
-- recheck doc-comments, add where missing
-- recheck _ (if the functions and vars user doesn't need have it as prefix)
+- recheck doc-comments for PAMILT
 - explicitly write all versions of runEtex.py code for clarity
 - remove walkthrough-BIAS
 - **At the end: package as project**
@@ -24,7 +22,8 @@ Structure of the code:
 	-    vb_lin -> 3 models Sparse/Ridge/LSAPC
 	- gibbs_lin -> 3 models Sparse/Ridge/LSAPC
 	- bias_corr -> 2 models ElasticBilinear/ElasticGPBilinear
-- general_utils -> contains data preparation/basic synth data generation/vizualization tools
+	- optimization -> 5 variants of PAMILT
+- general_utils -> contains data preparation/basic synth data generation/vizualization tools/load structured FLEXPART data as SRS matrix
 
 
 ## How to run
@@ -49,4 +48,6 @@ TODO if there are problems
 # Rundown of changes
 - minor renames
 - re-work of convergence checker (which was done poorly)
-TODO
+- loadFlexpart.py
+- inclusion of Tonča's GPBiasCorr
+- PAMILT
