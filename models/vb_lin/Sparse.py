@@ -1,4 +1,7 @@
+from typing import Literal
+
 import numpy as np
+import models.modelUtils as modelUtils
 from models.GeneralModel import LinearBayesianModel
 
 
@@ -16,6 +19,7 @@ class Sparse(LinearBayesianModel):
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
                  alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1.0,
+                 covariance_clip_mode: Literal["warn", "silent", "off"] = "warn",
                  show_progress: bool = False) -> None:
         """
         Initialization of the model.
@@ -57,6 +61,10 @@ class Sparse(LinearBayesianModel):
         v_0 : double, optional
             Prior value for elements of V (used for V).
             The default is 1.0.
+        covariance_clip_mode : {"warn", "silent", "off"}, optional
+            How to handle sigma_x_hat's diagonal coming back negative from an
+            ill-conditioned _update_x inversion. See LinearBayesianModel.
+            The default is "warn".
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is False.
@@ -69,6 +77,7 @@ class Sparse(LinearBayesianModel):
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
                      theta_0 = theta_0, rho_0 = rho_0,
+                     covariance_clip_mode = covariance_clip_mode,
                      show_progress = show_progress)
         
         # Prior values
@@ -104,6 +113,7 @@ class Sparse(LinearBayesianModel):
         """
 
         self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.V_hat)
+        self.sigma_x_hat = modelUtils.clip_covariance_diag(self.sigma_x_hat, self._covariance_clip_mode)
         mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y)
 
         # save results

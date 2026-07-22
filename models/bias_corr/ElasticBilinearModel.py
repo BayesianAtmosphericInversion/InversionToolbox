@@ -1,3 +1,5 @@
+from typing import Literal
+
 import numpy as np
 import models.modelUtils as modelUtils
 from models.GeneralModel import BayesianModelUseInterface
@@ -26,7 +28,8 @@ class ElasticBilinearModel(BilinearModelUserInterface):
                  kappa_t_0: float = 1e-10, nu_t_0: float = 1e-10, zeta_t_0: float = 1e-2, eta_t_0: float = 1e-2,
                  show_progress: bool = False,
                  reduced_warmup_IM: int | None = None,
-                 mix_H_order: bool = False, seed: int | None = None) -> None:
+                 mix_H_order: bool = False, seed: int | None = None,
+                 covariance_clip_mode: Literal["warn", "silent", "off"] = "warn") -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -101,14 +104,29 @@ class ElasticBilinearModel(BilinearModelUserInterface):
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
             The default is None.
+        covariance_clip_mode : {"warn", "silent", "off"}, optional
+            How to handle sigma_H's (and the per-column L_sigma_j_hat's) diagonal coming
+            back negative from an ill-conditioned inversion in _update_h/_update_LPsi
+            (mathematically impossible, but possible in floating point). "warn" floors it to
+            a tiny positive value and raises a RuntimeWarning; "silent" floors it the same
+            way without warning; "off" leaves the matrices untouched (restores the pre-clip
+            behaviour). Independent of model_inner's own covariance_clip_mode.
+            The default is "warn".
         """
-        
+
         # Init the basic structure of a model
         super().__init__(model_inner, iter_count=iter_count, reduced_iter_count_IM=reduced_iter_count_IM,
                      generate_history = generate_history,
                      flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
                      correct_positivity_sigma = correct_positivity_sigma,
                      show_progress=show_progress, reduced_warmup_IM = reduced_warmup_IM )
+
+        if covariance_clip_mode not in ("warn", "silent", "off"):
+            raise ValueError(
+                f"Unknown covariance_clip_mode '{covariance_clip_mode}'; expected one of "
+                "'warn', 'silent', 'off'."
+            )
+        self._covariance_clip_mode = covariance_clip_mode
         
         # Prior values
         self.theta_0 = theta_0
@@ -344,6 +362,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         # calculate multivariate normal moments
         MxxT = M_matching @ self.xxT_hat
         sigma_H = np.linalg.inv(self.omega_hat * np.diag(np.diagonal(MxxT @ M_matching.T)) + LWLTHat)
+        sigma_H = modelUtils.clip_covariance_diag(sigma_H, self._covariance_clip_mode)
         
         mu_H = self.omega_hat * sigma_H @ (\
             np.diag(M_matching @ self.x_hat @ self.y.T)\
@@ -422,7 +441,8 @@ class ElasticBilinearModel(BilinearModelUserInterface):
             # update L
             # update sigma_L
             L_sigma_j_hat = np.zeros((k, k))
-            L_sigma_j_hat[1:, 1:] = np.linalg.inv(psi_diag + hSM_active * WHat[col, col])
+            L_sigma_sub = np.linalg.inv(psi_diag + hSM_active * WHat[col, col])
+            L_sigma_j_hat[1:, 1:] = modelUtils.clip_covariance_diag(L_sigma_sub, self._covariance_clip_mode)
             # save to arr_sigma_L_j
             arr_sigma_L_j[col] = L_sigma_j_hat
 

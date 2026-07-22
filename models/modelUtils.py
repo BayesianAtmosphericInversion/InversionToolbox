@@ -1,4 +1,6 @@
 # imports
+import warnings
+
 import numpy as np
 from scipy import special
 from scipy.stats import truncnorm
@@ -149,6 +151,61 @@ def normalToPositive(muVec, covDiag):
     """
     
     return translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, 0, np.inf)
+
+
+def clip_covariance_diag(sigma_hat: np.ndarray, mode: str,
+                          floor: float = np.finfo(float).tiny) -> np.ndarray:
+    """
+    Floors the diagonal of a covariance matrix at `floor`.
+
+    sigma_hat is normally computed as the inverse of a PD precision matrix, so its diagonal
+    is mathematically guaranteed to be positive; on an ill-conditioned precision matrix,
+    np.linalg.inv can still return tiny negative entries, which then produce NaNs wherever
+    the diagonal is later passed to np.sqrt (e.g. positivity enforcement, predict()).
+
+    Parameters
+    ----------
+    sigma_hat : np.array, (m,m)
+        Covariance matrix whose diagonal should be non-negative.
+    mode : {"warn", "silent", "off"}
+        "warn" clips and raises a RuntimeWarning if any entry was below `floor`.
+        "silent" clips the same way without warning.
+        "off" returns sigma_hat unchanged.
+    floor : double, optional
+        Value the diagonal is floored at.
+        The default is the smallest representable positive float64.
+
+    Raises
+    ------
+    ValueError
+        If mode is not one of "warn", "silent", "off".
+
+    Returns
+    -------
+    sigma_hat : np.array, (m,m)
+        Same matrix, with its diagonal clipped in-place according to mode.
+    """
+
+    if mode == "off":
+        return sigma_hat
+    if mode not in ("warn", "silent"):
+        raise ValueError(f"Unknown covariance_clip_mode '{mode}'; expected one of 'warn', 'silent', 'off'.")
+
+    diag_idx = np.diag_indices_from(sigma_hat)
+    diag_values = sigma_hat[diag_idx]
+    below_floor = diag_values < floor
+
+    if np.any(below_floor):
+        if mode == "warn":
+            warnings.warn(
+                f"Covariance diagonal had {np.sum(below_floor)} entry/entries below "
+                f"{floor:g} (likely from inverting an ill-conditioned precision matrix); "
+                "clipped to remain non-negative.",
+                RuntimeWarning, stacklevel=3,
+            )
+        sigma_hat[diag_idx] = np.maximum(diag_values, floor)
+
+    return sigma_hat
 
 # ---
 

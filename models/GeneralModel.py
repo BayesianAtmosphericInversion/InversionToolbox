@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Literal, Self
 
 import numpy as np
 import models.modelUtils as modelUtils
@@ -261,6 +261,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
+                 covariance_clip_mode: Literal["warn", "silent", "off"] = "warn",
                  show_progress: bool = False) -> None:
         """
         Initialization of the model.
@@ -293,6 +294,13 @@ class LinearBayesianModel(BayesianModelUseInterface):
         rho_0 : double, optional
             Prior value for rho (used for omega).
             The default is 1e-10.
+        covariance_clip_mode : {"warn", "silent", "off"}, optional
+            How to handle sigma_x_hat's diagonal coming back negative from an
+            ill-conditioned _update_x inversion (mathematically impossible, but possible in
+            floating point). "warn" floors it to a tiny positive value and raises a
+            RuntimeWarning; "silent" floors it the same way without warning; "off" leaves
+            sigma_x_hat untouched (restores the pre-clip behaviour).
+            The default is "warn".
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is False.
@@ -305,21 +313,28 @@ class LinearBayesianModel(BayesianModelUseInterface):
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
                      show_progress = show_progress)
-        
+
         # Init basic model
         # Preparation of used moments for updates
         self.x_hat, self.xxT_hat, self.sigma_x_hat = None, None, None
-        
+
         # Preparation of y,M (init in _init_update)
         self.y = None
         self.M = None
         # Also prepare MTM and omega_hat for compatibility with bilinear
         self.MTM = None
         self.omega_hat = None
-        
+
         # Prior values
         self.theta_0 = theta_0
         self.rho_0 = rho_0
+
+        if covariance_clip_mode not in ("warn", "silent", "off"):
+            raise ValueError(
+                f"Unknown covariance_clip_mode '{covariance_clip_mode}'; expected one of "
+                "'warn', 'silent', 'off'."
+            )
+        self._covariance_clip_mode = covariance_clip_mode
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:

@@ -6,13 +6,7 @@ import h5py
 import numpy as np
 import pandas as pd
 
-# TODO dotaz na height_level (1. vs 2.)
-# TODO dotaz na default pro flexpart
-# TODO dotaz na mis-match s HYSPLITem, předpokládám, že správný
-    # na to otázka: mám přepočítat vše na načtený FLEXPART?
-# 
 # TODO spustit a uložit do ETEX_FLEXPART
-
 
 # Nanograms per 1 unit, for output_units's mass part.
 _MASS_UNIT_TO_NG = {"ng": 1.0, "ug": 1e3, "mg": 1e6, "g": 1e9, "kg": 1e12}
@@ -24,7 +18,7 @@ def load_flexpart_source_receptor(
     measurement_csv_path: str,
     source_lon: float,
     source_lat: float,
-    height_level_index: int = 1,
+    height_level_index: int = 0,
     species_index: int = 1,
     age_class_index: int = 0,
     nc_filename_pattern: str = "grid_time_*.nc",
