@@ -1,10 +1,7 @@
 import math
 import numpy as np
 import matplotlib.pylab as plt
-import cartopy.crs as ccrs
-import cartopy.feature as cfeature
 import matplotlib.patheffects as pe
-import cartopy.mpl.ticker as cticker
 import matplotlib.cm as cm
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
@@ -13,8 +10,16 @@ from matplotlib.patches import FancyBboxPatch
 
 import models.modelUtils as modelUtils
 
-# TODO projít ten cartopy: nejde udělat optional?
-# TODO promyslet zda nejdou ty funkce zpřehlednit
+# cartopy is a soft dependency: only plot_predicted_shifts (and its private helper
+# _map_plot) need it, so its absence shouldn't block importing the rest of this module.
+try:
+    import cartopy.crs as ccrs
+    import cartopy.feature as cfeature
+    import cartopy.mpl.ticker as cticker
+    _HAS_CARTOPY = True
+except ImportError:
+    _HAS_CARTOPY = False
+
 
 def plot_minimalistic(x_hat: np.ndarray,
                       sigma_x_hat: np.ndarray,
@@ -612,6 +617,14 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     fig : Figure
     ax : Axes
     """
+
+    if not _HAS_CARTOPY:
+        raise ImportError(
+            "plot_predicted_shifts() requires cartopy, which is not installed. "
+            "Install it with `pip install cartopy` (or `conda install -c conda-forge cartopy`) "
+            "to use this function."
+        )
+
     projection = ccrs.PlateCarree()
     lon_span, lat_span = lon_max - lon_min, lat_max - lat_min
     fig, ax = plt.subplots(1,1, figsize=(10, 10 * lat_span / lon_span),

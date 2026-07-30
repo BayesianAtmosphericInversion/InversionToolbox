@@ -5,8 +5,7 @@ from datetime import datetime
 import h5py
 import numpy as np
 import pandas as pd
-
-# TODO spustit a uložit do ETEX_FLEXPART
+from tqdm import tqdm
 
 # Nanograms per 1 unit, for output_units's mass part.
 _MASS_UNIT_TO_NG = {"ng": 1.0, "ug": 1e3, "mg": 1e6, "g": 1e9, "kg": 1e12}
@@ -29,6 +28,8 @@ def load_flexpart_source_receptor(
     time_tolerance_s: float = 1.0,
     output_units: str = "ng",
     earth_radius_m: float = 6371000.0,
+    show_progress: bool = True,
+    progress_chunk_size: int = 100,
 ) -> tuple[np.ndarray, np.ndarray]:
     """
     Load a measurement vector y and source-receptor sensitivity matrix M for one fixed,
@@ -48,8 +49,9 @@ def load_flexpart_source_receptor(
     FLEXPART file's release points, with columns `Start_m`/`Start_d`/`Start_h`,
     `End_m`/`End_d`/`End_h`, `Longitude`, `Latitude`, and `measurement_column`.
 
-    Note: reading a large FLEXPART file this way is slow (minutes); save the result
+    Note: Reading a large FLEXPART file this way is slow (minutes); save the result
     rather than re-calling this on every run.
+    Note: You may watch the slowest part of the process progress via tqdm progress bar.
 
     Parameters
     ----------
@@ -105,6 +107,13 @@ def load_flexpart_source_receptor(
         Earth radius (m) used to compute the source cell's area for the per-time-bin
         (non flux-density) unit options.
         The default is 6371000.0.
+    show_progress : bool, optional
+        Whether or not to display a tqdm progress bar while reading the sensitivity
+        field (the slowest step). The default is True.
+    progress_chunk_size : int, optional
+        Number of pointspec entries read per progress-bar step.
+        Each step of progress bar represents a chunk of size progress_chunk_size.
+        The default is 100.
 
     Raises
     ------
@@ -161,8 +170,15 @@ def load_flexpart_source_receptor(
         # (nageclass, pointspec, time, height, latitude, longitude).
         variable = nc_file[f"spec{species_index:03d}_mr"]
         n_pointspec = variable.shape[1]
+        n_time = variable.shape[2]
 
-        backward_time = variable[age_class_index, :, :, height_level_index, lat_idx, lon_idx]
+        # Read in chunks along the pointspec axis purely to make progress visible.
+        # Chunking does not change the result.
+        backward_time = np.empty((n_pointspec, n_time), dtype=variable.dtype)
+        chunk_starts = range(0, n_pointspec, progress_chunk_size)
+        for start in tqdm(chunk_starts, disable=not show_progress, desc="Reading FLEXPART sensitivity field"):
+            end = min(start + progress_chunk_size, n_pointspec)
+            backward_time[start:end] = variable[age_class_index, start:end, :, height_level_index, lat_idx, lon_idx]
 
         if not is_flux_density:
             # Grid-cell area on a sphere: R^2 * dlon[rad] * (sin(lat_upper) - sin(lat_lower)),
