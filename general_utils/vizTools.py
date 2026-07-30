@@ -11,6 +11,8 @@ from matplotlib.figure import Figure
 from matplotlib.colors import Normalize, ListedColormap
 from matplotlib.patches import FancyBboxPatch
 
+import models.modelUtils as modelUtils
+
 # TODO projít ten cartopy: nejde udělat optional?
 # TODO promyslet zda nejdou ty funkce zpřehlednit
 
@@ -39,7 +41,10 @@ def plot_minimalistic(x_hat: np.ndarray,
         x_true to plot for comparison with x_hat if passed.
         The default is None.
 
-    Returns the Figure and Axes objects.
+    Returns
+    -------
+    fig : Figure
+    ax : Axes
     """
 
     plt.rc("font", size=12)
@@ -47,8 +52,8 @@ def plot_minimalistic(x_hat: np.ndarray,
     plt.rc("axes", labelsize=16)
 
     fig, ax = plt.subplots(1, 1, figsize=(10, 5))
-    
-    
+
+
     x_index = range(1, len(x_hat)+1)
     ax.plot(x_index, x_hat, color='blue', label="x_hat")
     unc_1 = x_hat + np.sqrt(np.diag(sigma_x_hat))
@@ -111,7 +116,10 @@ def plot_basic(x_hat: np.ndarray,
         x_true to plot for comparison with x_hat if passed.
         The default is None.
 
-    Returns the Figure and Axes objects.
+    Returns
+    -------
+    fig : Figure
+    axs : np.array of Axes
     """
 
     plt.rc("font", size=12)
@@ -213,14 +221,17 @@ def plot_extended(x_hat: np.ndarray,
         If not None, drops all y-values lower than this value for data fit scatter plot.
         The default is None.
 
-    Returns the Figure and Axes objects.
+    Returns
+    -------
+    fig : Figure
+    axs : np.array of Axes
     """
 
     plt.rc("font", size=12)
     plt.rc("axes", titlesize=16)
     plt.rc("axes", labelsize=16)
     fig, axs = plt.subplots(2, 2, figsize=(15, 12))
-    
+
     x_index = range(1, len(x_hat)+1)
     axs[0,0].plot(x_index, x_hat, color='blue', label="x_hat")
     unc_1 = x_hat + np.sqrt(np.diag(sigma_x_hat))
@@ -360,7 +371,10 @@ def plot_pamilt(x_hat: np.ndarray,
         If not None, drops all y-values lower than this value for data fit scatter plot.
         The default is None.
 
-    Returns the Figure and Axes objects.
+    Returns
+    -------
+    fig : Figure
+    axs : np.array of Axes
     """
 
     plt.rc("font", size=12)
@@ -444,6 +458,55 @@ def plot_pamilt(x_hat: np.ndarray,
     return fig, axs
 
 
+def plot_gcv(M: np.ndarray, y: np.ndarray,
+            title_plot: str = "GCV function"
+) -> tuple[Figure, Axes]:
+    """
+    Plot the GCV (Generalized Cross-Validation) curve for Tikhonov regularization
+    parameter selection, marking the selected minimum.
+
+    Call this explicitly with the same (M, y) (e.g. M_PAMILT, y)
+    you'd pass to fit() if/when a plot is wanted.
+
+    Parameters
+    ----------
+    M : np.array, (p,m)
+        System matrix (e.g. M_PAMILT).
+    y : np.array, (p,)
+        Right-hand side (measurements).
+    title_plot : string, optional
+        Title of the plot (the selected minimum is appended automatically).
+        The default is "GCV function".
+
+    Returns
+    -------
+    fig : Figure
+    ax : Axes
+    """
+
+    plt.rc("font", size=12)
+    plt.rc("axes", titlesize=16)
+    plt.rc("axes", labelsize=16)
+
+    reg_param, G, reg_min = modelUtils.recover_GCV_lambdas(M, y)
+    min_i = np.argmin(G)
+    min_g = G[min_i]
+
+    fig, ax = plt.subplots(1, 1, figsize=(8, 5))
+    ax.plot(reg_param, G, '-')
+    ax.plot(reg_min, min_g, '*', color='red', markersize=10)
+    # ax.plot([reg_min, reg_min], [min_g / 1000, min_g], ':', color='red')
+
+    ax.set_xscale("log")
+    ax.set_xlabel(r"$\lambda$")
+    ax.set_ylabel(r"$G(\lambda)$")
+    ax.set_title(f"{title_plot}, minimum at " + r"$\lambda$" + f" = {reg_min:.4g}")
+
+    print(f"Selected lambda (GCV grid minimum): {reg_min:.6g}")
+
+    return fig, ax
+
+
 def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.ndarray],
                           bias_corrections_gt: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
                           range_interval: float | None = None) -> tuple[Figure, np.ndarray]:
@@ -462,7 +525,10 @@ def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.nda
         If passed, y-axis is set to [-range_interval, +range_interval] on all subplots.
         The default is None (auto-scale).
 
-    Returns the Figure and Axes objects.
+    Returns
+    -------
+    fig : Figure
+    axs : np.array of Axes
     """
 
     plt.rc("font", size=12)
@@ -541,7 +607,10 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     scale : float
         scaling coefficient that scales the shifts to make them visible.
 
-    Returns the Figure and Axes objects. 
+    Returns
+    -------
+    fig : Figure
+    ax : Axes
     """
     projection = ccrs.PlateCarree()
     lon_span, lat_span = lon_max - lon_min, lat_max - lat_min
@@ -710,7 +779,10 @@ def multi_L_curve(ls: np.ndarray,
     mxhs : np.array(ls_size, ss_size), 
         matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
 
-    Returns the Figure and Axes object.
+    Returns
+    -------
+    fig : Figure
+    ax : Axes
     """
 
     #check if ls and ss are increasing
@@ -783,7 +855,10 @@ def multi_L_curve_labeled(ls: np.ndarray,
         lengthscale for which to label the outputscale values. 
         Default is None, which means the lowest lengthscale is used for labeling.
 
-    Returns the Figure and Axes object.
+    Returns
+    -------
+    fig : Figure
+    ax : Axes
     """
 
     # --- sort if needed ---

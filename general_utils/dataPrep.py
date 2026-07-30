@@ -1,6 +1,8 @@
 # imports
 import numpy as np
 
+import models.modelUtils as modelUtils
+
 # ---
 
 def scaleData(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -142,3 +144,37 @@ def get_PAMILT_scalingFactor(M_in: np.ndarray) -> float:
     scalingFactor = np.max(np.abs(M_in))
 
     return scalingFactor
+
+
+def GCV_lambda_PAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
+    """
+    Select lambda_tv for PAMILT via Generalized Cross-Validation on (M_in, y_in).
+
+    Thin wrapper around models.modelUtils.csvd + models.modelUtils.gcv, exposed
+    here so a lambda_tv can be pre-selected explicitly -- e.g. on the plain,
+    pre-correction M_PAMILT -- and passed to LassoTV_x(lambda_tv=...) before
+    wrapping it in PAMILT_correction. See PAMILT_correction's docstring
+    ("Deviations from the MATLAB reference") for why this matters: left at its
+    default of None, LassoTV_x would instead auto-select lambda_tv on
+    PAMILT_correction's kernel-corrected M_tilde, which does not match
+    ETEX_PAMILT_clean.m's lambda_TV selection (computed once, on the plain
+    system matrix, before the kernel is even estimated).
+
+    Parameters
+    ----------
+    y_in : np.array, (p,)
+        Measurements (e.g. y_PAMILT, or y as passed to PAMILT_correction.fit()).
+    M_in : np.array, (p,m)
+        SRS matrix to select lambda_tv on (e.g. M_PAMILT, the plain matrix --
+        not a kernel-corrected M_tilde).
+
+    Returns
+    -------
+    lambda_tv : float
+        GCV-selected regularization parameter.
+    """
+
+    U, s = modelUtils.csvd(M_in)
+    lambda_tv = modelUtils.gcv(U, s, y_in.reshape(-1))
+
+    return lambda_tv
