@@ -3,12 +3,12 @@ from typing import Literal
 import numpy as np
 import models.modelUtils as modelUtils
 from models.GeneralModel import BayesianModelUseInterface
-from models.bias_corr.GeneralBilinearModel import BilinearModelUserInterface
+from models.bias_corr.GeneralBilinearModel import BayesianBilinearModelUserInterface
 
 import warnings
 
 
-class ElasticBilinearModel(BilinearModelUserInterface):
+class ElasticBilinearModel(BayesianBilinearModelUserInterface):
     """
     Implementation of a bilinear model utilizing bias correction
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2021.127776
@@ -162,7 +162,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         """
 
         warnings.warn("indexL was not passed (is None), model runs without topology and is using default Sparse model for all bias-corr coeficients H")
-        self.indexL = 0*np.eye(self.p)
+        self.indexL = np.zeros((self.p,self.p)) # or: 0*np.eye(self.p)
 
 
     def _isLValid(self) -> bool:
@@ -176,15 +176,20 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         """
 
         no_extra_shape = len(self.indexL.shape) == 2
+        if not no_extra_shape:
+            return False
+
         is_indexL_square = self.indexL.shape[0] == self.indexL.shape[1]
         do_dimensions_match = self.indexL.shape[0] == self.M.shape[0]
+        if not (is_indexL_square and do_dimensions_match):
+            return False
 
         # Check no value on diag
         for val in np.diag(self.indexL):
             if val != 0:
                 return False
 
-        return no_extra_shape and is_indexL_square and do_dimensions_match
+        return True
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> None:
@@ -258,7 +263,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.psit_hat = 1.0 * self.indexLIn.copy()
 
 
-    def _updateHh(self) -> None:
+    def _update_Hh(self) -> None:
         """
         Runs generic H update for horizontal direction and stores HhMh_hat.
         """
@@ -271,7 +276,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.HhMh_hat = self.hh_hat.reshape(-1, 1) * self.Mh
 
 
-    def _updateHv(self) -> None:
+    def _update_Hv(self) -> None:
         """
         Runs generic H update for vertical direction and stores HvMv_hat.
         """
@@ -284,7 +289,7 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         self.HvMv_hat = self.hv_hat.reshape(-1, 1) * self.Mv
 
 
-    def _updateHt(self) -> None:
+    def _update_Ht(self) -> None:
         """
         Runs generic H update for temporal dimension and stores HtMt_hat.
         """
@@ -299,7 +304,10 @@ class ElasticBilinearModel(BilinearModelUserInterface):
 
     def _fitBiasCorr(self) -> None:
         """
-        # TODO: add docstring
+        One outer-iteration update of the spatiotemporal bias correction.
+
+        Updates omega_hat, then the three bias-correction directions (Hh, Hv,
+        Ht) via _update_Hh/_update_Hv/_update_Ht.
         """
 
         # update omega
@@ -313,13 +321,13 @@ class ElasticBilinearModel(BilinearModelUserInterface):
         for val in order:
             if val == 0:
                 # update Hh
-                self._updateHh()
+                self._update_Hh()
             if val == 1:
                 # update Hv
-                self._updateHv()
+                self._update_Hv()
             if val == 2:
                 # update Ht
-                self._updateHt()
+                self._update_Ht()
         
         # update Mtilde
         self._update_Mtilde()

@@ -1,14 +1,13 @@
 import numpy as np
-from sklearn.preprocessing import MinMaxScaler
 import warnings
 from models.GeneralModel import BayesianModelUseInterface, ConvergenceWarning
 
 
-from models.bias_corr.GeneralBilinearModel import BilinearModelUserInterface
-from models.modelUtils import distance_matrix
+from models.bias_corr.GeneralBilinearModel import BayesianBilinearModelUserInterface
+from models.modelUtils import distance_matrix, MinMaxScaler
 
 
-class ElasticGPBilinearModel(BilinearModelUserInterface):
+class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
     """
     Implementation of a bilinear model utilizing Gaussian Process prior bias correction
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2026.141523
@@ -151,9 +150,9 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         self.HvMv_hat = np.zeros_like(Mv)
         self.HtMt_hat = np.zeros_like(Mt)
 
-        self.bias_corr = (np.zeros((self.p)),
-                          np.zeros((self.p)),
-                          np.zeros((self.p)))
+        self.bias_corr = (np.zeros((self.p,self.p)),
+                          np.zeros((self.p,self.p)),
+                          np.zeros((self.p,self.p)))
 
         if train_coordinates.shape[1] != 4:
             raise ValueError("Wrong shape of coordinates!")
@@ -371,7 +370,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         return mu_posterior, diag_mumuT, HM
 
 
-    def _updateHt(self) -> None:
+    def _update_Ht(self) -> None:
         """
         Update the temporal bias correction.
         """
@@ -379,7 +378,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         self.ht_hat, self.diag_htht_hat, self.HtMt_hat = self._update_H_generic(self.Mt, self.HvMv_hat, self.HhMh_hat, self.Kt)
 
 
-    def _updateHv(self) -> None:
+    def _update_Hv(self) -> None:
         """
         Update the vertical bias correction.
         """
@@ -387,7 +386,7 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         self.hv_hat, self.diag_hvhv_hat, self.HvMv_hat = self._update_H_generic(self.Mv, self.HtMt_hat, self.HhMh_hat, self.Kv)
 
 
-    def _updateHh(self) -> None:
+    def _update_Hh(self) -> None:
         """
         Update the horizontal bias correction.
         """
@@ -415,13 +414,13 @@ class ElasticGPBilinearModel(BilinearModelUserInterface):
         for val in order:
             if val == 0:
                 # update Hh
-                self._updateHh()
+                self._update_Hh()
             if val == 1:
                 # update Hv
-                self._updateHv()
+                self._update_Hv()
             if val == 2:
                 # update Ht
-                self._updateHt()
+                self._update_Ht()
 
         # update Mtilde
         self._update_Mtilde()

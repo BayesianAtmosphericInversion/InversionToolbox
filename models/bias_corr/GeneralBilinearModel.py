@@ -3,20 +3,213 @@ from typing import Self
 import numpy as np
 import warnings
 from tqdm import tqdm
-from models.GeneralModel import BayesianModelUseInterface, ConvergenceWarning
+from models.GeneralModel import ConvergenceWarning
+from models.ModelUserInterface import ModelUserInterface
 
+class BilinearModelUserInterface(ModelUserInterface):
+    """
+    Abstract class that contains a general programmer-interface for models that
+    wrap an inner model with an outer, alternating-loop correction step.
 
-class BilinearModelUserInterface:
+    Inherits the common bookkeeping and the fitted-values/history/rmse getters
+    (getFittedValues, getHistory, rmse) from ModelUserInterface, and adds
+    shared convergence-state scaffolding (_init_update, _reset_convergence_state)
+    on top.
+
+    fit() itself is left fully to subclasses due to different techniques used.
+    model_inner is assumed to expose x_hat once fitted.
     """
-    Abstract class that contains a general programmer-interface.
-    
-    Implements methods for using a model (init, fit, predict and a getter for fitted values and history).
-    
-    model_inner is assumed to contain x_hat, sigma_x_hat, xxT_hat and omega_hat
-    """
-    
-    def __init__(self, model_inner: BayesianModelUseInterface,
+
+    def __init__(self, model_inner,
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 10,
+                 generate_history: bool = True,
+                 flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
+                 show_progress: bool = False,
+                 reduced_warmup_IM: int | None = None) -> None:
+        """
+        Initialization of interface. Parameters influence fit.
+
+        Parameters
+        ----------
+        model_inner : model used in fit method
+            Concrete requirements depend on the family (see subclasses).
+        iter_count : int, optional
+            Number of iterations of fit-loop.
+            The default is 100.
+        reduced_iter_count_IM : None/int, optional
+            None = does no reduction.
+            int = sets value of iter_count in model_inner to the value passed (after first iteration).
+            The default is 10.
+        generate_history : bool, optional
+            Whether or not to track history.
+            The default is True.
+        flag_check_convergence: bool, optional
+            Whether or not to track check convergence.
+            The default is True.
+        convergence_limit_iter: int, optional
+            Number of iterations to check history.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
+        reduced_warmup_IM : None/int, optional
+            None = does no reduction (compatible with models without warmup).
+            int = sets value of warmup in model_inner to the value passed (after first iteration).
+            Set this parameter to non-None value only for Gibbs inner model.
+            The default is None.
+        """
+
+        super().__init__(iter_count=iter_count, generate_history=generate_history,
+                          show_progress=show_progress)
+
+        self.model_inner = model_inner
+        self._reduced_iter_count = reduced_iter_count_IM
+        self._reduced_warmup_IM = reduced_warmup_IM
+
+        self._iter_convergence = -1
+        self._flag_check_convergence = flag_check_convergence
+        self._iter_check_history = convergence_limit_iter + 1
+
+        if self._flag_check_convergence:
+            if self._iter_check_history > self._iter_count:
+                raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
+
+
+    def _reset_convergence_state(self) -> None:
+        """
+        Reset convergence-tracking state so that a fit() call is judged only on its own
+        iteration history, not on leftover values from a previous fit() call on this instance.
+
+        Only resets the generic counter here; family-specific tracked quantities
+        (e.g. Hh/Hv/Ht for BayesianBilinearModelUserInterface) are reset by the
+        subclass override, which should call super()._reset_convergence_state() first.
+        """
+
+        self._iter_convergence = -1
+
+
+    def _fitBiasCorr(self) -> None:
+        """
+        Main function of fit. Does the outer-loop correction update itself.
+        Default unimplemented, implemented in child class.
+        """
+
+        pass
+
+
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
+        """
+        Init before update. Sets up variables before optimization starts.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            Vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        """
+
+        self.x_hat = None
+
+        self.M = np.array(M)
+        self.p = self.M.shape[0]
+        self.m = self.M.shape[1]
+
+        # Init M_tilde
+        self.M_tilde = self.M.copy()
+
+        # Save y
+        self.y = np.array(y).reshape(-1,1)
+
+
+    def fit(self, y: np.ndarray, M: np.ndarray, *args, **init_kwargs) -> Self:
+        """
+        Fit model on data. Default unimplemented -- implemented in child
+        classes, since how model_inner should be called each outer iteration
+        (inner-model fit() kwarg contracts differ by model) and what
+        "correction" means differs by model.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            Vector of measurements.
+        M : np.array, (p,m)
+            Data SRS matrix.
+        *args, **init_kwargs
+            Additional family-specific arguments forwarded to _init_update (e.g.
+            Mh, Mv, Mt for BayesianBilinearModelUserInterface subclasses).
+
+        Returns
+        -------
+        self
+        """
+
+        pass
+
+
+    def _fittedValues(self) -> tuple:
+        """
+        Getter for fitted values. Default unimplemented -- implemented in child
+        classes, since the shape/contents differ by family.
+        """
+
+        pass
+
+
+    def predict(self, M: np.ndarray, *args, **predict_kwargs) -> np.ndarray | tuple[np.ndarray, ...]:
+        """
+        Method used to predict using the fitted model. Default unimplemented --
+        implemented in child classes, since the required arguments (e.g.
+        Mh/Mv/Mt) and return shape (e.g. with/without a std-dev band) differ by
+        model.
+
+        Parameters
+        ----------
+        M : np.array, (p, m)
+            SRS matrix to predict upon.
+            Matrix must match shape with fitted M.
+        *args, **predict_kwargs
+            Additional model-specific arguments (e.g. Mh, Mv, Mt).
+
+        Raises
+        ------
+        ValueError
+            If model was not fitted.
+        """
+
+        pass
+
+
+    def _convergence_hist(self) -> None:
+        """
+        Historization for convergence. Default unimplemented -- implemented in
+        child classes, since the tracked quantities differ by family.
+        """
+
+        pass
+
+
+    def _convergence_check(self) -> None:
+        """
+        Check of convergence based on stored history. Default unimplemented --
+        implemented in child classes, since the tracked quantities differ by family.
+        """
+
+        pass
+
+
+class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
+    """
+    Bilinear-model family used by ElasticBilinearModel/ElasticGPBilinearModel:
+    wraps a BayesianModelUseInterface inner model, corrected via three
+    spatiotemporal bias-correction matrices (Hh, Hv, Ht).
+
+    model_inner is assumed to contain x_hat, sigma_x_hat, xxT_hat and omega_hat.
+    """
+
+    def __init__(self, model_inner, iter_count: int = 100, reduced_iter_count_IM: int | None = 10,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  correct_positivity_sigma: bool = False, show_progress: bool = False,
@@ -58,28 +251,14 @@ class BilinearModelUserInterface:
             Set this parameter to non-None value only for Gibbs inner model.
             The default is None.
         """
-        
-        self.model_inner = model_inner
-        self._fitted = False
+
+        super().__init__(model_inner, iter_count=iter_count, reduced_iter_count_IM=reduced_iter_count_IM,
+                     generate_history = generate_history,
+                     flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
+                     show_progress=show_progress, reduced_warmup_IM = reduced_warmup_IM )
+
         self._correct_positivity_sigma = correct_positivity_sigma
-        self._iter_count = iter_count
-        self._reduced_iter_count = reduced_iter_count_IM
-        self._reduced_warmup_IM = reduced_warmup_IM
-        self._show_progress = show_progress
-        
-        self._generate_history = generate_history
-        self._history = None
 
-        self._iter_convergence = -1
-        self._flag_check_convergence = flag_check_convergence
-        self._iter_check_history = convergence_limit_iter + 1
-
-        # Convergence is judged on the *cumulative* L1 movement of each quantity across the
-        # check window, relative to its final value -- not on an aggregate (sum) snapshot
-        # taken at each iteration. An aggregate can stay constant while mass keeps shifting
-        # between components, which would hide real non-convergence. Only the previous
-        # value and a running movement sum are kept, so memory use is O(m) instead of
-        # O(m * convergence_limit_iter).
         self._convergence_x_prev = None
         self._convergence_x_movement = 0.0
         self._convergence_Hh_prev = None
@@ -93,10 +272,6 @@ class BilinearModelUserInterface:
         self._allowed_deviance = 0.05
         self._allowed_deviance_norm_x = 0.01
 
-        if self._flag_check_convergence:
-            if self._iter_check_history > self._iter_count:
-                raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
-
 
     def _reset_convergence_state(self) -> None:
         """
@@ -104,7 +279,7 @@ class BilinearModelUserInterface:
         iteration history, not on leftover values from a previous fit() call on this instance.
         """
 
-        self._iter_convergence = -1
+        super()._reset_convergence_state()
         self._convergence_x_prev = None
         self._convergence_x_movement = 0.0
         self._convergence_Hh_prev = None
@@ -117,15 +292,6 @@ class BilinearModelUserInterface:
         self._convergence_omega_movement = 0.0
 
 
-    def _fitBiasCorr(self) -> None:
-        """
-        Main function of fit. Does bias correction itself.
-        Default unimplemented, implemented in child class
-        """
-
-        pass
-
-
     def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
@@ -133,7 +299,7 @@ class BilinearModelUserInterface:
 
         Parameters
         ----------
-        y : np.array, (p,1)
+        y : np.array, (p,)
             vector of measurements.
         M : np.array, (p,m)
             SRS matrix of system.
@@ -144,26 +310,23 @@ class BilinearModelUserInterface:
         Mt : np.array, (p,m)
             Time SRS matrix of system.
         """
-        
+
+        super()._init_update(y, M)
+
         self.omega_hat = None
         self.x_hat, self.sigma_x_hat, self.omega_hat, self.xxT_hat = None, None, None, None
-        
+
         # Save Ms
-        self.M, self.Mh, self.Mv, self.Mt = M, Mh, Mv, Mt
-        self.p = self.M.shape[0]
-        self.m = self.M.shape[1]
-        
-        # Init M_tilde
-        self.M_tilde = self.M.copy()
+        self.Mh, self.Mv, self.Mt = np.array(Mh), np.array(Mv), np.array(Mt)
+
+        # Init MTM_tilde (Bayesian-specific second moment)
         self.MTM_tilde = self.M_tilde.T @ self.M_tilde
-        
-        # Save y
-        self.y = y.reshape(-1,1)
 
 
-    def fit(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray, **init_kwargs) -> Self:
+    def fit(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> Self:
         """
-        Fit model on data.
+        Fit model on data: alternates fitting model_inner (the Bayesian x-update)
+        with the subclass's own spatiotemporal correction update.
 
         Parameters
         ----------
@@ -172,67 +335,54 @@ class BilinearModelUserInterface:
         M : np.array, (p,m)
             Data SRS matrix.
         Mh : np.array, (p,m)
-            Horizontal SRS matrix.
+            Horizontal SRS matrix of system.
         Mv : np.array, (p,m)
-            Vertical SRS matrix.
+            Vertical SRS matrix of system.
         Mt : np.array, (p,m)
-            Time SRS matrix.
+            Time SRS matrix of system.
 
         Returns
         -------
         self
         """
-        
-        # Initialize bias corr
-        self._init_update(y, M, Mh, Mv, Mt, **init_kwargs)
 
-        # Reset convergence-tracking state for this fit() call
+        self._init_update(y, M, Mh, Mv, Mt)
+
         if self._flag_check_convergence:
             self._reset_convergence_state()
 
-        # Init history
         if self._generate_history:
             self._init_history()
-        
-        # Initialize the inner model in the first iteration
-        skip_init = False
-        
-        # General update loop
-        for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Bias correction fit"):
-            # Fit inner model (linear)
-            self.model_inner = self.model_inner.fit(y, self.M_tilde, MTM = self.MTM_tilde, omega_hat = self.omega_hat, skip_standard_init = skip_init)
 
-            # Get values for bias correction
+        skip_init = False
+
+        for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Bias correction fit"):
+            # Fit inner model for one outer iteration, passing the bilinear-specific
+            self.model_inner = self.model_inner.fit(y, self.M_tilde, MTM=self.MTM_tilde,
+                                                      omega_hat=self.omega_hat, skip_standard_init=skip_init)
+
+            # Pull x_hat, sigma_x_hat, omega_hat (via getFittedValues()) and xxT_hat
             self.x_hat, self.sigma_x_hat, self.omega_hat = self.model_inner.getFittedValues()
             self.xxT_hat = self.model_inner.xxT_hat
-            
-            self.x_hat = self.x_hat.reshape(-1,1)
-            
-            # Reduce iter count of the inner model
+            self.x_hat = self.x_hat.reshape(-1, 1)
+
             if self._reduced_iter_count is not None:
                 self.model_inner._iter_count = self._reduced_iter_count
-            
-            # Reduce warmup of the inner model
+
             if self._reduced_warmup_IM is not None:
                 self.model_inner.warmup = self._reduced_warmup_IM
-            
-            # Fit bias correction
+
             self._fitBiasCorr()
 
-            # Do not re-initialize model for the next iteration
             skip_init = True
 
-            # update history for convergence only
             if self._flag_check_convergence:
-                # Check only near end (no need to waste space)
                 if iter_i >= self._iter_count - self._iter_check_history:
                     self._convergence_hist()
-            
-            # Update history if history is set
+
             if self._generate_history:
                 self._update_history()
-        
-        # Mark model as fitted and save history
+
         if self._generate_history:
             self._history = self.history
         self._fitted = True
@@ -270,43 +420,8 @@ class BilinearModelUserInterface:
         bias_corr : tuple (np.array, (p,p))
             touple of 3 diagonal bias correction matricies (Hh, Hv, Ht).
         """
-        
+
         return self.x_hat.reshape(-1), self.sigma_x_hat, self.omega_hat, self.bias_corr
-
-
-    def getFittedValues(self) -> tuple[np.ndarray, np.ndarray, float, tuple[np.ndarray, np.ndarray, np.ndarray]]:
-        """
-        Method for retriving standard values.
-
-        Raises
-        ------
-        ValueError
-            If model is not fitted, results in an error.
-
-        Returns
-        -------
-        mu_x : np.array, (p,)
-            expected value of vector x.
-        sigma_x : np.array, (p,p)
-            expected value of sigma_x.
-        omega_hat : double
-            scalar representing accuracy of model (Inverse variance of noise).
-        bias_corr : tuple (np.array, (p,p))
-            touple of 3 diagonal bias correction matricies (Hh, Hv, Ht).
-        """
-        
-        if not self._fitted:
-            raise ValueError("Model needs to be fitted to access fitted values")
-        x_hat, sigma_x_hat, omega_hat, bias_corr = self._fittedValues()
-        return x_hat, sigma_x_hat, omega_hat, bias_corr
-
-
-    def getHistory(self) -> dict:
-        if not self._generate_history:
-            raise ValueError("Model needs to be fitted with generate_history=True to be able to draw from history")
-        if not self._fitted:
-            raise ValueError("Model needs to be fitted to access history")
-        return self._history
 
 
     def predict(self, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -341,7 +456,7 @@ class BilinearModelUserInterface:
             Prediction of standard deviation.
             Plot uncertainty with (y_hat-y_std, y_hat+y_std).
         """
-        
+
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
         mu_x, sigma_x, _, bias_corr = self._fittedValues()
@@ -416,4 +531,3 @@ class BilinearModelUserInterface:
             warnings.warn("Not converged on sum of elements of Hv_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_Ht:
             warnings.warn("Not converged on sum of elements of Ht_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
-
