@@ -1,0 +1,170 @@
+import numpy as np
+
+import models.modelUtils as modelUtils
+from models.optimization.GeneralOptimizationX import GeneralOptimizationX
+
+
+class LassoTV_x(GeneralOptimizationX):
+    """
+    Update of x from PAMILT (Projected Alternating MInimization) model.
+    Updates x by utilizaing L1-norm and uses total variation (TV) regularized x-update.
+    Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
+
+    Note: see corrigendum https://doi.org/10.1016/j.jhazmat.2022.130611 for the Eq. 7-8
+    fix this implementation already follows: the update uses elementwise sign(.),
+    not a global-L2-norm-normalized gradient
+
+    This represents only the update of x from PAMILT model, for the PAMILT implementation see PAMILT_correction.
+    This serves as the inner model for PAMILT_correction.
+    This allows experiments of mixing different bias correction types with different update_x forms. 
+    """
+
+    def __init__(self, lambda_tv: float | None = None,
+                 iter_count: int = 1,
+                 positivity: bool = True,
+                 generate_history: bool = True,
+                 early_stop_flag: bool = False,
+                 show_progress: bool = False,
+                 adaptive_step: bool = True,
+                 x_tol: float = 1e-4,
+                 step_scale_x: float = 1e-3,
+                 alpha: float = 0.1,
+                 varying_ratio: bool = False,
+                 varying_ratio_iter: int = 100,
+                 varying_ratio_ratio: float = 0.999) -> None:
+        """
+        Initialization of the model.
+        Mainly constants and modifications to fit.
+
+        Parameters
+        ----------
+        lambda_tv : float or None, optional
+            Regularization parameter lambda. If set to None (the default),
+            it is auto-selected once per fit() call via Generalized Cross-Validation on M.
+            The default is None.
+        iter_count : int, optional
+            Number of iterations of fit-loop.
+            The default value was chosen to match PAMILT's algorithm defaults via call:
+                PAMILT_correction(model_inner=LassoTV_x(...),...).
+            The default is 1.
+        positivity : bool, optional
+            Whether or not to enforce positivity on x via a hard projection.
+            The default is True.
+        generate_history : bool, optional
+            Whether or not to track history.
+            The default is True.
+        early_stop_flag : bool, optional
+            Whether to stop early once x_tol is reached.
+            The default is False.
+        show_progress : bool, optional
+            Whether or not to display a tqdm progress bar during fit.
+            The default is False.
+        adaptive_step : bool, optional
+            Whether the gradient-descent step size is renormalized each
+            iteration by the current gradient's magnitude
+            (step = step_scale_x/max(|grad|)).
+            If False, a fixed step size (unnormalized step_scale_x) is used.
+            The default is True.
+        x_tol : float, optional
+            Relative-change tolerance on x_hat used for early stopping.
+            The default is 1e-4.
+        step_scale_x : float, optional
+            Scale factor for the gradient-descent step size on x_hat.
+            The default is 1e-3.
+        alpha : float, optional
+            Weight of the L1-norm (sparsity) term relative to the TV (piecewise-
+            constant) term.
+            Default is taken from the original article, can be found empirically.
+            The default is 0.1.
+        varying_ratio : bool, optional
+            Whether alpha (or 1-alpha) decays by a factor of varying_ratio_ratio every
+            varying_ratio_iter iterations, shifting the L1/TV balance over the
+            course of the fit.
+            If the starting alpha > 0, then alpha decays.
+            If the starting alpha <= 0, then (1-alpha) decays instead.
+            Following implementation provided by PAMILT's author.
+            The default is False.
+        varying_ratio_iter : int, optional
+            Number of iterations between each decay step of varying_ratio.
+            Does nothing when varying_ratio is False.
+            The default is 100.
+        varying_ratio_ratio : float, optional
+            Multiplicative decay factor applied every decay by varying_ratio.
+            Does nothing when varying_ratio is False.
+            The default is 0.999.
+        """
+
+        super().__init__(lambda_tv=lambda_tv,
+                          iter_count=iter_count,
+                          positivity=positivity,
+                          generate_history=generate_history,
+                          early_stop_flag=early_stop_flag,
+                          show_progress=show_progress,
+                          adaptive_step=adaptive_step,
+                          x_tol=x_tol,
+                          step_scale_x=step_scale_x)
+
+        self.alpha = alpha
+        self._varying_ratio = varying_ratio
+        self._varying_ratio_iter = varying_ratio_iter
+        self._varying_ratio_ratio = varying_ratio_ratio
+        self._current_alpha = alpha
+
+
+    def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
+        """
+        Same as GeneralOptimizationX._init_update, plus resetting the L1/TV mix
+        ratio (self._current_alpha) to self.alpha at the start of each fit()
+        call, so a previous fit's decay (see varying_ratio) doesn't carry over.
+
+        Also validates m > 1: the TV term (modelUtils.gradFwd/gradAdj) takes
+        differences between adjacent elements of x_hat, which is undefined for
+        a single-element x_hat -- modelUtils.gradAdj would otherwise raise an
+        IndexError deep inside _update_x. Checked once here rather than on
+        every _update_x()/gradAdj() call, since m is fixed for the lifetime of
+        a fit() call and gradAdj is only ever used by this class.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            vector of measurements.
+        M : np.array, (p,m)
+            SRS matrix of system.
+        """
+
+        super()._init_update(y, M)
+        if self.m <= 1:
+            raise ValueError(
+                f"LassoTV_x requires m > 1 (the TV term needs at least 2 "
+                f"source-grid elements to take a difference between); got m={self.m}."
+            )
+        self._current_alpha = self.alpha
+
+
+    def _update_x(self) -> None:
+        """
+        Gradient step on x_hat (source estimate) combining L1 and TV penalties,
+        followed by a positivity projection when self._positivity is set.
+
+        Also updates alpha (or 1-alpha) decay when self._varying_ratio is set. 
+        """
+
+        if self._varying_ratio and (self._fit_iter + 1) % self._varying_ratio_iter == 0:
+            if self.alpha > 0:
+                self._current_alpha *= self._varying_ratio_ratio
+            else:
+                self._current_alpha = 1 - (1 - self._current_alpha) * self._varying_ratio_ratio
+
+        grad_data = self.MTM @ self.x_hat - self.M.T @ self.y
+        grad_regu = (self._current_alpha * np.sign(self.x_hat)
+                     + (1 - self._current_alpha) * modelUtils.gradAdj(np.sign(modelUtils.gradFwd(self.x_hat))))
+        grad_x = grad_data + self.lambda_tv * grad_regu
+
+        if self._adaptive_step:
+            step = self._step_scale_x / max(1e-31, np.max(np.abs(grad_x)))
+        else:
+            step = self._step_scale_x
+        self.x_hat = self.x_hat - step * grad_x
+
+        if self._positivity:
+            self.x_hat = self.x_hat * (self.x_hat > 0)

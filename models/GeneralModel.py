@@ -25,6 +25,7 @@ class BayesianModelUseInterface(ModelUserInterface):
     
     def __init__(self, iter_count: int = 100,
                  positivity: bool = False, correct_positivity_sigma: bool = True,
+                 x_0: np.ndarray | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  show_progress: bool = False) -> None:
@@ -42,6 +43,10 @@ class BayesianModelUseInterface(ModelUserInterface):
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity.
             The default is True.
+        x_0 : np.array, (m,) or None, optional
+            Initial guess for x. If passed, _update_x_x0 is called instead of
+            _update_x every iteration of fit().
+            The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
@@ -64,18 +69,20 @@ class BayesianModelUseInterface(ModelUserInterface):
 
         self._positivity = positivity
         self._correct_positivity_sigma = correct_positivity_sigma
+        # Only reshape when x_0 is actually provided -- np.array(None) is not None,
+        # so unconditionally reshaping would make "if self._x_0 is not None" always
+        # true, silently routing every fit() through the x0-aware methods even when
+        # x_0 was never passed.
+        self._x_0 = x_0 if x_0 is None else np.array(x_0).reshape(-1,1)
         self._iter_convergence = -1
-        
+        self._fit_iter = -1
+
         # store k+1 value to check k iters
         self._flag_check_convergence = flag_check_convergence
         self._iter_check_history = convergence_limit_iter+1
 
         # Convergence is judged on the *cumulative* L1 movement of each quantity across the
-        # check window, relative to its final value -- not on an aggregate (sum/mean) snapshot
-        # taken at each iteration. An aggregate can stay constant while mass keeps shifting
-        # between components (e.g. the estimated source hopping between grid cells), which
-        # would hide real non-convergence. Only the previous value and a running movement
-        # sum are kept, so memory use is O(m) instead of O(m * convergence_limit_iter).
+        # check window, relative to its final value
         self._convergence_x_prev = None
         self._convergence_x_movement = 0.0
         self._convergence_omega_prev = None
@@ -164,22 +171,35 @@ class BayesianModelUseInterface(ModelUserInterface):
 
         # General update loop
         for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Fitting"):
-            # update x (y = Mx)
-            self._update_x()
-            
+            # Cumulative iteration counter
+            self._fit_iter += 1
+
+            # update x (y = Mx). If an initial guess x_0 was passed, defer to the
+            # x_0-aware update instead (see _update_x_x0 in child classes).
+            if self._x_0 is not None:
+                self._update_x_x0()
+            else:
+                self._update_x()
+
             # enforce positivity of x
             if self._positivity:
                 self._enforce_positivity_x()
                 if self._correct_positivity_sigma:
                     self._positivity_sigma_correction()
-            
+
             # update variance of x
             # examples: I, vI (scalar v), V (diagonal V) or LVLT (LVLT decomposition of covariance)
-            self._update_V()
-            self._update_L_psi()
-            
+            if self._x_0 is not None:
+                self._update_V_x0()
+            else:
+                self._update_V()
+
+            if self._x_0 is not None:
+                self._update_L_psi_x0()
+            else:
+                self._update_L_psi()
+
             # update omega
-            # represents variance of noise
             self._update_omega()
             
             # update history for convergence only
@@ -258,6 +278,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
     
     def __init__(self, iter_count: int = 100,
                  positivity: bool = False, correct_positivity_sigma: bool = True,
+                 x_0: np.ndarray | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
@@ -277,6 +298,10 @@ class LinearBayesianModel(BayesianModelUseInterface):
             The default is False.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
+        x_0 : np.array, (m,) or None, optional
+            Initial guess for x. If passed, _update_x_x0 is called instead of
+            _update_x every iteration of fit().
+            The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
@@ -309,6 +334,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         # Init the interface
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
+                     x_0=x_0,
                      generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
@@ -357,8 +383,15 @@ class LinearBayesianModel(BayesianModelUseInterface):
         
         self.p = self.M.shape[0]
         self.m = self.M.shape[1]
-        
+
         self.omega_hat = 1/np.ndarray.max(self.MTM)
+
+        # -1 so the loop's pre-increment (self._fit_iter += 1, see fit()) lands on 0 for
+        # the very first update, matching the standalone iter_i=0..iter_count-1 numbering.
+        # Only reset here (i.e. only when skip_standard_init=False), so _fit_iter keeps
+        # accumulating across repeated fit() calls when used as an inner model (see fit()'s
+        # skip_standard_init / _init_bilinear_prep, e.g. inside ElasticBilinearModel).
+        self._fit_iter = -1
 
 
     def _init_bilinear_prep(self, M: np.ndarray, MTM: np.ndarray | None = None,
@@ -468,6 +501,36 @@ class LinearBayesianModel(BayesianModelUseInterface):
         Method that updates omega
         """
 
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_x_x0(self) -> None:
+        """
+        Method that updates x, using the passed initial guess x_0.
+        """
+
+        # TODO: implement x_0-aware update of x
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_V_x0(self) -> None:
+        """
+        Method that updates V, using the passed initial guess x_0.
+        """
+
+        # TODO: implement x_0-aware update of V
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_L_psi_x0(self) -> None:
+        """
+        Method that updates L and psi, using the passed initial guess x_0.
+        """
+
+        # TODO: implement x_0-aware update of L and psi
         # Default unimplemented - implemented in child classes
         pass
 

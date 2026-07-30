@@ -14,6 +14,7 @@ class GibbsRidge(GibbsLinearBayesian):
     
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
                  positivity: bool = False,
+                 x_0: np.ndarray | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  seed: int | None = None,
@@ -33,6 +34,10 @@ class GibbsRidge(GibbsLinearBayesian):
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
+        x_0 : np.array, (m,) or None, optional
+            Initial guess for x. If passed, _update_x_x0 is called instead of
+            _update_x every iteration of fit().
+            The default is None.
         warmup : int, optional
             Length of warmup period (measurements taken during this period will not be used to estimate parameters).
             The default is 100.
@@ -77,6 +82,7 @@ class GibbsRidge(GibbsLinearBayesian):
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count, warmup = warmup,
                      positivity=positivity,
+                     x_0=x_0,
                      generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
@@ -126,6 +132,7 @@ class GibbsRidge(GibbsLinearBayesian):
         """
         Method that updates V
         """
+        
         # update V
         alpha = self.alpha_0 + self.m/2
         beta = self.beta_0 + 1/2 * np.dot(self.x_hat.reshape(-1), self.x_hat.reshape(-1))
@@ -182,3 +189,64 @@ class GibbsRidge(GibbsLinearBayesian):
             mu_x[j,0] = sampled_x
         self.x_hat = mu_x
 
+
+    def _update_V_x0(self) -> None:
+        """
+        Method that updates V, using the passed initial guess x_0.
+        """
+
+        # update V
+        alpha = self.alpha_0 + self.m/2
+        beta = self.beta_0 + 1/2 * np.dot((self.x_hat - self._x_0).reshape(-1), (self.x_hat - self._x_0).reshape(-1))
+
+        # 1/beta = rate into shape
+        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.m)
+
+
+    def _update_x_x0(self) -> None:
+        """
+        Method that updates x, using the passed initial guess x_0.
+
+        As a result, updates x_hat, xxT_hat, sigma_x_hat
+        """
+
+        # Prep vector to save results to
+        mu_x = np.zeros((self.m, 1))
+
+        # Update each element of x
+        for j in range(self.m):
+            if j == 0:
+                # First iter set remainder (needed for update)
+                yRemainder = np.copy(self.y)
+                yRemainder = yRemainder - (self.M[:,1:] @ (self.x_hat[1:,:]))
+            else:
+                # Update remainder to always subtract calculated x
+                yRemainder = yRemainder\
+                    + (self.M[:,j] * (self.x_hat[j,0])).reshape(-1,1)\
+                    - (self.M[:,j-1] * (mu_x[j-1,0])).reshape(-1,1)
+
+            # For numerical stability
+            if np.dot(self.M[:,j],self.M[:,j]) <= 1e-20:
+                mu_x[j,0] = self.x_hat[j,0]
+                continue
+
+            # Calculate sigma for given x
+            sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + self.V_hat[j,j])
+            if self.omega_hat == 0:
+                sigma_x_j = 0
+
+            # In case sigma is 0, just return
+            if sigma_x_j == 0:
+                mu_x[j,0] = self.x_hat[j,0]
+                continue
+
+            # Calculate mu x, shifted by prior mean x_0 (weighted by V_hat's precision)
+            mu_x_j = sigma_x_j * (self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j]) + self.V_hat[j,j] * self._x_0[j,0])
+
+            # Sample either from tN or N
+            if self._positivity:
+                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
+            else:
+                sampled_x = np.random.normal(mu_x_j, np.sqrt(sigma_x_j))
+            mu_x[j,0] = sampled_x
+        self.x_hat = mu_x

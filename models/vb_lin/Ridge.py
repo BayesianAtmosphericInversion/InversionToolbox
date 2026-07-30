@@ -16,6 +16,7 @@ class Ridge(LinearBayesianModel):
     
     def __init__(self, iter_count: int = 100,
                  positivity: bool = False, correct_positivity_sigma: bool = True,
+                 x_0: np.ndarray | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
@@ -36,6 +37,10 @@ class Ridge(LinearBayesianModel):
             The default is False.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
+        x_0 : np.array, (m,) or None, optional
+            Initial guess for x. If passed, _update_x_x0 is called instead of
+            _update_x every iteration of fit().
+            The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
@@ -74,6 +79,7 @@ class Ridge(LinearBayesianModel):
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=correct_positivity_sigma,
+                     x_0=x_0,
                      generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
@@ -142,9 +148,44 @@ class Ridge(LinearBayesianModel):
         """
         Method that updates omega
         """
-        
+
         theta = self.theta_0 + self.p/2
-        rho = self.rho_0 + (1/2) * ((self.y.T @ self.y)[0,0] 
-                                - 2 * (self.y.T @ self.M @ self.x_hat)[0,0] 
+        rho = self.rho_0 + (1/2) * ((self.y.T @ self.y)[0,0]
+                                - 2 * (self.y.T @ self.M @ self.x_hat)[0,0]
                                 + (np.trace(self.xxT_hat @ self.MTM)))
         self.omega_hat = theta/rho
+
+
+    def _update_x_x0(self) -> None:
+        """
+        Method that updates x, using the passed initial guess x_0.
+
+        As a result, updates x_hat, xxT_hat, sigma_x_hat
+        """
+
+        self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.V_hat)
+        self.sigma_x_hat = modelUtils.clip_covariance_diag(self.sigma_x_hat, self._covariance_clip_mode)
+        mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y + self.V_hat @ self._x_0)
+
+        # save results
+        self.x_hat = mu_x
+        self.xxT_hat = self.sigma_x_hat + mu_x @ mu_x.T
+        # E[(x - x_0)(x - x_0)^T]
+        self._delta_xxT_hat = (self.xxT_hat - self._x_0 @ self.x_hat.T
+                                - self.x_hat @ self._x_0.T + self._x_0 @ self._x_0.T)
+
+
+    def _update_V_x0(self) -> None:
+        """
+        Method that updates V, using the passed initial guess x_0.
+
+        Note: in articles marked as Upsilon.
+        """
+
+        alpha = self.alpha_0 + self.m/2
+
+        # Calculate beta - it contains all beta_j from Sparse summed together
+        beta = self.beta_0 + 1/2 * np.trace(self._delta_xxT_hat)
+
+        # Update entire V_hat
+        self.V_hat = (alpha/beta) * np.eye(self.m)

@@ -16,9 +16,14 @@ class OptimizationModelUserInterface(ModelUserInterface):
     covariance (sigma_x) or noise-precision estimate (omega_hat) -- _fittedValues()
     should return only point estimates.
 
-    Example use case: blind deconvolution -- see models/optimization/GeneralPamilt.py
-    for the deconvolution-specific extension of this interface, ported from
+    Example use case: blind deconvolution -- see
+    models/optimization/GeneralOptimizationX.py (and its LassoTV_x subclass) for
+    the x-update half of this interface, ported from
     blinddeconv_mex/ETEX_PAMILT_clean.m -> projected_am/blind_pam_test_dxw_v6.m.
+    The kernel/correction half (k_hat) is not part of this interface at all --
+    see models/bias_corr/PAMILT_correction.py, which wraps an
+    OptimizationModelUserInterface inner model the same way
+    BayesianBilinearModelUserInterface wraps a BayesianModelUseInterface one.
 
     This class is currently a structural placeholder: the update hooks below are
     unimplemented and only sketch the intended fit loop (see TODO notes).

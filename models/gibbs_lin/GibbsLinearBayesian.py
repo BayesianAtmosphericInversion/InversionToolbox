@@ -23,6 +23,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
     
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
                  positivity: bool = False,
+                 x_0: np.ndarray | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  seed: int | None = None,
@@ -44,6 +45,10 @@ class GibbsLinearBayesian(LinearBayesianModel):
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
+        x_0 : np.array, (m,) or None, optional
+            Initial guess for x. If passed, _update_x_x0 is called instead of
+            _update_x every iteration of fit().
+            The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
@@ -56,10 +61,10 @@ class GibbsLinearBayesian(LinearBayesianModel):
             Must be at maximum 1 lower than (iter_count - warmup).
             The default is 20.
         theta_0 : double, optional
-            A priori value for c (used for omega).
+            A priori value for theta (used for omega).
             The default is 1e-10.
         rho_0 : double, optional
-            A priori value for d (used for omega).
+            A priori value for rho (used for omega).
             The default is 1e-10.
         seed : int, optional.
             Seed to use inside samplers.
@@ -76,6 +81,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count,
                      positivity=positivity, correct_positivity_sigma=False,
+                     x_0=x_0,
                      generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
                      convergence_limit_iter = convergence_limit_iter,
@@ -150,17 +156,31 @@ class GibbsLinearBayesian(LinearBayesianModel):
         
         # General update loop
         for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Fitting"):
+            # Cumulative iteration counter
+            self._fit_iter += 1
+
             # update omega
-            # represents variance of noise
             self._update_omega()
 
             # update variance of x
             # examples: I, vI (scalar v), V (diagonal V) or LVLT (LVLT decomposition of covariance)
-            self._update_V()
-            self._update_L_psi()
-            
-            # update x (y = Mx), responsible for positivity enforcement
-            self._update_x()
+            if self._x_0 is not None:
+                self._update_V_x0()
+            else:
+                self._update_V()
+
+            if self._x_0 is not None:
+                self._update_L_psi_x0()
+            else:
+                self._update_L_psi()
+
+            # update x (y = Mx), responsible for positivity enforcement. If an
+            # initial guess x_0 was passed, defer to the x_0-aware update instead
+            # (see _update_x_x0 in child classes).
+            if self._x_0 is not None:
+                self._update_x_x0()
+            else:
+                self._update_x()
             
             # Save samples for needed distributions, but skip warmup samples
             if iter_i >= self.warmup:
@@ -246,7 +266,14 @@ class GibbsLinearBayesian(LinearBayesianModel):
             # LSQ
             self.x_hat = lsq_linear(self.M,y.reshape(-1)).x.reshape(-1,1)
 
-    
+        # -1 so the loop's pre-increment (self._fit_iter += 1, see fit()) lands on 0 for
+        # the very first update, matching the standalone iter_i=0..iter_count-1 numbering.
+        # Only reset here (i.e. only when skip_standard_init=False), so _fit_iter keeps
+        # accumulating across repeated fit() calls when used as an inner model (see fit()'s
+        # skip_standard_init / _init_bilinear_prep, e.g. inside ElasticBilinearModel).
+        self._fit_iter = -1
+
+
     def _init_bilinear_prep(self, M: np.ndarray, MTM: np.ndarray | None = None,
                             omega_hat: float | None = None) -> None:
         """

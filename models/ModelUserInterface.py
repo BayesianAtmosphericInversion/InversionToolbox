@@ -121,3 +121,39 @@ class ModelUserInterface:
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access history")
         return self._history
+
+
+    def rmse(self, y: np.ndarray, M: np.ndarray, *args, **predict_kwargs) -> float:
+        """
+        Root-mean-square error between predict(M, ...) and y.
+
+        A quick scalar for comparing fits. It is recommended to be paired with
+        visualisations from general_utils.vizTools, since a single number can't
+        capture everything that matters for a source-inversion fit.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            Observed measurements to compare the prediction against.
+        M : np.array, (p,m)
+            SRS matrix to predict upon (see predict()).
+        *args, **predict_kwargs
+            Additional family-specific arguments forwarded to predict() (e.g.
+            Mh, Mv, Mt).
+
+        Raises
+        ------
+        ValueError
+            If model is not fitted, results in an error.
+
+        Returns
+        -------
+        float
+            sqrt(mean((y - y_hat)^2)).
+        """
+
+        if not self._fitted:
+            raise ValueError("Model needs to be fitted to access fitted values")
+        prediction = self.predict(M, *args, **predict_kwargs)
+        y_hat = prediction[0] if isinstance(prediction, tuple) else prediction
+        return float(np.sqrt(np.mean((np.asarray(y).reshape(-1) - np.asarray(y_hat).reshape(-1)) ** 2)))

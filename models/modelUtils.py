@@ -4,9 +4,11 @@ import warnings
 import numpy as np
 from scipy import special
 from scipy.stats import truncnorm
+from scipy.optimize import minimize_scalar
 
 
-def translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, a, b):
+def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np.ndarray,
+                                                   a: float, b: float) -> tuple[np.ndarray, np.ndarray]:
     """
     Translation of moments of normal distribution N(muVec, cov), where diag(cov) = covDiag
     To truncated normal distribution moments tN on the interval [a,b]
@@ -114,7 +116,6 @@ def translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, a, b):
     
     # Last correction - set values outside of [a,b] to a or b
     # Correct b outside of bounds
-    # TODO check if .size works!!!
     b_wrong = firstMoments > b
     if np.any(b_wrong):
         firstMoments[b_wrong] = b
@@ -129,7 +130,7 @@ def translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, a, b):
     return firstMoments, secondMoments
 
 
-def normalToPositive(muVec, covDiag):
+def normalToPositive(muVec: np.ndarray, covDiag: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
     Translation of moments of normal distribution N(muVec, cov), where diag(cov) = covDiag
     To truncated normal distribution moments tN on the interval [0, +inf)
@@ -209,7 +210,7 @@ def clip_covariance_diag(sigma_hat: np.ndarray, mode: str,
 
 # ---
 
-def positivity_sigma_correction(muHat, varHat, varHatPrep):
+def positivity_sigma_correction(muHat: np.ndarray, varHat: np.ndarray, varHatPrep: np.ndarray) -> np.ndarray:
     """
     Uses heuristic estimation of the second moment of multivariate truncated normal.
     Heuristic corrects for sigma being taken from truncated normal distribution and not multivariate.
@@ -240,7 +241,7 @@ def positivity_sigma_correction(muHat, varHat, varHatPrep):
 # ---
 
 
-def trimZerosMat(matIn, indexMat):
+def trimZerosMat(matIn: np.ndarray, indexMat: np.ndarray) -> np.ndarray:
     """
     Trims zero rows and columns of indexMat from matrix.
     Reducing shape by the number of rows/columns constaing all zeros in indexMat.
@@ -263,7 +264,8 @@ def trimZerosMat(matIn, indexMat):
     return matIn[np.ix_(nonZeroRows,nonZeroCols)]
 
 
-def trimZerosMatAndPsi(matIn, psiDiagIn, indexMat):
+def trimZerosMatAndPsi(matIn: np.ndarray, psiDiagIn: np.ndarray,
+                        indexMat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
     Wrapper around trimZerosMat for convinence.
     Trims zero rows and columns of indexMat from matrix matIn and psiDiagIn.
@@ -289,7 +291,7 @@ def trimZerosMatAndPsi(matIn, psiDiagIn, indexMat):
     return trimZerosMat(matIn,indexMat),trimZerosMat(psiDiagIn,indexMat)
 
 
-def expandTrimmedMat(matIn,indexMat):
+def expandTrimmedMat(matIn: np.ndarray, indexMat: np.ndarray) -> np.ndarray:
     """
     Expands trimmed matrix matIn by zero rows and cols from indexMat.
     Inverse to trimZerosMat.
@@ -317,7 +319,7 @@ def expandTrimmedMat(matIn,indexMat):
 # ---
 # TODO hodit vejš
 
-def calculateBounds(a,b,loc,scale):
+def calculateBounds(a: float, b: float, loc: float, scale: float) -> tuple[float, float]:
     """
     Recalculate bounds for sampling from tN in scipy.
 
@@ -345,7 +347,7 @@ def calculateBounds(a,b,loc,scale):
     return aOut,bOut
 
 
-def truncnormSampling(mu, sd, a=0, b=np.inf):
+def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf) -> float:
     """
     Sample from tN(mu, sd, [a,b]) using scipy.
     Takes raw bounds and recalculates to match scipy.
@@ -376,7 +378,7 @@ def truncnormSampling(mu, sd, a=0, b=np.inf):
 
 # ---
 
-def precompute_active_indexes(indexL):
+def precompute_active_indexes(indexL: np.ndarray) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
     """
     Precomputes active indexes used for more efficient calculations inside BiasCorr.
 
@@ -413,15 +415,26 @@ def precompute_active_indexes(indexL):
     return active_rows_indexes_with_diag, active_rows_indexes, active_rows_indexes_relative
 
 
-def int_distance_broad(a1, b1, a2, b2):
+def int_distance_broad(a1: float, b1: float, a2: np.ndarray, b2: np.ndarray) -> np.ndarray:
     """
     Function for ElasticGPBilinear.
-    Distance between intervals <a1, b1> and <a2, b2>. For definition see Appendinx A of the papper.
-    
-    :param a1: Vector of interval starts for first set of intervals, shape (number of intervals)x(1)
-    :param b1: Vector of interval ends for first set of intervals, shape (number of intervals)x(1)
-    :param a2: Vector of interval starts for second set of intervals, shape (1)x(number of intervals)
-    :param b2: Vector of interval ends for second set of intervals, shape (1)x(number of intervals)
+    Distance between intervals <a1, b1> and <a2, b2>. For definition see Appendix A of the paper.
+
+    Parameters
+    ----------
+    a1 : float
+        Start of the (single) first interval.
+    b1 : float
+        End of the (single) first interval.
+    a2 : np.array, (n,)
+        Vector of interval starts for the second set of intervals.
+    b2 : np.array, (n,)
+        Vector of interval ends for the second set of intervals.
+
+    Returns
+    -------
+    np.array, (n,)
+        Distance between <a1, b1> and each interval in the second set.
     """
     # Case: a1 < a2
     case1 = a1 < a2
@@ -449,14 +462,24 @@ def int_distance_broad(a1, b1, a2, b2):
     return ((1 - iou_dist) + euc_dist) / 2
 
 
-def interval_distance_matrix(intervals1, intervals2):
+def interval_distance_matrix(intervals1: np.ndarray, intervals2: np.ndarray) -> np.ndarray:
     """
     Function for ElasticGPBilinear.
     Compute RBF kernel between intervals using custom L2 indicator distance.
 
-    intervals: (N, 2) torch tensor
-    intervals2: (M, 2) torch tensor
+    Parameters
+    ----------
+    intervals1 : np.array, (N, 2)
+        First set of intervals.
+    intervals2 : np.array, (M, 2)
+        Second set of intervals.
+
+    Returns
+    -------
+    np.array, (N, M)
+        Pairwise interval distance matrix.
     """
+
     if (intervals1.ndim != 2) or (intervals2.ndim != 2):
         raise ValueError("Intervals array needs to be two-dimensional.")
 
@@ -478,7 +501,7 @@ def interval_distance_matrix(intervals1, intervals2):
     return dist_matrix
 
 
-def gradFwd(x):
+def gradFwd(x: np.ndarray) -> np.ndarray:
     """
     Forward finite-difference operator D (1D, zero boundary).
 
@@ -502,7 +525,7 @@ def gradFwd(x):
     return d
 
 
-def gradAdj(y):
+def gradAdj(y: np.ndarray) -> np.ndarray:
     """
     Adjoint of gradFwd, D^T.
 
@@ -528,20 +551,319 @@ def gradAdj(y):
 # ---
 
 
-def distance_matrix(X1, X2):
+def csvd(A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Compact singular value decomposition: A = U @ diag(s) @ V.T, with U (p,k),
+    s (k,) descending, k = min(p,m). V is not returned since gcv() (the only
+    caller in this toolbox) never needs it.
+
+    Ported from: blinddeconv_mex/regu/csvd.m (P.C. Hansen, IMM, 06/22/93) --
+    reimplemented directly via np.linalg.svd's economy-size decomposition rather
+    than porting Hansen's m>=n / m<n branching by hand, since full_matrices=False
+    already handles both cases.
+
+    Parameters
+    ----------
+    A : np.array, (p,m)
+        Matrix to decompose.
+
+    Returns
+    -------
+    U : np.array, (p,k)
+        Left singular vectors, k = min(p,m).
+    s : np.array, (k,)
+        Singular values, descending.
+    """
+
+    U, s, _ = np.linalg.svd(A, full_matrices=False)
+    return U, s
+
+
+def gcvfun(lam: float, s2: np.ndarray, beta: np.ndarray, delta0: float, mn: int) -> float:
+    """
+    GCV function value at a given Tikhonov regularization parameter.
+
+    Ported from: blinddeconv_mex/regu/gcvfun.m (P.C. Hansen), the 5-argument
+    (non-dsvd) branch: f = lam^2/(s2+lam^2), G = (||f*beta||^2+delta0)/(mn+sum(f))^2.
+
+    Parameters
+    ----------
+    lam : float
+        Candidate regularization parameter.
+    s2 : np.array, (k,)
+        Squared singular values (from csvd).
+    beta : np.array, (k,)
+        U.T @ b, the right-hand side projected onto the left singular vectors.
+    delta0 : float
+        Intrinsic residual (part of ||b||^2 not captured by U's column space).
+    mn : int
+        m - n, where m is the number of rows of U and n = len(s).
+
+    Returns
+    -------
+    float
+        GCV function value at lam.
+    """
+
+    f = (lam ** 2) / (s2 + lam ** 2)
+    return (np.linalg.norm(f * beta) ** 2 + delta0) / (mn + np.sum(f)) ** 2
+
+
+def _gcv_curve(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+    """
+    Core GCV computation shared by gcv() and recover_GCV_lambdas(): the
+    geometric grid of candidate regularization parameters, the GCV function
+    value at each, and the grid minimum refined via a bounded 1D search.
+
+    Ported from: blinddeconv_mex/regu/gcv.m (P.C. Hansen, DTU Compute), 'Tikh'
+    method (the only one used by ETEX_PAMILT_clean.m).
+    Reference: G. Wahba, "Spline Models for Observational Data", SIAM, 1990.
+
+    Parameters
+    ----------
+    U : np.array, (p,k)
+        Left singular vectors from csvd(A).
+    s : np.array, (k,)
+        Singular values (descending) from csvd(A).
+    b : np.array, (p,)
+        Right-hand side to fit.
+
+    Returns
+    -------
+    reg_param : np.array, (200,)
+        Geometric grid of candidate regularization parameters, spanning the
+        singular value range (descending).
+    G : np.array, (200,)
+        GCV function value at each reg_param entry.
+    reg_min : float
+        Regularization parameter (lambda) minimizing the GCV function --
+        the grid minimum, refined via a bounded 1D search between its two
+        neighboring grid points.
+    """
+
+    npoints = 200
+    smin_ratio = 16 * np.finfo(float).eps
+
+    m = U.shape[0]
+    n = s.shape[0]
+
+    beta = U.T @ b
+    beta2 = np.linalg.norm(b) ** 2 - np.linalg.norm(beta) ** 2
+
+    reg_param_min = max(s[-1], s[0] * smin_ratio)
+    reg_param = np.geomspace(s[0], reg_param_min, npoints)
+
+    delta0 = beta2 if (m > n and beta2 > 0) else 0.0
+
+    s2 = s ** 2
+    mn = m - n
+
+    G = np.array([gcvfun(lam, s2, beta, delta0, mn) for lam in reg_param])
+    min_i = int(np.argmin(G))
+
+    lo = reg_param[min(min_i + 1, npoints - 1)]
+    hi = reg_param[max(min_i - 1, 0)]
+    result = minimize_scalar(gcvfun, bounds=(lo, hi), method="bounded",
+                              args=(s2, beta, delta0, mn))
+
+    return reg_param, G, float(result.x)
+
+
+def gcv(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> float:
+    """
+    Generalized Cross-Validation (GCV) parameter choice for Tikhonov
+    regularization: finds the regularization parameter minimizing
+              ||A*x - b||^2
+        G = -------------------
+            (trace(I - A*A_I))^2
+    over a geometric grid of candidates spanning the singular value range, then
+    refines the grid minimum with a bounded 1D search.
+
+    Parameters
+    ----------
+    U : np.array, (p,k)
+        Left singular vectors from csvd(A).
+    s : np.array, (k,)
+        Singular values (descending) from csvd(A).
+    b : np.array, (p,)
+        Right-hand side to fit.
+
+    Returns
+    -------
+    float
+        Regularization parameter (lambda) minimizing the GCV function.
+    """
+
+    _, _, reg_min = _gcv_curve(U, s, b)
+    return reg_min
+
+
+def recover_GCV_lambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+    """
+    Recover the full GCV curve (candidate lambdas + GCV values) for M, b --
+    for inspection/plotting (see general_utils.vizTools.plot_gcv, which just
+    plots what this returns) rather than only the selected minimum (gcv()).
+
+    Bakes in csvd(M) internally, like GCV_lambda_PAMILT and plot_gcv, so only
+    M (not a prior csvd() call) needs to be passed in. Uses the exact same
+    underlying computation as gcv() (both call _gcv_curve) -- calling this and
+    gcv() on the same (M, b) is guaranteed to agree, unlike two independently
+    written implementations that could silently drift apart.
+
+    Parameters
+    ----------
+    M : np.array, (p,m)
+        System matrix (e.g. M_PAMILT).
+    b : np.array, (p,)
+        Right-hand side to fit (e.g. y).
+
+    Returns
+    -------
+    reg_param : np.array, (200,)
+        Geometric grid of candidate regularization parameters, spanning the
+        singular value range (descending).
+    G : np.array, (200,)
+        GCV function value at each reg_param entry.
+    reg_min : float
+        Regularization parameter (lambda) minimizing the GCV function --
+        matches what gcv(*csvd(M), b) would return.
+    """
+
+    U, s = csvd(M)
+    return _gcv_curve(U, s, b.reshape(-1))
+
+
+def distance_matrix(X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
     """
     Function for ElasticGPBilinear.
-    Computes the  squared distance matrix between points in X1 and X2.
-    
-    :param X1: tensor of coordinates of first set of points, shape (number of points)x(4)
-                where the second dimension is (longitude, latitude, start of time interval, end of time interval)
-    :param X2: tensor of coordinates of second set of points, shape (number of points)x(4) 
-                where the second dimension is (longitude, latitude, start of time interval, end of time interval)
+    Computes the squared distance matrix between points in X1 and X2.
+
+    Parameters
+    ----------
+    X1 : np.array, (N, 4)
+        Coordinates of the first set of points: (longitude, latitude, start
+        of time interval, end of time interval) per row.
+    X2 : np.array, (M, 4)
+        Coordinates of the second set of points, same layout as X1.
+
+    Returns
+    -------
+    np.array, (N, M)
+        Squared distance matrix between X1 and X2.
     """
+
     int_dist = interval_distance_matrix(X1[:, 2:4], X2[:, 2:4])**2 #distance between time intervals
-    diff = X1[:, None, 0:2] - X2[None, :, 0:2]   
-    point_dist = (diff ** 2).sum(-1)             
+    diff = X1[:, None, 0:2] - X2[None, :, 0:2]
+    point_dist = (diff ** 2).sum(-1)
 
 
-    return int_dist + point_dist   
+    return int_dist + point_dist
+
+# ---
+
+
+class MinMaxScaler:
+    """
+    Function for ElasticGPBilinear.
+    Minimal re-implementation of sklearn.preprocessing.MinMaxScaler's
+    fit/transform/inverse_transform/data_range_ subset (default feature_range
+    of [0, 1]), scaling each column independently via (x - min) / (max - min).
+    Introduced so ElasticGPBilinearModel.py -- the only place in the toolbox
+    that used sklearn -- doesn't need it as a dependency for this one trivial
+    transform.
+
+    Attributes
+    ----------
+    data_min_ : np.array, (n_features,)
+        Per-column minimum seen during fit.
+    data_max_ : np.array, (n_features,)
+        Per-column maximum seen during fit.
+    data_range_ : np.array, (n_features,)
+        data_max_ - data_min_, with 0s replaced by 1 to avoid division by
+        zero for a constant column.
+    """
+
+    def __init__(self) -> None:
+        self.data_min_ = None
+        self.data_max_ = None
+        self.data_range_ = None
+
+
+    def fit(self, X: np.ndarray) -> "MinMaxScaler":
+        """
+        Compute the per-column min/max used to scale X to [0, 1].
+
+        Parameters
+        ----------
+        X : np.array, (n_samples, n_features)
+            Data to fit the scaler on.
+
+        Returns
+        -------
+        MinMaxScaler
+            self.
+        """
+
+        X = np.asarray(X, dtype=float)
+        self.data_min_ = X.min(axis=0)
+        self.data_max_ = X.max(axis=0)
+        data_range = self.data_max_ - self.data_min_
+        self.data_range_ = np.where(data_range == 0, 1.0, data_range)
+        return self
+
+
+    def transform(self, X: np.ndarray) -> np.ndarray:
+        """
+        Scale X to [0, 1] using the min/max computed by fit().
+
+        Parameters
+        ----------
+        X : np.array, (n_samples, n_features)
+            Data to scale.
+
+        Returns
+        -------
+        np.array, (n_samples, n_features)
+            Scaled data.
+        """
+
+        X = np.asarray(X, dtype=float)
+        return (X - self.data_min_) / self.data_range_
+
+
+    def fit_transform(self, X: np.ndarray) -> np.ndarray:
+        """
+        Equivalent to fit(X) followed by transform(X).
+
+        Parameters
+        ----------
+        X : np.array, (n_samples, n_features)
+            Data to fit the scaler on and scale.
+
+        Returns
+        -------
+        np.array, (n_samples, n_features)
+            Scaled data.
+        """
+
+        return self.fit(X).transform(X)
+
+
+    def inverse_transform(self, X: np.ndarray) -> np.ndarray:
+        """
+        Undo transform(): map [0, 1]-scaled data back to the original scale.
+
+        Parameters
+        ----------
+        X : np.array, (n_samples, n_features)
+            Scaled data to map back.
+
+        Returns
+        -------
+        np.array, (n_samples, n_features)
+            Data in the original scale.
+        """
+
+        X = np.asarray(X, dtype=float)
+        return X * self.data_range_ + self.data_min_
 
