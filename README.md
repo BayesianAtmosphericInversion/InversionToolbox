@@ -3,20 +3,13 @@ Standard methods of atmopsheric inverse modelling
 
 ## List of TODOs
 ### Implementation TODOs
-- re-check numerical stability
-- PAMILT introduction check
-- PAMILT TODO odstranit vše krom origo PAMILTu
-- add visual feedback to loadEtex
-- TODO varianty s počátečním x_0 !!!
+- re-check numerical stability (?)
 
 
 ### Stylistic/code review TODOs
-- run pylint and stylize
-- recheck doc-comments for PAMILT
 - explicitly write all versions of runEtex.py code for clarity
-- remove walkthrough-BIAS
+- remove unused/test files (such as walkthrough-BIAS)
 - TODO re-run Tonča's GPBiasCorr for testing
-- TODO přidat rozdělení PAMILT na PAMILT (x+k) a LASSO TV (x)
 - **At the end: package as project**
 
 
@@ -25,8 +18,8 @@ Structure of the code:
 - models -> 3 types of models:
 	-    vb_lin -> 3 models Sparse/Ridge/LSAPC
 	- gibbs_lin -> 3 models Sparse/Ridge/LSAPC
-	- bias_corr -> 2 models ElasticBilinear/ElasticGPBilinear
-	- optimization -> 5 variants of PAMILT - TODO
+	- bias_corr -> 3 models ElasticBilinear/ElasticGPBilinear/PAMILT_correction
+	- optimization -> 1 model LassoTV_x
 - general_utils -> contains data preparation/basic synth data generation/vizualization tools/load structured FLEXPART data as SRS matrix
 
 
@@ -58,3 +51,8 @@ TODO - link na zenodo dataset nejspíše
 - loadFlexpart.py
 - inclusion of Tonča's GPBiasCorr
 - PAMILT
+- x_0 models
+- add visual feedback to loadEtex
+- split of PAMILT: PAMILT_k & LassoTV_x (x)
+- cartopy is not a hard dependency, but soft one as only 1 method needs it
+
