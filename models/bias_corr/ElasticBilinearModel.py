@@ -28,7 +28,6 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                  kappa_t_0: float = 1e-10, nu_t_0: float = 1e-10, zeta_t_0: float = 1e-2, eta_t_0: float = 1e-2,
                  show_progress: bool = False,
                  reduced_warmup_IM: int | None = None,
-                 mix_H_order: bool = False, seed: int | None = None,
                  covariance_clip_mode: Literal["warn", "silent", "off"] = "warn") -> None:
         """
         Initialization of the model.
@@ -50,7 +49,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             The default is 10.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity.
-            The default is True.
+            The default is False.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
@@ -151,9 +150,6 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         self.indexL = indexL
         self.range_interval_constant = range_interval_constant
         
-        self._mix_H_order = mix_H_order
-        self._rng_mixing = np.random.default_rng(seed)
-
 
     def _generateDefaultL(self) -> None:
         """
@@ -224,7 +220,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             self._generateDefaultL()
         else:
             if not self._isLValid():
-                raise ValueError("Size of indexL mis-match detected. L needs to be matrix of shape m x m [M is of shape m x n]")
+                raise ValueError("Size of indexL mis-match detected. L needs to be matrix of shape p x p [M is of shape p x m]")
         
         # Init rest
         self.HhMh_hat = np.zeros_like(Mh)
@@ -244,7 +240,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         
         # Precompute active rows for each col of indexL
         # Used for correct calculation of Wh, LhWhLhT, etc.
-        self.active_rows_indexes_with_diag, self.active_rows_indexes, self.active_rows_indexes_relative = modelUtils.precompute_active_indexes(self.indexL)
+        self.active_rows_indexes_with_diag, self.active_rows_indexes, self.active_rows_indexes_relative = modelUtils.precomputeActiveIndexes(self.indexL)
         
         self.LhWhLhT_hat = self.Lh_hat @ self.Lh_hat.T
         self.LvWvLvT_hat = self.Lv_hat @ self.Lv_hat.T
@@ -313,10 +309,6 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         # update omega
         self._update_omega()
         order = [0,1,2]
-        
-        if self._mix_H_order:
-            # randomly permute array
-            order = self._rng_mixing.permutation(order)
         
         for val in order:
             if val == 0:

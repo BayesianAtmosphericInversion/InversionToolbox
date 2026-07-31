@@ -37,7 +37,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         Parameters
         ----------
         iter_count : int, optional
-            Number of iterations of fit-loop.
+            Number of iterations of fit-loop. Must be strictly larger than warmup.
             The default is 1100.
         warmup: int, optional
             Number of iterations of fit-loop which will discard sample.
@@ -60,15 +60,15 @@ class GibbsLinearBayesian(LinearBayesianModel):
             Does nothing when flag_check_convergence is False.
             Must be at maximum 1 lower than (iter_count - warmup).
             The default is 20.
+        seed : int, optional.
+            Seed to use inside samplers.
+            The default is None (automatic seed).
         theta_0 : double, optional
             A priori value for theta (used for omega).
             The default is 1e-10.
         rho_0 : double, optional
             A priori value for rho (used for omega).
             The default is 1e-10.
-        seed : int, optional.
-            Seed to use inside samplers.
-            The default is None (automatic seed).
         skip_zero_columns : bool, optional
             Whether or not to skip zero columns of M before fitting.
             Recommended if estimation collapses.
@@ -92,6 +92,9 @@ class GibbsLinearBayesian(LinearBayesianModel):
         self.warmup = warmup
         self.seed = seed
         self.skip_zero_columns = skip_zero_columns
+
+        if iter_count <= warmup:
+            raise ValueError("iter_count must be >= warmup")
 
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count - self.warmup:

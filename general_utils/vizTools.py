@@ -1,6 +1,5 @@
-import math
 import numpy as np
-import matplotlib.pylab as plt
+import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 import matplotlib.cm as cm
 from matplotlib.axes import Axes
@@ -83,7 +82,7 @@ def plot_minimalistic(x_hat: np.ndarray,
     if x_true is not None:
         ax.plot(x_index, x_true, color='orange', label="x_true", linestyle='dashed')
     ax.legend()
-    
+
     print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
     print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
     if x_true is not None:
@@ -163,7 +162,7 @@ def plot_basic(x_hat: np.ndarray,
     axs[1].set_xticks([t if t > 0 else 1 for t in axs[1].get_xticks()])
     axs[1].set_xlim(right=len(hist_omega)+1)
     axs[1].set_ylabel("value (precision estimation)")
-    
+
     print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
     print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
     if x_true is not None:
@@ -269,7 +268,7 @@ def plot_extended(x_hat: np.ndarray,
 
     y_plot_obs = None
     y_plot_predict = None
-    if min_value:
+    if min_value is not None:
         y_plot_obs = y_observed[y_observed > min_value]
         y_plot_predict = y_predict[y_observed > min_value]
     else:
@@ -307,7 +306,7 @@ def plot_extended(x_hat: np.ndarray,
         axs[1,1].set_ylabel("value diag(V)")
         axs[1,1].set_xticks([t if t > 0 else 1 for t in axs[1,1].get_xticks()])
         axs[1,1].set_xlim(right=len(np.diag(V_hat))+1)
-    
+
     print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
     print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
     if x_true is not None:
@@ -409,7 +408,7 @@ def plot_pamilt(x_hat: np.ndarray,
 
     y_plot_obs = None
     y_plot_predict = None
-    if min_value:
+    if min_value is not None:
         y_plot_obs = y_observed[y_observed > min_value]
         y_plot_predict = y_predict[y_observed > min_value]
     else:
@@ -493,7 +492,7 @@ def plot_gcv(M: np.ndarray, y: np.ndarray,
     plt.rc("axes", titlesize=16)
     plt.rc("axes", labelsize=16)
 
-    reg_param, G, reg_min = modelUtils.recover_GCV_lambdas(M, y)
+    reg_param, G, reg_min = modelUtils.recoverGCVLambdas(M, y)
     min_i = np.argmin(G)
     min_g = G[min_i]
 
@@ -574,7 +573,7 @@ def plot_predicted_shifts(longitudes: np.ndarray,
                           lat_min: float,
                           lat_max: float,
                           xstar: np.ndarray,
-                          hs: np.ndarray,
+                          hs: tuple[np.ndarray, np.ndarray, np.ndarray],
                           ht: np.ndarray,
                           scale: float = 1.0
 ) -> tuple[Figure, Axes]:
@@ -603,9 +602,11 @@ def plot_predicted_shifts(longitudes: np.ndarray,
         largest longitude of the domain.
     xstar : np.array(n, 4)
         spatio-temporal coordinates of the grid.
-    hs : np.array(n, 3)
-        predicted shifts for coordinates in xstar - should be in real scale. 
-        First column is horizontal shift, second vertical, third and fourth start and end of the interval.
+    hs : tuple of np.array(n, 1)
+        Predicted (horizontal, vertical, temporal) shifts for coordinates in xstar, in
+        real scale -- e.g. the real_scale tuple returned by
+        ElasticGPBilinearModel.predict_bc(xstar). hs[0] is the horizontal shift,
+        hs[1] the vertical shift, hs[2] the temporal shift.
     ht : np.array(p,)
         estimated time shift in the locations of stations 
         (ElasticGPBilinearModel.bias_corr[2]*ElasticGPBilinearModel.shvt[2]).

@@ -123,7 +123,7 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
     
     # Correct a outside of bounds
     a_wrong = firstMoments < a
-    if np.any(a_wrong.size):
+    if np.any(a_wrong):
         firstMoments[a_wrong] = a
         secondMoments[a_wrong] = np.abs(a)
     
@@ -378,7 +378,7 @@ def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf) -> 
 
 # ---
 
-def precompute_active_indexes(indexL: np.ndarray) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
+def precomputeActiveIndexes(indexL: np.ndarray) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
     """
     Precomputes active indexes used for more efficient calculations inside BiasCorr.
 
@@ -415,7 +415,7 @@ def precompute_active_indexes(indexL: np.ndarray) -> tuple[list[np.ndarray], lis
     return active_rows_indexes_with_diag, active_rows_indexes, active_rows_indexes_relative
 
 
-def int_distance_broad(a1: float, b1: float, a2: np.ndarray, b2: np.ndarray) -> np.ndarray:
+def intDistanceBroad(a1: float, b1: float, a2: np.ndarray, b2: np.ndarray) -> np.ndarray:
     """
     Function for ElasticGPBilinear.
     Distance between intervals <a1, b1> and <a2, b2>. For definition see Appendix A of the paper.
@@ -462,7 +462,7 @@ def int_distance_broad(a1: float, b1: float, a2: np.ndarray, b2: np.ndarray) -> 
     return ((1 - iou_dist) + euc_dist) / 2
 
 
-def interval_distance_matrix(intervals1: np.ndarray, intervals2: np.ndarray) -> np.ndarray:
+def intervalDistanceMatrix(intervals1: np.ndarray, intervals2: np.ndarray) -> np.ndarray:
     """
     Function for ElasticGPBilinear.
     Compute RBF kernel between intervals using custom L2 indicator distance.
@@ -496,7 +496,7 @@ def interval_distance_matrix(intervals1: np.ndarray, intervals2: np.ndarray) -> 
     N2 = _intervals2.shape[0]
     dist_matrix = np.zeros((N1, N2))
     for i in range(N1):
-        dist_matrix[i, :] = int_distance_broad(_intervals1[i, 0], _intervals1[i, 1], _intervals2[:, 0], _intervals2[:, 1])
+        dist_matrix[i, :] = intDistanceBroad(_intervals1[i, 0], _intervals1[i, 1], _intervals2[:, 0], _intervals2[:, 1])
 
     return dist_matrix
 
@@ -611,7 +611,7 @@ def gcvfun(lam: float, s2: np.ndarray, beta: np.ndarray, delta0: float, mn: int)
 
 def _gcv_curve(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """
-    Core GCV computation shared by gcv() and recover_GCV_lambdas(): the
+    Core GCV computation shared by gcv() and recoverGCVLambdas(): the
     geometric grid of candidate regularization parameters, the GCV function
     value at each, and the grid minimum refined via a bounded 1D search.
 
@@ -698,13 +698,13 @@ def gcv(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> float:
     return reg_min
 
 
-def recover_GCV_lambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+def recoverGCVLambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """
     Recover the full GCV curve (candidate lambdas + GCV values) for M, b --
     for inspection/plotting (see general_utils.vizTools.plot_gcv, which just
     plots what this returns) rather than only the selected minimum (gcv()).
 
-    Bakes in csvd(M) internally, like GCV_lambda_PAMILT and plot_gcv, so only
+    Bakes in csvd(M) internally, like lambdaGCVPAMILT and plot_gcv, so only
     M (not a prior csvd() call) needs to be passed in. Uses the exact same
     underlying computation as gcv() (both call _gcv_curve) -- calling this and
     gcv() on the same (M, b) is guaranteed to agree, unlike two independently
@@ -733,7 +733,7 @@ def recover_GCV_lambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.nd
     return _gcv_curve(U, s, b.reshape(-1))
 
 
-def distance_matrix(X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
+def distanceMatrix(X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
     """
     Function for ElasticGPBilinear.
     Computes the squared distance matrix between points in X1 and X2.
@@ -752,7 +752,7 @@ def distance_matrix(X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
         Squared distance matrix between X1 and X2.
     """
 
-    int_dist = interval_distance_matrix(X1[:, 2:4], X2[:, 2:4])**2 #distance between time intervals
+    int_dist = intervalDistanceMatrix(X1[:, 2:4], X2[:, 2:4])**2 #distance between time intervals
     diff = X1[:, None, 0:2] - X2[None, :, 0:2]
     point_dist = (diff ** 2).sum(-1)
 

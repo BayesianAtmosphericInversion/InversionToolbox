@@ -19,8 +19,8 @@ class GibbsLSAPC(GibbsLinearBayesian):
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  seed: int | None = None,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
-                 alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1,
-                 l_0: float = -1, zeta_0: float = 1e-2, nu_0: float = 1e-2,
+                 alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1.0,
+                 l_0: float = -1.0, zeta_0: float = 1e-2, nu_0: float = 1e-2,
                  skip_zero_columns: bool = False,
                  show_progress: bool = False) -> None:
         """
@@ -30,20 +30,17 @@ class GibbsLSAPC(GibbsLinearBayesian):
         Parameters
         ----------
         iter_count : int, optional
-            Number of iterations of fit-loop.
+            Number of iterations of fit-loop. Must be strictly larger than warmup.
             The default is 1100.
+        warmup : int, optional
+            Length of warmup period (measurements taken during this period will not be used to estimate parameters).
+            The default is 100.
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
         x_0 : np.array, (m,) or None, optional
             Initial guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
-            The default is None.
-        warmup : int, optional
-            Length of warmup period (measurements taken during this period will not be used to estimate parameters).
-            The default is 100.
-        seed : None/int, optional
-            Seed of RNG, or None for random initial seed.
             The default is None.
         generate_history : bool, optional
             Whether or not to track history.
@@ -56,6 +53,9 @@ class GibbsLSAPC(GibbsLinearBayesian):
             Does nothing when flag_check_convergence is False.
             Must be at maximum 1 lower than (iter_count - warmup).
             The default is 20.
+        seed : None/int, optional
+            Seed of RNG, or None for random initial seed.
+            The default is None.
         theta_0 : double, optional
             Prior value for theta (used for omega).
             The default is 1e-10.

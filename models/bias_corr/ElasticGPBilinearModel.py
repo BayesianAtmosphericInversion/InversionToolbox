@@ -4,7 +4,7 @@ from models.GeneralModel import BayesianModelUseInterface, ConvergenceWarning
 
 
 from models.bias_corr.GeneralBilinearModel import BayesianBilinearModelUserInterface
-from models.modelUtils import distance_matrix, MinMaxScaler
+from models.modelUtils import distanceMatrix, MinMaxScaler
 
 
 class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
@@ -20,7 +20,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 1,
                  generate_history: bool = True, theta_0: float = 1e-10, rho_0: float = 1e-10,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 show_progress: bool = False, mix_H_order: bool = False,
+                 show_progress: bool = False,
                  reduced_warmup_IM: int | None = 50) -> None:
         """
         Initialization of the model.
@@ -79,8 +79,6 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
                      flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
                      correct_positivity_sigma = False,
                      show_progress=show_progress, reduced_warmup_IM = reduced_warmup_IM )
-
-        self._mix_H_order = mix_H_order
 
         # set lengthscales
         if (l_h <= 0.0) or (l_v <= 0.0) or (l_t <= 0.0):
@@ -164,7 +162,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         _time = self.time_scaler.fit_transform(train_coordinates[:,2:4].reshape(-1, 1))
         _time = _time.reshape(-1,2) # back to interval shape
         self.train_X = np.concatenate((_hv, _time), axis=1)
-        self.dist_mat = distance_matrix(self.train_X, self.train_X)
+        self.dist_mat = distanceMatrix(self.train_X, self.train_X)
         self.expHalfNegDistmat = np.exp(-self.dist_mat/2)
         self.ls = np.zeros((3))
         self.ls[:2] = self.lengthscales[:2]/self.hv_scaler.data_range_
@@ -398,18 +396,13 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         """
         Perform one iteration of the bias-correction fit.
 
-        Updates omega, then the three bias-correction axes (Hh, Hv, Ht) in the
-        configured order (or a randomly permuted one, if mix_H_order is set), recomputes
-        M_tilde and stores the newly fitted bias corrections in bias_corr.
+        Updates omega_hat, then the three bias-correction directions (Hh, Hv,
+        Ht) via _update_Hh/_update_Hv/_update_Ht.
         """
 
         # update omega
         self._update_omega()
         order = [0,1,2]
-
-        if self._mix_H_order:
-            # randomly permute array
-            order = self._rng_mixing.permutation(order)
 
         for val in order:
             if val == 0:
@@ -609,7 +602,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
             Predicted bias corrections in real scale.
         """
 
-        pred_dist_mat = distance_matrix(self.train_X, test_X)
+        pred_dist_mat = distanceMatrix(self.train_X, test_X)
         pred_expHalfNegDistmat = np.exp(-pred_dist_mat/2)
 
         Kh = self.prior_cov_mat_h()

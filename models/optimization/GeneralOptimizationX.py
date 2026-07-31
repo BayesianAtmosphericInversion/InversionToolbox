@@ -36,9 +36,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             The default is None.
         iter_count : int, optional
             Number of iterations of fit-loop.
-            The default value was chosen to match PAMILT's algorithm defaults via call:
-                PAMILT_correction(model_inner=LassoTV_x(...),...).
-            The default is 1.
+            The default is 10_000.
         positivity : bool, optional
             Whether or not to enforce positivity on x via a hard projection.
             The default is True.

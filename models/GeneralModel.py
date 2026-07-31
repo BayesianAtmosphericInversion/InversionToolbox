@@ -263,6 +263,7 @@ class BayesianModelUseInterface(ModelUserInterface):
             raise ValueError("Model needs to be fitted to access fitted values")
         mu_x, sigma_x, _ = self._fittedValues()
         predict = M @ (mu_x.reshape(-1,1))
+        # TODO zeptat se jestli udělat sqrt(M sigma^2 M.T) místo M sqrt(sigma^2)
         predict_conf_std = M @ np.sqrt(np.diag(sigma_x).reshape(-1,1))
         return predict.reshape(-1), predict_conf_std.reshape(-1)
 
@@ -380,6 +381,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         
         self.M = M.copy()
         self.MTM = M.T @ M
+        self.V_hat = np.eye(y.shape[0])
         
         self.p = self.M.shape[0]
         self.m = self.M.shape[1]
@@ -510,7 +512,6 @@ class LinearBayesianModel(BayesianModelUseInterface):
         Method that updates x, using the passed initial guess x_0.
         """
 
-        # TODO: implement x_0-aware update of x
         # Default unimplemented - implemented in child classes
         pass
 
@@ -520,7 +521,6 @@ class LinearBayesianModel(BayesianModelUseInterface):
         Method that updates V, using the passed initial guess x_0.
         """
 
-        # TODO: implement x_0-aware update of V
         # Default unimplemented - implemented in child classes
         pass
 
@@ -530,7 +530,6 @@ class LinearBayesianModel(BayesianModelUseInterface):
         Method that updates L and psi, using the passed initial guess x_0.
         """
 
-        # TODO: implement x_0-aware update of L and psi
         # Default unimplemented - implemented in child classes
         pass
 

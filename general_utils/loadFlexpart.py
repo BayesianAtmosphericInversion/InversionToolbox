@@ -65,8 +65,7 @@ def load_flexpart_source_receptor(
         Latitude of the known, fixed source. Snapped to the nearest grid cell.
     height_level_index : int, optional
         0-based index into the file's `height` levels to read.
-        The default is 1, i.e. the second output layer (typically [100,200]m for a
-        [0,100],[100,200],[200,300] configuration) -- pass 0 for the true bottom layer.
+        The default is 0 (typically the ground-level).
     species_index : int, optional
         1-based species number identifying which `spec{species_index:03d}_mr` field to
         read. The default is 1.

@@ -241,7 +241,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
             The default is 20.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity.
-            The default is True.
+            The default is False.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is False.

@@ -3,7 +3,11 @@ Standard methods of atmopsheric inverse modelling
 
 ## List of TODOs
 ### Implementation TODOs
-- re-check numerical stability (?)
+- re-check numerical stability (?) everything looks as ok as it can be
+- TODO dotaz: predict conf std
+- TODO fix: shape mismatch when skip_zero_columns=True is combined with skip_standard_init=True (lines 140-141 vs. 277-306).
+- TODO projít ploty ElasticGP - nalezeny drobné nekonzistence
+- 
 
 
 ### Stylistic/code review TODOs

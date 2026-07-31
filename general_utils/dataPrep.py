@@ -13,6 +13,8 @@ def scaleData(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np
     """
     
     scalingFactor = np.max(y_in)
+    if scalingFactor == 0:
+        raise ValueError("y_in passed was full of 0s")
     
     y = y_in / scalingFactor
     M = M_in / scalingFactor
@@ -24,7 +26,7 @@ def scaleData(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np
     
     return y, M, *args
 
-def get_scalingFactor(y_in: np.ndarray) -> float:
+def getScalingFactor(y_in: np.ndarray) -> float:
     """
     Scale data by maximum value of y. Default: y and M.
     
@@ -32,6 +34,8 @@ def get_scalingFactor(y_in: np.ndarray) -> float:
     """
     
     scalingFactor = np.max(y_in)
+    if scalingFactor == 0:
+        raise ValueError("y_in passed was full of 0s")
     
     return scalingFactor
 
@@ -40,8 +44,6 @@ def get_scalingFactor(y_in: np.ndarray) -> float:
 def scalarRescaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
     """
     Scale data in such a way, that np.dot(col, col) is 1. Default: y and M.
-    
-    Also takes voluntary args which are scaled as well. 
     """
     
     scalingFactor = 0
@@ -54,8 +56,8 @@ def scalarRescaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray
     if scalingFactor == 0:
         raise ValueError("M_in passed was full of 0s")
     
-    y = y_in / scalingFactor
-    M = M_in / scalingFactor
+    y = y_in / np.sqrt(scalingFactor)
+    M = M_in / np.sqrt(scalingFactor)
     
     # Scale other passed args
     args = list(args)
@@ -65,11 +67,9 @@ def scalarRescaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray
     return y, M, *args
 
 
-def get_Gibbs_scalingFactor(y_in: np.ndarray, M_in: np.ndarray) -> float:
+def getScalingFactorGibbs(y_in: np.ndarray, M_in: np.ndarray) -> float:
     """
     Scale data in such a way, that np.dot(col, col) is 1. Default: y and M.
-
-    Also takes voluntary args which are scaled as well.
     """
 
     scalingFactor = 0
@@ -82,7 +82,7 @@ def get_Gibbs_scalingFactor(y_in: np.ndarray, M_in: np.ndarray) -> float:
     if scalingFactor == 0:
         raise ValueError("M_in passed was full of 0s")
 
-    return scalingFactor
+    return np.sqrt(scalingFactor)
 
 # ---
 
@@ -118,7 +118,7 @@ def scalePAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndar
         M_in divided by its own maximum absolute value.
     """
 
-    scalingFactor = get_PAMILT_scalingFactor(M_in)
+    scalingFactor = getScalingFactorPAMILT(M_in)
 
     y = y_in / scalingFactor
     M = M_in / scalingFactor
@@ -126,7 +126,7 @@ def scalePAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndar
     return y, M
 
 
-def get_PAMILT_scalingFactor(M_in: np.ndarray) -> float:
+def getScalingFactorPAMILT(M_in: np.ndarray) -> float:
     """
     Scaling factor used by scalePAMILT: the maximum absolute value of M_in.
 
@@ -146,19 +146,14 @@ def get_PAMILT_scalingFactor(M_in: np.ndarray) -> float:
     return scalingFactor
 
 
-def GCV_lambda_PAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
+def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
     """
     Select lambda_tv for PAMILT via Generalized Cross-Validation on (M_in, y_in).
 
     Thin wrapper around models.modelUtils.csvd + models.modelUtils.gcv, exposed
-    here so a lambda_tv can be pre-selected explicitly -- e.g. on the plain,
-    pre-correction M_PAMILT -- and passed to LassoTV_x(lambda_tv=...) before
-    wrapping it in PAMILT_correction. See PAMILT_correction's docstring
-    ("Deviations from the MATLAB reference") for why this matters: left at its
-    default of None, LassoTV_x would instead auto-select lambda_tv on
-    PAMILT_correction's kernel-corrected M_tilde, which does not match
-    ETEX_PAMILT_clean.m's lambda_TV selection (computed once, on the plain
-    system matrix, before the kernel is even estimated).
+    here so a lambda_tv can be pre-selected explicitly.
+    Useful when LassoTV_x is used as the inner model for PAMILT_correction.
+    This allows for an honest 1:1 re-creation of PAMILT.
 
     Parameters
     ----------

@@ -16,7 +16,7 @@ class PAMILT_correction(BilinearModelUserInterface):
     Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
 
     For recreating PAMILT, use in tandem with LassoTV_x:
-        lambda_tv = dataPrep.GCV_lambda_PAMILT(y_PAMILT, M_PAMILT)
+        lambda_tv = dataPrep.lambdaGCVPAMILT(y_PAMILT, M_PAMILT)
         model_inner = models.optimization.LassoTV_x(lambda_tv=lambda_tv, iter_count=1)
         modelPAMILT = models.bias_corr.PAMILT_correction(model_inner=model_inner, iter_count=50000)
     """
@@ -218,6 +218,13 @@ class PAMILT_correction(BilinearModelUserInterface):
         """
 
         kpos = kernel[kernel > 0]
+
+        if kpos.size == 0:
+            raise ValueError(
+                "_normalizeKernel: kernel has no positive entries to normalize against "
+                "(an unstable gradient step likely drove all correction coefficients "
+                "non-positive; consider reducing step_scale_kernel)."
+            )
 
         if np.sum(np.abs(np.diff(kernel))) == 0:
             location = 0.5 * np.mean(kpos) + 0.5 * np.median(kpos)
