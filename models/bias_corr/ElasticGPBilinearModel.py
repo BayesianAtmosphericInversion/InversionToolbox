@@ -702,6 +702,6 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         time_original = self.time_scaler.inverse_transform(self.train_X[mask, 2:4].reshape(-1,1)).reshape(-1,2)
 
         for i in range(n):
-            arr[i] = (rows[i], np.abs(bias_corr_mat)[rows[i], cols[i]], ["Horizontal", "Vertical", "Temporal"][cols[i]], coords_original[i, 0], coords_original[i, 1], time_original[i, 0], time_original[i, 1])
+            arr[i] = (rows[i], np.abs(bias_corr_mat)[rows[i], cols[i]], ["Horizontal", "Vertical", "Temporal"][cols[i]], coords_original[rows[i], 0], coords_original[rows[i], 1], time_original[rows[i], 0], time_original[rows[i], 1])
 
         return arr
