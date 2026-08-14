@@ -3,12 +3,8 @@ Standard methods of atmopsheric inverse modelling
 
 ## List of TODOs
 ### Implementation TODOs
-- re-check numerical stability (?) everything looks as ok as it can be
-- TODO dotaz: predict conf std
-- TODO fix: shape mismatch when skip_zero_columns=True is combined with skip_standard_init=True (lines 140-141 vs. 277-306).
-- TODO projít ploty ElasticGP - nalezeny drobné nekonzistence
-- 
-
+TODO from article
+- TODO subtract background
 
 ### Stylistic/code review TODOs
 - explicitly write all versions of runEtex.py code for clarity
@@ -23,7 +19,7 @@ Structure of the code:
 	-    vb_lin -> 3 models Sparse/Ridge/LSAPC
 	- gibbs_lin -> 3 models Sparse/Ridge/LSAPC
 	- bias_corr -> 3 models ElasticBilinear/ElasticGPBilinear/PAMILT_correction
-	- optimization -> 1 model LassoTV_x
+	- optimization -> 1 model PAMILT_source
 - general_utils -> contains data preparation/basic synth data generation/vizualization tools/load structured FLEXPART data as SRS matrix
 
 
@@ -46,7 +42,7 @@ You may also check out our walkthrough notebooks ran on synthetic data or our wa
 TODO - link na zenodo dataset nejspíše
 
 # Questions/problems to check
-- loadFlexpart.py nevede ke stejné matici, protože jiný transportní model
+TODO
 
 
 # Rundown of changes
@@ -57,6 +53,6 @@ TODO - link na zenodo dataset nejspíše
 - PAMILT
 - x_0 models
 - add visual feedback to loadEtex
-- split of PAMILT: PAMILT_k & LassoTV_x (x)
+- split of PAMILT: PAMILT_correction (h) & PAMILT_source (x)
 - cartopy is not a hard dependency, but soft one as only 1 method needs it
 
