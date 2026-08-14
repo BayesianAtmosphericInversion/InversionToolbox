@@ -515,14 +515,14 @@ def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.nda
                           bias_corrections_gt: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
                           range_interval: float | None = None) -> tuple[Figure, np.ndarray]:
     """
-    Plot diagonal of each bias correction matrix (Hh, Hv, Ht).
+    Plot each bias correction coefficient vector (Hh, Hv, Ht).
     Optionally: compare with ground truth bias corrections.
 
     Parameters
     ----------
-    bias_corrections : tuple of np.array (p,p)
-        Tuple of 3 diagonal bias correction matrices (Hh, Hv, Ht).
-    bias_corrections_gt : tuple of np.array (p,p), optional
+    bias_corrections : tuple of np.array (p,)
+        Tuple of 3 bias correction coefficient vectors (Hh, Hv, Ht).
+    bias_corrections_gt : tuple of np.array (p,), optional
         Ground truth bias corrections to plot for comparison if passed.
         The default is None.
     range_interval : double, optional
@@ -543,13 +543,13 @@ def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.nda
     titles = ["Hh", "Hv", "Ht"]
 
     for i, (ax, title) in enumerate(zip(axs, titles)):
-        h = np.diag(bias_corrections[i])
+        h = bias_corrections[i]
         x_index = range(1, len(h)+1)
 
         ax.plot(x_index, h, color='blue', label="h_hat")
 
         if bias_corrections_gt is not None:
-            h_gt = np.diag(bias_corrections_gt[i])
+            h_gt = bias_corrections_gt[i]
             ax.plot(x_index, h_gt, color='orange', label="h_true", linestyle='dashed')
 
         ax.set_title(title)
@@ -651,14 +651,14 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     N = 256
     alphas = np.linspace(0.2, 1.0, N)
     blues = np.zeros((N, 4))
-    blues[:, 1] = 6/225  # Blue channel
-    blues[:, 2] = 117/225  # Blue channel
+    blues[:, 1] = 6/255  # Green channel
+    blues[:, 2] = 177/255  # Blue channel
     blues[:, 3] = alphas  # Alpha channel
     blue_cmap = ListedColormap(blues)
 
     greens = np.zeros((N, 4))
     greens[:, 1] = 105/255  # Green channel
-    greens[:, 2] = 19/255  # Green channel
+    greens[:, 2] = 19/255  # Blue channel
     greens[:, 3] = alphas
     green_cmap = ListedColormap(greens)
 
@@ -726,7 +726,6 @@ def _map_plot(ax: Axes,
     """
     
     colors = []
-    alphas = []
     timeshifts = hs_i[:, 2]/time_max
     for val in timeshifts.flatten():
         # Blue for positive, green for negative
@@ -792,7 +791,9 @@ def multi_L_curve(ls: np.ndarray,
         matrix of MSE values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
     mxhs : np.array(ls_size, ss_size), 
         matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
-
+    shvt : np.array(3), 
+        vector of scale factors for the shift values (s_h, s_v, s_t).
+        
     Returns
     -------
     fig : Figure
@@ -913,9 +914,9 @@ def multi_L_curve_labeled(ls: np.ndarray,
                         linestyle='--', alpha=0.5, linewidth=1.0, color = ls_col)
     ax.plot(mses[ll_ind, :], mxhs[ll_ind, :],
             linestyle='None', marker='x', color=ls_col,
-            alpha=1.0, label=f"l={l}°/{l*deg2hour_factor:.2f}hr", markersize=9)
+            alpha=1.0, label=f"l={ls[ll_ind]}°/{ls[ll_ind]*deg2hour_factor:.2f}hr", markersize=9)
 
-    ax.set_ylabel("Maximal shift ", fontsize=15)
+    ax.set_ylabel("Maximal shift", fontsize=15)
     ax.set_xlabel("MSE", fontsize=15)
     ax.legend(fontsize=14, loc='upper right')   # away from the strip
     ax.set_title("Multi-L-curve plot", fontsize=17)

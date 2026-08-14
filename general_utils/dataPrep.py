@@ -28,9 +28,7 @@ def scaleData(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np
 
 def getScalingFactor(y_in: np.ndarray) -> float:
     """
-    Scale data by maximum value of y. Default: y and M.
-    
-    Also takes voluntary args which are scaled as well. 
+    Get the scaling factor of data by maximum value of y.
     """
     
     scalingFactor = np.max(y_in)
@@ -62,14 +60,14 @@ def scalarRescaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray
     # Scale other passed args
     args = list(args)
     for i in range(len(args)):
-        args[i] = args[i] / scalingFactor
+        args[i] = args[i] / np.sqrt(scalingFactor)
     
     return y, M, *args
 
 
 def getScalingFactorGibbs(y_in: np.ndarray, M_in: np.ndarray) -> float:
     """
-    Scale data in such a way, that np.dot(col, col) is 1. Default: y and M.
+    Get the scaling factor of data in such a way, that np.dot(col, col) is 1.
     """
 
     scalingFactor = 0
@@ -83,6 +81,111 @@ def getScalingFactorGibbs(y_in: np.ndarray, M_in: np.ndarray) -> float:
         raise ValueError("M_in passed was full of 0s")
 
     return np.sqrt(scalingFactor)
+
+# ---
+
+def dropZeroColumns(M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
+    """
+    Identify and drop all-zero columns of M_in (source-grid cells with zero
+    sensitivity across every measurement -- unidentifiable from the data, and
+    a known cause of Gibbs-sampling collapse).
+
+    This replaces GibbsLinearBayesian's old, now-removed skip_zero_columns
+    constructor flag, which had a shape-mismatch bug when the model was used
+    as a bias_corr model_inner (i.e. fit with skip_standard_init=True on outer
+    iterations after the first): it only determined which columns were zero
+    once, in _init_update -- but a bilinear outer loop's M_tilde changes every
+    outer iteration (e.g. ElasticBilinearModel's additive Hh/Hv/Ht corrections
+    can turn a column that was zero in the original M non-zero, or vice versa),
+    while _init_bilinear_prep kept re-trimming every new M_tilde down to that
+    same, now-stale set of columns. Meanwhile _fittedValues() re-inflated
+    x_hat back to the FULL column count for the warm-start read at the top of
+    fit()'s skip_standard_init=True branch -- so the (stale-)trimmed M and the
+    re-inflated x_hat ended up with mismatched shapes the moment they were
+    combined inside the fit loop. Pre-trimming here, once, before the model is
+    ever called, means it never sees a zero column in the first place, so that
+    mismatch cannot occur.
+
+    Parameters
+    ----------
+    M_in : np.array, (p,m)
+        SRS matrix whose all-zero columns should be dropped.
+    *args : np.array, (p,m)
+        Additional matrices sharing M_in's column layout (e.g. Mh, Mv, Mt for
+        the Elastic bilinear family) to drop the same columns from.
+
+    Raises
+    ------
+    ValueError
+        If M_in has no non-zero columns at all.
+
+    Returns
+    -------
+    M : np.array, (p,k)
+        M_in with its all-zero columns removed.
+    cols_keep : np.array, (k,)
+        Indices (into the original m columns) of the columns that were kept --
+        pass this to restoreZeroColumns() to map a fitted result back to the
+        original, untrimmed width.
+    *args : np.array, (p,k)
+        Each additional matrix passed in, with the same columns dropped.
+    """
+
+    cols_keep = np.array([col for col in range(M_in.shape[1])
+                           if np.dot(M_in[:, col], M_in[:, col]) > 0])
+
+    if cols_keep.size == 0:
+        raise ValueError("M_in passed had no non-zero columns")
+
+    M = M_in[:, cols_keep]
+    trimmed_args = tuple(arg[:, cols_keep] for arg in args)
+
+    return (M, cols_keep) + trimmed_args
+
+
+def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -> np.ndarray:
+    """
+    Undo dropZeroColumns() on a fitted result: map a vector or covariance
+    matrix computed on the trimmed k columns back to the original m-wide
+    layout, filling the dropped (all-zero, unidentifiable) columns with 0 --
+    the same padding GibbsLinearBayesian's old skip_zero_columns=True used to
+    do internally in _fittedValues() (see dropZeroColumns()).
+
+    Parameters
+    ----------
+    fitted : np.array, (k,) or (k,k)
+        A fitted quantity computed on dropZeroColumns()'s trimmed output (e.g.
+        x_hat, or sigma_x_hat/xxT_hat). 1D is treated as a mean-like vector,
+        2D as a covariance-like matrix.
+    cols_keep : np.array, (k,)
+        Indices returned by dropZeroColumns(), identifying which of the
+        original m columns these k entries/rows correspond to.
+    m_full : int
+        Width to restore to (M_in.shape[1] from the original,
+        pre-dropZeroColumns() matrix).
+
+    Raises
+    ------
+    ValueError
+        If fitted is neither 1D nor 2D.
+
+    Returns
+    -------
+    np.array, (m_full,) or (m_full, m_full)
+        fitted re-inflated to width m_full, with 0s at the dropped columns
+        (and, for the 2D case, 0s at every row/col touching a dropped column).
+    """
+
+    if fitted.ndim == 1:
+        full = np.zeros(m_full)
+        full[cols_keep] = fitted
+    elif fitted.ndim == 2:
+        full = np.zeros((m_full, m_full))
+        full[np.ix_(cols_keep, cols_keep)] = fitted
+    else:
+        raise ValueError(f"fitted must be 1D or 2D, got {fitted.ndim}D")
+
+    return full
 
 # ---
 
@@ -152,7 +255,7 @@ def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
 
     Thin wrapper around models.modelUtils.csvd + models.modelUtils.gcv, exposed
     here so a lambda_tv can be pre-selected explicitly.
-    Useful when LassoTV_x is used as the inner model for PAMILT_correction.
+    Useful when PAMILT_source is used as the inner model for PAMILT_correction.
     This allows for an honest 1:1 re-creation of PAMILT.
 
     Parameters
