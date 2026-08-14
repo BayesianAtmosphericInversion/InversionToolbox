@@ -28,7 +28,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  seed: int | None = None,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
-                 skip_zero_columns: bool = False,
                  show_progress: bool = False) -> None:
         """
         Initialization of the model.
@@ -69,10 +68,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
         rho_0 : double, optional
             A priori value for rho (used for omega).
             The default is 1e-10.
-        skip_zero_columns : bool, optional
-            Whether or not to skip zero columns of M before fitting.
-            Recommended if estimation collapses.
-            The default is False.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is False.
@@ -91,7 +86,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
         # Save warmup
         self.warmup = warmup
         self.seed = seed
-        self.skip_zero_columns = skip_zero_columns
 
         if iter_count <= warmup:
             raise ValueError("iter_count must be >= warmup")
@@ -243,16 +237,8 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
 
         self.y = y.copy()
-        
+
         self.M = M.copy()
-        if self.skip_zero_columns:
-            self._cols_keep = []
-            self.M_orig = M.copy()
-            for col in range(M.shape[1]):
-                dotProduct = np.dot(M[:,col],M[:,col])
-                if dotProduct > 0:
-                    self._cols_keep.append(col)
-            self.M = self.M[:,self._cols_keep]
         self.MTM = self.M.T @ self.M
         
         self.p = self.M.shape[0]
@@ -296,10 +282,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
         
         self.M = M.copy()
-        if self.skip_zero_columns:
-            self.M_orig = M.copy()
-            self.M = self.M[:,self._cols_keep]
-        
+
         self.MTM = MTM
         if self.MTM is None:
             self.MTM = self.M.T @ self.M
@@ -337,18 +320,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
         mu_x = np.mean(np.array(self.x_samples), axis=0)
         sigma_x = np.cov(np.array(self.x_samples), ddof=1, rowvar=False)
         omega = np.mean(self.omega_samples)
-        
-        # Re-add 0s to zero-columns inside mu_x -> fill 0
-        if self.skip_zero_columns:
-            mu_x_full = np.zeros(self.M_orig.shape[1])
-            mu_x_full[self._cols_keep] = mu_x
-            mu_x = mu_x_full
-
-        # Re-add 0s to zero-columns inside sigma_x (constants have no variance -> fill 0)
-        if self.skip_zero_columns:
-            sigma_x_full = np.zeros((self.M_orig.shape[1], self.M_orig.shape[1]))
-            sigma_x_full[np.ix_(self._cols_keep, self._cols_keep)] = sigma_x
-            sigma_x = sigma_x_full
 
         return mu_x, sigma_x, omega
 

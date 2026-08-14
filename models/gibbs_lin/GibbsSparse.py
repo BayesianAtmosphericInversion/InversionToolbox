@@ -19,7 +19,6 @@ class GibbsSparse(GibbsLinearBayesian):
                  seed: int | None = None,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
                  alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1.0,
-                 skip_zero_columns: bool = False,
                  show_progress: bool = False) -> None:
         """
         Initialization of the model.
@@ -69,10 +68,6 @@ class GibbsSparse(GibbsLinearBayesian):
         v_0 : double, optional
             Prior value for elements of V (used for V).
             The default is 1.0.
-        skip_zero_columns : bool, optional
-            Whether or not to skip zero columns of M before fitting.
-            Recommended if estimation collapses.
-            The default is False.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is False.
@@ -87,7 +82,6 @@ class GibbsSparse(GibbsLinearBayesian):
                      convergence_limit_iter = convergence_limit_iter,
                      seed=seed,
                      theta_0 = theta_0, rho_0 = rho_0,
-                     skip_zero_columns = skip_zero_columns,
                      show_progress = show_progress)
         
         # Prior values
@@ -144,7 +138,7 @@ class GibbsSparse(GibbsLinearBayesian):
         """
         Method that updates x
         
-        As a result, updates x_hat, xxT_hat, sigma_x_hat
+        As a result, updates x_hat
         """
         
         # Prep vector to save results to
@@ -206,7 +200,7 @@ class GibbsSparse(GibbsLinearBayesian):
         """
         Method that updates x, using the passed initial guess x_0.
 
-        As a result, updates x_hat, xxT_hat, sigma_x_hat
+        As a result, updates x_hat
         """
 
         # Prep vector to save results to

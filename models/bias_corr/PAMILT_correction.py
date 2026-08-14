@@ -15,9 +15,9 @@ class PAMILT_correction(BilinearModelUserInterface):
     L1-norm and Total variation regularization).
     Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
 
-    For recreating PAMILT, use in tandem with LassoTV_x:
+    For recreating PAMILT, use in tandem with PAMILT_source:
         lambda_tv = dataPrep.lambdaGCVPAMILT(y_PAMILT, M_PAMILT)
-        model_inner = models.optimization.LassoTV_x(lambda_tv=lambda_tv, iter_count=1)
+        model_inner = models.optimization.PAMILT_source(lambda_tv=lambda_tv, iter_count=1)
         modelPAMILT = models.bias_corr.PAMILT_correction(model_inner=model_inner, iter_count=50000)
     """
 
@@ -38,7 +38,7 @@ class PAMILT_correction(BilinearModelUserInterface):
 
         Parameters
         ----------
-        model_inner : an x-only optimization model, e.g. LassoTV_x
+        model_inner : an x-only optimization model, e.g. PAMILT_source
             Model used to update x each outer iteration. Must accept
             fit(y, M, skip_standard_init) and expose getFittedValues() -> (x_hat, *_)
             (a 3-tuple, matching OptimizationModelUserInterface._fittedValues();
@@ -70,14 +70,14 @@ class PAMILT_correction(BilinearModelUserInterface):
             Whether or not to display a tqdm progress bar during fit.
             The default is False.
         center_c : float, optional
-            Target center of the correction coefficients k_hat after each normalization step.
+            Target center of the correction coefficients h_hat after each normalization step.
             In the original article, 1e-3 was chosen empirically.
             The default is 1e-3.
         kernel_regu : float, optional
             Optional Tikhonov weight on the kernel/correction-coefficient gradient
             The default is 0.0.
         adaptive_step : bool, optional
-            Whether the gradient-descent step size on k_hat is renormalized each
+            Whether the gradient-descent step size on h_hat is renormalized each
             iteration by the current gradient's magnitude, plus an extra
             order-of-magnitude snap: step is first computed as
             step_scale_kernel*max(k)/max(|grad|), then rescaled by a power of 10
@@ -88,10 +88,10 @@ class PAMILT_correction(BilinearModelUserInterface):
             taken every iteration instead.
             The default is True.
         step_scale_kernel : float, optional
-            Scale factor for the gradient-descent step size on k_hat.
+            Scale factor for the gradient-descent step size on h_hat.
             The default is 1e-3.
         early_stop_flag : bool, optional
-            Whether to stop the outer fit loop early once x_hat's and k_hat's
+            Whether to stop the outer fit loop early once x_hat's and h_hat's
             relative change between consecutive outer iterations drops below tolerance.
             The default is False.
         x_tol : float, optional
@@ -99,7 +99,7 @@ class PAMILT_correction(BilinearModelUserInterface):
             Does nothing when early_stop_flag is False.
             The default is 1e-4.
         kernel_tol : float, optional
-            Relative-change tolerance on k_hat used for early stopping.
+            Relative-change tolerance on h_hat used for early stopping.
             Does nothing when early_stop_flag is False.
             The default is 1e-10.
         """
@@ -119,13 +119,13 @@ class PAMILT_correction(BilinearModelUserInterface):
         self._x_tol = x_tol
         self._kernel_tol = kernel_tol
 
-        self.k_hat = None
+        self.h_hat = None
 
         self._allowed_deviance_norm_x = 0.01
         self._convergence_x_prev = None
         self._convergence_x_movement = 0.0
-        self._convergence_k_prev = None
-        self._convergence_k_movement = 0.0
+        self._convergence_h_prev = None
+        self._convergence_h_movement = 0.0
 
 
     @staticmethod
@@ -240,7 +240,7 @@ class PAMILT_correction(BilinearModelUserInterface):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Init before update. Sets up k_hat (ratio-based initial guess) before optimization starts.
+        Init before update. Sets up h_hat (ratio-based initial guess) before optimization starts.
 
         Parameters
         ----------
@@ -268,45 +268,45 @@ class PAMILT_correction(BilinearModelUserInterface):
         raw_kernel = np.nan_to_num(raw_kernel, nan=0.0, posinf=0.0, neginf=0.0)
 
         # initial normalization targets center=1 (a canonical)
-        k0 = self._normalizeKernel(raw_kernel, center=1.0)
-        k0[(k0 > 1e6) | (k0 < 1e-2)] = 0.0
-        self.k_hat = k0
+        h0 = self._normalizeKernel(raw_kernel, center=1.0)
+        h0[(h0 > 1e6) | (h0 < 1e-2)] = 0.0
+        self.h_hat = h0
 
-        self.M_tilde = self.k_hat.reshape(-1, 1) * self.M
+        self.M_tilde = self.h_hat.reshape(-1, 1) * self.M
 
 
     def _fitBiasCorr(self) -> None:
         """
-        Gradient step on the kernel/bias correction coefficients k_hat, followed by a
+        Gradient step on the kernel/bias correction coefficients h_hat, followed by a
         non-negativity projection and a robust re-normalization, then
         recomputes M_tilde for the next outer iteration.
         """
 
         y_flat = self.y.reshape(-1)
         Mx = self.M @ self.x_hat
-        grad_k = Mx * (Mx * self.k_hat - y_flat)
+        grad_k = Mx * (Mx * self.h_hat - y_flat)
         if self.kernel_regu:
-            grad_k = grad_k + self.kernel_regu * self.k_hat * 2
+            grad_k = grad_k + self.kernel_regu * self.h_hat * 2
 
         if self._adaptive_step:
-            step = self._step_scale_kernel * np.max(self.k_hat) / max(1e-31, np.max(np.abs(grad_k)))
+            step = self._step_scale_kernel * np.max(self.h_hat) / max(1e-31, np.max(np.abs(grad_k)))
             order = np.floor(np.log10(step))
             step = step / 10 ** (order + 1)
         else:
             step = self._step_scale_kernel
 
-        self.k_hat = self.k_hat - step * grad_k
-        self.k_hat[self.k_hat <= 1e-15] = 0.0
-        self.k_hat = np.nan_to_num(self.k_hat, nan=0.0, posinf=0.0, neginf=0.0)
-        self.k_hat = self._normalizeKernel(self.k_hat, self.center_c)
+        self.h_hat = self.h_hat - step * grad_k
+        self.h_hat[self.h_hat <= 1e-15] = 0.0
+        self.h_hat = np.nan_to_num(self.h_hat, nan=0.0, posinf=0.0, neginf=0.0)
+        self.h_hat = self._normalizeKernel(self.h_hat, self.center_c)
 
-        self.M_tilde = self.k_hat.reshape(-1, 1) * self.M
+        self.M_tilde = self.h_hat.reshape(-1, 1) * self.M
 
 
     def fit(self, y: np.ndarray, M: np.ndarray) -> Self:
         """
         Fits model_inner (the x-update) and the kernel/correction coefficients
-        k_hat in alternation (PAMILT correction).
+        h_hat in alternation (PAMILT correction).
         This class also provides option for early stopping when early_stop_flag=True.
 
         Parameters
@@ -328,7 +328,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         skip_init = False
 
         for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Bias correction fit"):
-            x_prev, k_prev = self.x_hat, self.k_hat
+            x_prev, h_prev = self.x_hat, self.h_hat
 
             self.model_inner = self.model_inner.fit(y.reshape(-1), self.M_tilde, skip_standard_init=skip_init)
             self.x_hat, _, _ = self.model_inner.getFittedValues()
@@ -352,9 +352,9 @@ class PAMILT_correction(BilinearModelUserInterface):
 
             if self._early_stop_flag and iter_i > 1:
                 x_rel_change = np.linalg.norm(self.x_hat - x_prev) / np.linalg.norm(x_prev)
-                k_rel_change = np.linalg.norm(self.k_hat - k_prev) / np.linalg.norm(k_prev)
+                h_rel_change = np.linalg.norm(self.h_hat - h_prev) / np.linalg.norm(h_prev)
                 # early stop if both converge
-                if x_rel_change <= self._x_tol and k_rel_change <= self._kernel_tol:
+                if x_rel_change <= self._x_tol and h_rel_change <= self._kernel_tol:
                     break
 
         if self._generate_history:
@@ -378,27 +378,27 @@ class PAMILT_correction(BilinearModelUserInterface):
 
     def _fittedValues(self) -> tuple[np.ndarray, np.ndarray]:
         """
-        Getter for fitted values: x_hat, k_hat.
+        Getter for fitted values: x_hat, h_hat.
 
         Returns
         -------
         x_hat : np.array, (m,)
             Estimated release profile (point estimate).
-        k_hat : np.array, (p,)
+        h_hat : np.array, (p,)
             Estimated correction coefficients (diag(W) in the article).
         """
 
-        return self.x_hat, self.k_hat
+        return self.x_hat, self.h_hat
 
 
     def predict(self, M: np.ndarray) -> np.ndarray:
         """
         Predict y using the fitted point estimate of x_hat and the fitted
-        correction coefficients k_hat (article Eq. 14: W @ M @ x, the corrected
+        correction coefficients h_hat (article Eq. 14: W @ M @ x, the corrected
         simulation), mirroring BayesianBilinearModelUserInterface.predict()'s
         Mtilde @ mu_x pattern.
 
-        Note: k_hat is a per-measurement correction, so M must match the
+        Note: h_hat is a per-measurement correction, so M must match the
         measurement set (row count/order) the model was fitted on.
 
         Parameters
@@ -415,7 +415,7 @@ class PAMILT_correction(BilinearModelUserInterface):
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        corrected_M = self.k_hat.reshape(-1, 1) * M
+        corrected_M = self.h_hat.reshape(-1, 1) * M
         return corrected_M @ self.x_hat
 
 
@@ -428,15 +428,15 @@ class PAMILT_correction(BilinearModelUserInterface):
         super()._reset_convergence_state()
         self._convergence_x_prev = None
         self._convergence_x_movement = 0.0
-        self._convergence_k_prev = None
-        self._convergence_k_movement = 0.0
+        self._convergence_h_prev = None
+        self._convergence_h_movement = 0.0
 
 
     def _convergence_hist(self) -> None:
         """
         Historization for convergence.
 
-        Accumulates the L1 movement of x_hat and k_hat between consecutive
+        Accumulates the L1 movement of x_hat and h_hat between consecutive
         iterations of the check window, instead of storing every snapshot.
         """
 
@@ -447,28 +447,28 @@ class PAMILT_correction(BilinearModelUserInterface):
             self._convergence_x_movement += np.linalg.norm(x_now - self._convergence_x_prev, 1)
         self._convergence_x_prev = x_now.copy()
 
-        k_now = self.k_hat.reshape(-1)
-        if self._convergence_k_prev is not None:
-            self._convergence_k_movement += np.linalg.norm(k_now - self._convergence_k_prev, 1)
-        self._convergence_k_prev = k_now.copy()
+        h_now = self.h_hat.reshape(-1)
+        if self._convergence_h_prev is not None:
+            self._convergence_h_movement += np.linalg.norm(h_now - self._convergence_h_prev, 1)
+        self._convergence_h_prev = h_now.copy()
 
 
     def _convergence_check(self) -> None:
         """
-        Check of convergence based on the cumulative movement of x_hat and k_hat
+        Check of convergence based on the cumulative movement of x_hat and h_hat
         across the check window, relative to their final (most recent) value.
         """
 
         converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
-        converged_k = self._convergence_k_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_k_prev, 1)
+        converged_h = self._convergence_h_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_h_prev, 1)
 
         # To force visibilty of warning
         warnings.simplefilter("always", ConvergenceWarning)
 
         if not converged_x:
             warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
-        if not converged_k:
-            warnings.warn("Not converged on sum of elements of k_hat. " "(Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
+        if not converged_h:
+            warnings.warn("Not converged on sum of elements of h_hat. " "(Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
 
 
     def _init_history(self) -> None:
@@ -476,7 +476,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         Init tracking of history for the model.
         """
 
-        self.history = {"x_hat": [], "k_hat": []}
+        self.history = {"x_hat": [], "h_hat": []}
 
 
     def _update_history(self) -> None:
@@ -485,4 +485,4 @@ class PAMILT_correction(BilinearModelUserInterface):
         """
 
         self.history["x_hat"].append(self.x_hat.copy())
-        self.history["k_hat"].append(self.k_hat.copy())
+        self.history["h_hat"].append(self.h_hat.copy())

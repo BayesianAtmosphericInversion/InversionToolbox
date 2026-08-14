@@ -17,7 +17,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
     should return only point estimates.
 
     Example use case: blind deconvolution -- see
-    models/optimization/GeneralOptimizationX.py (and its LassoTV_x subclass) for
+    models/optimization/GeneralOptimizationX.py (and its PAMILT_source subclass) for
     the x-update half of this interface, ported from
     blinddeconv_mex/ETEX_PAMILT_clean.m -> projected_am/blind_pam_test_dxw_v6.m.
     The kernel/correction half (k_hat) is not part of this interface at all --

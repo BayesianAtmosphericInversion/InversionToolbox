@@ -417,8 +417,8 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
             expected value of sigma_x.
         omega_hat : double
             scalar representing accuracy of model (Inverse variance of noise).
-        bias_corr : tuple (np.array, (p,p))
-            touple of 3 diagonal bias correction matricies (Hh, Hv, Ht).
+        bias_corr : tuple (np.array, (p,))
+            touple of 3 bias correction coefficient vectors (Hh, Hv, Ht).
         """
 
         return self.x_hat.reshape(-1), self.sigma_x_hat, self.omega_hat, self.bias_corr
@@ -460,7 +460,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
         mu_x, sigma_x, _, bias_corr = self._fittedValues()
-        Mtilde = M + bias_corr[0] @ Mh + bias_corr[1] @ Mv + bias_corr[2] @ Mt
+        Mtilde = M + bias_corr[0].reshape(-1,1) * Mh + bias_corr[1].reshape(-1,1) * Mv + bias_corr[2].reshape(-1,1) * Mt
         predict = Mtilde @ (mu_x.reshape(-1,1))
         predict_conf_std = Mtilde @ np.sqrt(np.diag(sigma_x).reshape(-1,1))
         return predict.reshape(-1), predict_conf_std.reshape(-1)

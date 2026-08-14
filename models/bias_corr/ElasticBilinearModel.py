@@ -194,7 +194,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         Split from init as this requires y and all M matrices.
 
         For ElasticBilinearModel:
-            initializes M_tilde to M, bias correction matrices (Hh, Hv, Ht) to zero,
+            initializes M_tilde to M, bias correction coefficient vectors (Hh, Hv, Ht) to zero,
             lower triangular L matrices (Lh, Lv, Lt) with prior l_0 on off-diagonal,
             per-column covariance arrays of L, and precomputes active index structures.
 
@@ -227,9 +227,9 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         self.HvMv_hat = np.zeros_like(Mv)
         self.HtMt_hat = np.zeros_like(Mt)
         
-        self.bias_corr = (np.zeros((self.p, self.p)),
-                          np.zeros((self.p, self.p)),
-                          np.zeros((self.p, self.p)))
+        self.bias_corr = (np.zeros(self.p),
+                          np.zeros(self.p),
+                          np.zeros(self.p))
         
         self.Lh_hat = np.eye(self.p) + self.indexL.copy() * self.l_0
         self.Lv_hat = np.eye(self.p) + self.indexL.copy() * self.l_0
@@ -325,9 +325,9 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         self._update_Mtilde()
         
         # save used bias corrections and prep new ones
-        self.bias_corr = (np.diag(self.hh_hat.reshape(-1)),
-                             np.diag(self.hv_hat.reshape(-1)),
-                             np.diag(self.ht_hat.reshape(-1)))
+        self.bias_corr = (self.hh_hat.reshape(-1),
+                             self.hv_hat.reshape(-1),
+                             self.ht_hat.reshape(-1))
 
 
     def _update_Mtilde(self) -> None:

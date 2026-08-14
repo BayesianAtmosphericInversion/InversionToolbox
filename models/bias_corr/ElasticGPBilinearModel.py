@@ -1,3 +1,5 @@
+from typing import Self
+
 import numpy as np
 import warnings
 from models.GeneralModel import BayesianModelUseInterface, ConvergenceWarning
@@ -111,16 +113,51 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         self._convergence_mse = [None] * self._iter_check_history
 
 
-    def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray,
-                    train_coordinates: np.ndarray, shvt: np.ndarray) -> None:
+    def fit(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray,
+            train_coordinates: np.ndarray, shvt: np.ndarray) -> Self:
+        """
+        Fit model on data: alternates fitting model_inner (the Bayesian x-update)
+        with the subclass's own spatiotemporal correction update.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            Vector of measurements.
+        M : np.array, (p,m)
+            Data SRS matrix.
+        Mh : np.array, (p,m)
+            Horizontal SRS matrix of system.
+        Mv : np.array, (p,m)
+            Vertical SRS matrix of system.
+        Mt : np.array, (p,m)
+            Time SRS matrix of system.
+        train_coordinates : np.array, (p, 4)
+            Contains coordinates of measurements: longitude, latitude, start of measurement, end of measurement by columns.
+        shvt : np.array, (3,)
+            Distances to neighbours on a grid, (s_h, s_v, s_t).
+
+        Returns
+        -------
+        self
+        """
+
+        self._train_coordinates = train_coordinates
+        self._shvt = shvt
+        return super().fit(y, M, Mh, Mv, Mt)
+
+
+    def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> None:
         """
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and all M matrices.
 
         For ElasticBilinearModel:
-            initializes M_tilde to M, bias correction matrices (Hh, Hv, Ht) to zero,
+            initializes M_tilde to M, bias correction coefficient vectors (Hh, Hv, Ht) to zero,
             lower triangular L matrices (Lh, Lv, Lt) with prior l_0 on off-diagonal,
             per-column covariance arrays of L, and precomputes active index structures.
+
+        Reads train_coordinates/shvt from self._train_coordinates/self._shvt,
+        stashed by fit() just before this is called.
 
         Parameters
         ----------
@@ -134,10 +171,6 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
             Vertical SRS matrix of system.
         Mt : np.array, (p,m)
             Time SRS matrix of system.
-        train_coordinates : np.array, (p, 4)
-            Contains coordinates of measurements: longitude, latitude, start of measurement, end of measurement by columns
-        shvt : np.array, (3,)
-            Distances to neighbours on a grid, (s_h, s_v, s_t).
         """
 
         # Init basic update
@@ -148,10 +181,11 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         self.HvMv_hat = np.zeros_like(Mv)
         self.HtMt_hat = np.zeros_like(Mt)
 
-        self.bias_corr = (np.zeros((self.p,self.p)),
-                          np.zeros((self.p,self.p)),
-                          np.zeros((self.p,self.p)))
+        self.bias_corr = (np.zeros(self.p),
+                          np.zeros(self.p),
+                          np.zeros(self.p))
 
+        train_coordinates = self._train_coordinates
         if train_coordinates.shape[1] != 4:
             raise ValueError("Wrong shape of coordinates!")
 
@@ -171,7 +205,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         self.Kh = self.prior_cov_mat_h()
         self.Kv = self.prior_cov_mat_v()
         self.Kt = self.prior_cov_mat_t()
-        self.shvt = shvt
+        self.shvt = self._shvt
 
 
     def _update_Mtilde(self) -> None:

@@ -9,7 +9,9 @@ from models.ModelUserInterface import ModelUserInterface
 
 
 class ConvergenceWarning(UserWarning):
-    # Convergence warning
+    """
+    Warning that represents convergence warning.
+    """
     pass
 
 
@@ -149,7 +151,7 @@ class BayesianModelUseInterface(ModelUserInterface):
             Used for bilinear model (second moment of M_tilde).
             The default is None.
         omega_hat : double, optional
-            Input omega_hat. If None, calculated as inverse MTM.
+            Input omega_hat. If None, calculated as 1/max(MTM).
             The default is None.
         skip_standard_init : bool, optional
             Whether or not to skip standard init. Used for bilinear model.
@@ -263,8 +265,8 @@ class BayesianModelUseInterface(ModelUserInterface):
             raise ValueError("Model needs to be fitted to access fitted values")
         mu_x, sigma_x, _ = self._fittedValues()
         predict = M @ (mu_x.reshape(-1,1))
-        # TODO zeptat se jestli udělat sqrt(M sigma^2 M.T) místo M sqrt(sigma^2)
         predict_conf_std = M @ np.sqrt(np.diag(sigma_x).reshape(-1,1))
+
         return predict.reshape(-1), predict_conf_std.reshape(-1)
 
 

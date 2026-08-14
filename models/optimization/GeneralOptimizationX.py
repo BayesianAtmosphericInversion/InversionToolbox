@@ -17,7 +17,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
     def __init__(self, lambda_tv: float | None = None,
                  iter_count: int = 10_000,
-                 positivity: bool = True,
+                 positivity: bool = False,
                  generate_history: bool = True,
                  early_stop_flag: bool = False,
                  show_progress: bool = False,
@@ -39,7 +39,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             The default is 10_000.
         positivity : bool, optional
             Whether or not to enforce positivity on x via a hard projection.
-            The default is True.
+            The default is False.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.

@@ -4,7 +4,7 @@ import models.modelUtils as modelUtils
 from models.optimization.GeneralOptimizationX import GeneralOptimizationX
 
 
-class LassoTV_x(GeneralOptimizationX):
+class PAMILT_source(GeneralOptimizationX):
     """
     Update of x from PAMILT (Projected Alternating MInimization) model.
     Updates x by utilizaing L1-norm and uses total variation (TV) regularized x-update.
@@ -16,12 +16,12 @@ class LassoTV_x(GeneralOptimizationX):
 
     This represents only the update of x from PAMILT model, for the PAMILT implementation see PAMILT_correction.
     This serves as the inner model for PAMILT_correction.
-    This allows experiments of mixing different bias correction types with different update_x forms. 
+    This allows experiments of mixing different bias correction types with different update_x forms.
     """
 
     def __init__(self, lambda_tv: float | None = None,
                  iter_count: int = 1,
-                 positivity: bool = True,
+                 positivity: bool = False,
                  generate_history: bool = True,
                  early_stop_flag: bool = False,
                  show_progress: bool = False,
@@ -45,11 +45,11 @@ class LassoTV_x(GeneralOptimizationX):
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default value was chosen to match PAMILT's algorithm defaults via call:
-                PAMILT_correction(model_inner=LassoTV_x(...),...).
+                PAMILT_correction(model_inner=PAMILT_source(...),...).
             The default is 1.
         positivity : bool, optional
             Whether or not to enforce positivity on x via a hard projection.
-            The default is True.
+            The default is False.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
@@ -135,7 +135,7 @@ class LassoTV_x(GeneralOptimizationX):
         super()._init_update(y, M)
         if self.m <= 1:
             raise ValueError(
-                f"LassoTV_x requires m > 1 (the TV term needs at least 2 "
+                f"PAMILT_source requires m > 1 (the TV term needs at least 2 "
                 f"source-grid elements to take a difference between); got m={self.m}."
             )
         self._current_alpha = self.alpha
@@ -146,7 +146,7 @@ class LassoTV_x(GeneralOptimizationX):
         Gradient step on x_hat (source estimate) combining L1 and TV penalties,
         followed by a positivity projection when self._positivity is set.
 
-        Also updates alpha (or 1-alpha) decay when self._varying_ratio is set. 
+        Also updates alpha (or 1-alpha) decay when self._varying_ratio is set.
         """
 
         if self._varying_ratio and (self._fit_iter + 1) % self._varying_ratio_iter == 0:
