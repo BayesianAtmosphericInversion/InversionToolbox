@@ -185,11 +185,13 @@ def generateData_bias(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shapeM: tu
     Parameters
     ----------
     H1 : np.array, (p,p)
-        Bias correction matrix for the first axis (e.g. horizontal).
+        Bias correction matrix for the first axis (e.g. horizontal). Assumed diagonal.
     H2 : np.array, (p,p)
-        Bias correction matrix for the second axis (e.g. vertical).
+        Bias correction matrix for the second axis (e.g. vertical). Should be
+        diagonal - see H1.
     H3 : np.array, (p,p)
-        Bias correction matrix for the third axis (e.g. temporal).
+        Bias correction matrix for the third axis (e.g. temporal). Should be
+        diagonal - see H1.
     shapeM : tuple(int, int), optional
         Shape (p,m) of the SRS matrices.
         The default is (200,36).

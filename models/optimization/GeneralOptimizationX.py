@@ -1,3 +1,4 @@
+import warnings
 from typing import Self
 
 import numpy as np
@@ -5,6 +6,7 @@ from tqdm import tqdm
 
 import models.modelUtils as modelUtils
 from models.GeneralDeconvModel import OptimizationModelUserInterface
+from models.GeneralModel import ConvergenceWarning
 
 
 class GeneralOptimizationX(OptimizationModelUserInterface):
@@ -23,7 +25,9 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
                  show_progress: bool = False,
                  adaptive_step: bool = True,
                  x_tol: float = 1e-4,
-                 step_scale_x: float = 1e-3) -> None:
+                 step_scale_x: float = 1e-3,
+                 flag_check_convergence: bool = False,
+                 convergence_limit_iter: int = 20) -> None:
         """
         Initialization of the model. Mainly prior/regularization params are saved and
         modifications to fit.
@@ -44,7 +48,9 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             Whether or not to track history.
             The default is True.
         early_stop_flag : bool, optional
-            Whether to stop early once x_tol is reached.
+            Whether to stop the fit loop early once x_tol is reached. Independent of
+            flag_check_convergence: this one actually breaks out of fit(); the other
+            only warns after the full iter_count has run.
             The default is False.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
@@ -61,13 +67,22 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         step_scale_x : float, optional
             Scale factor for the gradient-descent step size on x_hat.
             The default is 1e-3.
+        flag_check_convergence : bool, optional
+            Whether to check, at the end of fit(), whether x_hat has converged over
+            the last convergence_limit_iter iterations.
+            The default is False.
+        convergence_limit_iter : int, optional
+            Number of iterations to check history over for flag_check_convergence.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
         """
 
         super().__init__(iter_count=iter_count,
                           positivity=positivity,
                           generate_history=generate_history,
-                          flag_check_convergence=early_stop_flag,
-                          convergence_limit_iter=1,
+                          flag_check_convergence=flag_check_convergence,
+                          convergence_limit_iter=convergence_limit_iter,
                           show_progress=show_progress)
 
         self.lambda_tv = lambda_tv
@@ -76,6 +91,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         self._adaptive_step = adaptive_step
         self._x_tol = x_tol
         self._step_scale_x = step_scale_x
+        self._early_stop_flag = early_stop_flag
 
         self.y, self.M = None, None
         self.p, self.m = None, None
@@ -83,6 +99,18 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         self.MTM = None
         self.xxT_hat = None
         self._fit_iter = -1
+
+        # Convergence is judged on the cumulative L1 movement of x_hat across the
+        # check window, relative to its final value -- see _convergence_hist/_check.
+        self._iter_convergence = -1
+        self._convergence_x_prev = None
+        self._convergence_x_movement = 0.0
+        self._convergence_hist_calls = 0
+        self._allowed_deviance_norm_x = 0.01
+
+        if self._flag_check_convergence:
+            if self._iter_check_history > self._iter_count:
+                raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
@@ -141,17 +169,30 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             self.MTM = self.M.T @ self.M
 
 
-    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, None]:
+    def _regularization_value(self) -> float:
         """
-        Getter for fitted values: x_hat, sigma_x_hat, omega_hat.
+        Value of the regularization term at the current x_hat.
 
-        sigma_x_hat and omega_hat are fixed placeholders (a zero matrix and
-        None), not real estimates. sigma_x_hat is (m,m), not (m,), so that
-        consumers expecting a real covariance matrix (e.g.
-        BayesianBilinearModelUserInterface.predict()'s np.diag(sigma_x), which
-        EXTRACTS a diagonal and needs a 2D input, rather than np.diag's other
-        behaviour of CONSTRUCTING a diagonal matrix from a 1D input) get the
-        right shape back rather than a silently-wrong one.
+        Base implementation returns 0.0 (no regularization); override in
+        subclasses that add one (e.g. PAMILT_source's L1+TV penalty).
+
+        Returns
+        -------
+        float
+            Regularization term value. Always 0.0 here.
+        """
+
+        return 0.0
+
+
+    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
+        """
+        Getter for fitted values: x_hat, sigma_x_hat, reg_value.
+
+        sigma_x_hat is a fixed zero-matrix placeholder, not a real estimate.
+        Compatible with Bayesian models.
+
+        The third element represents value of regularization term instead of omega_hat. 
 
         Returns
         -------
@@ -159,11 +200,12 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             Estimated release profile (point estimate).
         sigma_x_hat : np.array, (m,m)
             Fixed zero placeholder -- not a real covariance.
-        omega_hat : None
-            Always None -- this model has no noise-precision estimate.
+        reg_value : float
+            Value of the regularization term at x_hat (see _regularization_value()).
+            0.0 for models with no regularization term.
         """
 
-        return self.x_hat, np.zeros((self.m, self.m)), None
+        return self.x_hat, np.zeros((self.m, self.m)), self._regularization_value()
 
 
     def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
@@ -195,6 +237,9 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             self._init_update(y, M)
         self._init_bilinear_prep(M, MTM=MTM, omega_hat=omega_hat)
 
+        if self._flag_check_convergence:
+            self._reset_convergence_state()
+
         if self._generate_history:
             self._init_history()
 
@@ -207,7 +252,11 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             if self._generate_history:
                 self._update_history()
 
-            if self._flag_check_convergence and iter_i > 1:
+            if self._flag_check_convergence:
+                if iter_i >= self._iter_count - self._iter_check_history:
+                    self._convergence_hist()
+
+            if self._early_stop_flag and iter_i > 1:
                 x_rel_change = np.linalg.norm(self.x_hat - x_prev) / np.linalg.norm(x_prev)
                 if x_rel_change <= self._x_tol:
                     break
@@ -219,7 +268,67 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             self._history = self.history
         self._fitted = True
 
+        if self._flag_check_convergence:
+            if self._convergence_hist_calls >= self._iter_check_history:
+                self._convergence_check()
+            else:
+                # Either iter_count was too small to fill the check window, or
+                # early_stop_flag broke out of the loop before it filled: skip rather
+                # than compare against a not-fully-populated window.
+                warnings.simplefilter("always", ConvergenceWarning)
+                warnings.warn(
+                    f"Skipping convergence check: only {self._convergence_hist_calls} of "
+                    f"{self._iter_check_history} check-window iterations ran this fit() call "
+                    "(iter_count too small, or early_stop_flag broke out of the loop early).",
+                    ConvergenceWarning, stacklevel=2,
+                )
+
         return self
+
+
+    def _reset_convergence_state(self) -> None:
+        """
+        Reset convergence-tracking state so that a fit() call is judged only on its own
+        iteration history, not on leftover values from a previous fit() call on this instance
+        (relevant since the bilinear wrapper re-fits the same inner model every outer iteration).
+        """
+
+        self._iter_convergence = -1
+        self._convergence_x_prev = None
+        self._convergence_x_movement = 0.0
+        self._convergence_hist_calls = 0
+
+
+    def _convergence_hist(self) -> None:
+        """
+        Historization for convergence.
+
+        Accumulates the L1 movement of x_hat between consecutive iterations of the
+        check window, instead of storing every snapshot -- see
+        LinearBayesianModel._convergence_hist (models/GeneralModel.py) for why.
+        """
+
+        self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
+        self._convergence_hist_calls += 1
+
+        x_now = self.x_hat.reshape(-1)
+        if self._convergence_x_prev is not None:
+            self._convergence_x_movement += np.linalg.norm(x_now - self._convergence_x_prev, 1)
+        self._convergence_x_prev = x_now.copy()
+
+
+    def _convergence_check(self) -> None:
+        """
+        Check of convergence based on the cumulative movement of x_hat across the check
+        window, relative to its final (most recent) value. Only warns -- unlike
+        early_stop_flag, this never stops fit() early.
+        """
+
+        converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
+
+        warnings.simplefilter("always", ConvergenceWarning)
+        if not converged_x:
+            warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
 
 
     def predict(self, M: np.ndarray) -> np.ndarray:

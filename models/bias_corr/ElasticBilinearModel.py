@@ -361,14 +361,28 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                  LWLTHat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         # calculate multivariate normal moments
         MxxT = M_matching @ self.xxT_hat
-        sigma_H = np.linalg.inv(self.omega_hat * np.diag(np.diagonal(MxxT @ M_matching.T)) + LWLTHat)
+
+        # # Original, unoptimised
+        # sigma_H = np.linalg.inv(self.omega_hat * np.diag(np.diagonal(MxxT @ M_matching.T)) + LWLTHat)
+        # sigma_H = modelUtils.clip_covariance_diag(sigma_H, self._covariance_clip_mode)
+        #
+        # mu_H = self.omega_hat * sigma_H @ (\
+        #     np.diag(M_matching @ self.x_hat @ self.y.T)\
+        #     - np.diag(MxxT @ self.M.T)\
+        #     - np.diag(HM1 @ MxxT.T)\
+        #     - np.diag(HM2 @ MxxT.T)\
+        #     )
+
+        # Optimised to use sum instead of matmul
+        diag_MxxT_Mmatching = np.sum(MxxT * M_matching, axis=1)
+        sigma_H = np.linalg.inv(self.omega_hat * np.diag(diag_MxxT_Mmatching) + LWLTHat)
         sigma_H = modelUtils.clip_covariance_diag(sigma_H, self._covariance_clip_mode)
-        
+
         mu_H = self.omega_hat * sigma_H @ (\
-            np.diag(M_matching @ self.x_hat @ self.y.T)\
-            - np.diag(MxxT @ self.M.T)\
-            - np.diag(HM1 @ MxxT.T)\
-            - np.diag(HM2 @ MxxT.T)\
+            (M_matching @ self.x_hat).reshape(-1) * self.y.reshape(-1)\
+            - np.sum(MxxT * self.M, axis=1)\
+            - np.sum(HM1 * MxxT, axis=1)\
+            - np.sum(HM2 * MxxT, axis=1)\
             )
         
         # take tN(mu, sigma, -range, +range)

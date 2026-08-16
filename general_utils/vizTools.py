@@ -739,7 +739,6 @@ def _map_plot(ax: Axes,
 
         rgba = np.concatenate([base_color, [alpha]])
         colors.append(rgba)
-        alphas.append(alpha)
 
     colors = np.array(colors)
 

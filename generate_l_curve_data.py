@@ -98,9 +98,13 @@ def fitOnePoint(y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt
     """
     Fit ElasticGPBilinearModel for one (lengthscale, outputscale) grid point.
 
-    The lengthscale/outputscale are shared across the h/v/t axes (l_t is
-    scaled to hours via DEG2HOUR_FACTOR), matching the notebook's L-curve
-    sweep convention.
+    The lengthscale/outputscale are shared across the h/v/t axes. l_t must be
+    passed in the same units as the raw time coordinate (time-step index, see
+    loadEtexData), not hours -- so the spatial l (degrees) is converted via
+    DEG2HOUR_FACTOR to an hour-equivalent (same number of grid steps in time
+    as in space) and then divided by SHVT[2] (hours/step) to get back to
+    step-index units. E.g. l=1.0 gives l_t=2.0, matching the walkthrough
+    notebook's hand-picked l_h=l_v=1.0, l_t=2.0.
 
     Parameters
     ----------
@@ -121,7 +125,7 @@ def fitOnePoint(y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt
 
     model_inner = LSAPC(iter_count=INNER_ITER_COUNT, generate_history=True, positivity=True,
                         l_0=-1.0, flag_check_convergence=False)
-    model = ElasticGPBilinearModel(model_inner, l_h=l, l_v=l, l_t=l * DEG2HOUR_FACTOR,
+    model = ElasticGPBilinearModel(model_inner, l_h=l, l_v=l, l_t=l * DEG2HOUR_FACTOR / SHVT[2],
                                    sig_h=s, sig_v=s, sig_t=s,
                                    iter_count=ITER_COUNT, generate_history=True,
                                    reduced_iter_count_IM=1, show_progress=False,
@@ -185,7 +189,9 @@ if __name__ == "__main__":
                 continue
 
             n_done += 1
-            print(f"[{n_done}/{total}] l={l:g} deg / {l * DEG2HOUR_FACTOR:g} hr, sigma={s:g}", flush=True)
+            l_t = l * DEG2HOUR_FACTOR / SHVT[2]
+            print(f"[{n_done}/{total}] l_h=l_v={l:g} deg, l_t={l_t:g} (steps) / {l_t * SHVT[2]:g} hr, "
+                  f"sigma={s:g}", flush=True)
             t0 = time.time()
 
             mse, max_shift = fitOnePoint(y, M, Mh, Mv, Mt, coords, l, s)

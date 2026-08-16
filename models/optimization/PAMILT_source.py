@@ -31,7 +31,9 @@ class PAMILT_source(GeneralOptimizationX):
                  alpha: float = 0.1,
                  varying_ratio: bool = False,
                  varying_ratio_iter: int = 100,
-                 varying_ratio_ratio: float = 0.999) -> None:
+                 varying_ratio_ratio: float = 0.999,
+                 flag_check_convergence: bool = False,
+                 convergence_limit_iter: int = 20) -> None:
         """
         Initialization of the model.
         Mainly constants and modifications to fit.
@@ -92,6 +94,16 @@ class PAMILT_source(GeneralOptimizationX):
             Multiplicative decay factor applied every decay by varying_ratio.
             Does nothing when varying_ratio is False.
             The default is 0.999.
+        flag_check_convergence : bool, optional
+            Whether to check, at the end of fit(), whether x_hat has converged over
+            the last convergence_limit_iter iterations, warning (not stopping) if not.
+            Independent of early_stop_flag, which actually breaks the loop early.
+            The default is False.
+        convergence_limit_iter : int, optional
+            Number of iterations to check history over for flag_check_convergence.
+            Does nothing when flag_check_convergence is False.
+            Must be at maximum 1 lower than iter_count.
+            The default is 20.
         """
 
         super().__init__(lambda_tv=lambda_tv,
@@ -102,7 +114,9 @@ class PAMILT_source(GeneralOptimizationX):
                           show_progress=show_progress,
                           adaptive_step=adaptive_step,
                           x_tol=x_tol,
-                          step_scale_x=step_scale_x)
+                          step_scale_x=step_scale_x,
+                          flag_check_convergence=flag_check_convergence,
+                          convergence_limit_iter=convergence_limit_iter)
 
         self.alpha = alpha
         self._varying_ratio = varying_ratio
@@ -168,3 +182,22 @@ class PAMILT_source(GeneralOptimizationX):
 
         if self._positivity:
             self.x_hat = self.x_hat * (self.x_hat > 0)
+
+
+    def _regularization_value(self) -> float:
+        """
+        Value of the L1+TV regularization term at the current x_hat:
+        lambda_tv * (current_alpha*||x_hat||_1 + (1-current_alpha)*||gradFwd(x_hat)||_1),
+        the same penalty _update_x takes a gradient step on. Uses
+        self._current_alpha, so a varying_ratio-decayed alpha is reflected in
+        the value returned after fit() completes.
+
+        Returns
+        -------
+        float
+            Regularization term value.
+        """
+
+        l1_term = np.sum(np.abs(self.x_hat))
+        tv_term = np.sum(np.abs(modelUtils.gradFwd(self.x_hat)))
+        return float(self.lambda_tv * (self._current_alpha * l1_term + (1 - self._current_alpha) * tv_term))

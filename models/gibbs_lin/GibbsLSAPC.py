@@ -185,7 +185,10 @@ class GibbsLSAPC(GibbsLinearBayesian):
         
         # Prep vector to save results to
         mu_x = np.zeros((self.m, 1))
-        
+
+        # precompute LVLT
+        LVLT = self.L_hat @ self.V_hat @ self.L_hat.T
+
         # Update each element of x
         for j in range(self.m):
             if j == 0:
@@ -197,22 +200,22 @@ class GibbsLSAPC(GibbsLinearBayesian):
                 yRemainder = yRemainder\
                     + (self.M[:,j] * (self.x_hat[j,0])).reshape(-1,1)\
                     - (self.M[:,j-1] * (mu_x[j-1,0])).reshape(-1,1)
-            
+
             # For numerical stability
             if np.dot(self.M[:,j],self.M[:,j]) <= 1e-20:
                 mu_x[j,0] = self.x_hat[j,0]
                 continue
-            
+
             # Calculate sigma for given x
-            sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + (self.L_hat @ self.V_hat @ self.L_hat.T)[j,j])
+            sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + LVLT[j,j])
             if self.omega_hat == 0:
                 sigma_x_j = 0
-            
+
             # In case sigma is 0, just return
             if sigma_x_j == 0:
                 mu_x[j,0] = self.x_hat[j,0]
                 continue
-            
+
             # Calculate mu x
             select_x = np.zeros_like(self.x_hat)
             select_x[j,0] = 1
@@ -220,13 +223,13 @@ class GibbsLSAPC(GibbsLinearBayesian):
             for new_j in range(j):
                 mu_x_FM[new_j,0] = mu_x[new_j,0]
             mu_x_FM[j,0] = 0
-            
+
             # interaction elements from xTLVLTx -> rise of x_i x_j (i != j) elements
             # sum to remove extra dimensions
-            newInteractionElement = np.sum(select_x.T @ (self.L_hat @ self.V_hat @ self.L_hat.T) @ mu_x_FM)
+            newInteractionElement = np.sum(select_x.T @ LVLT @ mu_x_FM)
             # -1/2 * 2 * newInteractionElement (2 from symmetry of LVLT)
             mu_x_j = sigma_x_j * (self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j]) - newInteractionElement)
-            
+
             # Sample either from tN or N
             if self._positivity:
                 sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
@@ -284,6 +287,11 @@ class GibbsLSAPC(GibbsLinearBayesian):
         # Prep vector to save results to
         mu_x = np.zeros((self.m, 1))
 
+        # L_hat/V_hat are fixed for the duration of this sweep (only _update_L_psi_x0/
+        # _update_V_x0 touch them) -- compute LVLT and LVLT @ x_0 once instead of once per j.
+        LVLT = self.L_hat @ self.V_hat @ self.L_hat.T
+        LVLT_x0 = LVLT @ self._x_0
+
         # Update each element of x
         for j in range(self.m):
             if j == 0:
@@ -302,7 +310,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
                 continue
 
             # Calculate sigma for given x
-            sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + (self.L_hat @ self.V_hat @ self.L_hat.T)[j,j])
+            sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + LVLT[j,j])
             if self.omega_hat == 0:
                 sigma_x_j = 0
 
@@ -321,9 +329,9 @@ class GibbsLSAPC(GibbsLinearBayesian):
 
             # interaction elements from xTLVLTx
             # sum to remove extra dimensions
-            newInteractionElement = np.sum(select_x.T @ (self.L_hat @ self.V_hat @ self.L_hat.T) @ mu_x_FM)
+            newInteractionElement = np.sum(select_x.T @ LVLT @ mu_x_FM)
             # prior mean x_0 enters through (LVLT @ x_0)_j, using the same LVLT precision as sigma_x_j
-            x0InteractionElement = (self.L_hat @ self.V_hat @ self.L_hat.T @ self._x_0)[j,0]
+            x0InteractionElement = LVLT_x0[j,0]
             # -1/2 * 2 * newInteractionElement (2 from symmetry of LVLT)
             mu_x_j = sigma_x_j * (self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j]) + x0InteractionElement - newInteractionElement)
 

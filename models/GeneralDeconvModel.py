@@ -70,14 +70,10 @@ class OptimizationModelUserInterface(ModelUserInterface):
 
         self._positivity = positivity
 
-        # TODO: convergence tracking. Point-estimate models are natural candidates
-        # for tracking relative movement of x directly each iteration
-        # (norm(x-x_prev)/norm(x_prev), as in blind_pam_test_dxw_v6.m lines 236-260)
-        # rather than the cumulative-L1-movement-over-a-window approach used by
-        # BayesianModelUseInterface._convergence_hist/_convergence_check. Decide
-        # whether to reuse that pattern (it could be promoted onto ModelUserInterface)
-        # or implement a relative-norm check here, before wiring
-        # flag_check_convergence/convergence_limit_iter through to a fit() loop.
+        # Wired up in GeneralOptimizationX (fit()/_convergence_hist()/_convergence_check()),
+        # reusing BayesianModelUseInterface's cumulative-L1-movement-over-a-window approach
+        # for consistency. This only warns at the end of fit() -- it never stops the loop
+        # early; see GeneralOptimizationX's separate early_stop_flag for that.
         self._flag_check_convergence = flag_check_convergence
         self._iter_check_history = convergence_limit_iter + 1
 

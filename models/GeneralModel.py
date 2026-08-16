@@ -380,11 +380,11 @@ class LinearBayesianModel(BayesianModelUseInterface):
         """
 
         self.y = y.copy()
-        
+
         self.M = M.copy()
         self.MTM = M.T @ M
-        self.V_hat = np.eye(y.shape[0])
-        
+        self.V_hat = np.eye(M.shape[1])
+
         self.p = self.M.shape[0]
         self.m = self.M.shape[1]
 

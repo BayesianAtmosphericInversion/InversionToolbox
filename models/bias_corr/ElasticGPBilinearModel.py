@@ -689,9 +689,9 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         """
 
         dtype = [
-            ("Measurement index", int),   # string up to 20 chars
+            ("Measurement index", int),
             ("Max normalized shift", float),
-            ("Correction axis", "U20"),
+            ("Correction axis", "U20"),   # string up to 20 chars
             ("Longitude", float),
             ("Latitude", float),
             ("Time start", float),

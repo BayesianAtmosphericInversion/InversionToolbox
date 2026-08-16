@@ -82,37 +82,54 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
         secondMoments[both_stab] = (covDiag[both_stab] + muVec[both_stab]*firstMoments[both_stab] - np.sqrt(covDiag[both_stab]) * kappas)
     
     # UNSTABLE brenches use Taylor Expansion for numerical stability
-    # Unstable brench b, a not inf
-    if len(b_unstab) > 0 and a != np.inf:
+    # # Unstable brench b, a not inf
+    # if len(b_unstab) > 0 and a != np.inf:
+    #     # Uses expansion for more stable results
+    #     firstMoments[b_unstab] = b - covDiag[b_unstab] / muVec[b_unstab]\
+    #         - (b*covDiag[b_unstab]) / (muVec[b_unstab]**2)\
+    #         - (b**2 * covDiag[b_unstab] - 2 * covDiag[b_unstab]**2) / (muVec[b_unstab]**3)
+    #     secondMoments[b_unstab] = b**2 - (2 * b * covDiag[b_unstab]) / muVec[b_unstab]\
+    #         + (2 * covDiag[b_unstab]**2 - 2 * b**2 * covDiag[b_unstab]) / (muVec[b_unstab]**2)
+    #
+    # # Unstable brench b, a is inf
+    # if len(b_unstab) > 0 and a == np.inf:
+    #     # Uses expansion for more stable results
+    #     firstMoments[b_unstab] = b**2 - np.sqrt(covDiag[b_unstab]) / muVec[b_unstab]
+    #     secondMoments[b_unstab] = b**2 - 2*b*np.sqrt(covDiag[b_unstab]) / muVec[b_unstab]\
+    #         + (2 * covDiag[b_unstab]**2 - 2 * b**2 * covDiag[b_unstab])/(muVec[b_unstab]**2)
+    #
+    # # Unstable brench a, b not -inf
+    # if len(a_unstab) > 0 and b != -np.inf:
+    #     # Uses expansion for more stable results
+    #     firstMoments[a_unstab] = a - covDiag[a_unstab] / muVec[a_unstab]\
+    #         - (a*covDiag[a_unstab]) / (muVec[a_unstab]**2)\
+    #         - (a**2 * covDiag[a_unstab] - 2 * covDiag[a_unstab]**2) / (muVec[a_unstab]**3)
+    #     secondMoments[a_unstab] = a**2 - (2 * a * covDiag[a_unstab]) / muVec[a_unstab]\
+    #         + (2 * covDiag[a_unstab]**2 - 2 * a**2 * covDiag[a_unstab]) / (muVec[a_unstab]**2)
+    #
+    # # Unstable brench, b is -inf
+    # if len(a_unstab) > 0 and b == -np.inf:
+    #     # Uses expansion for more stable results
+    #     firstMoments[a_unstab] = a**2 - np.sqrt(covDiag[a_unstab]) / muVec[a_unstab]
+    #     secondMoments[a_unstab] = a**2 - 2*a*np.sqrt(covDiag[a_unstab]) / muVec[a_unstab]\
+    #         + (2 * covDiag[a_unstab]**2 - 2 * a**2 * covDiag[a_unstab])/(muVec[a_unstab]**2)
+
+    # TODO check updated version - not sure where does the b != -np.inf come from
+    if len(b_unstab) > 0:
         # Uses expansion for more stable results
         firstMoments[b_unstab] = b - covDiag[b_unstab] / muVec[b_unstab]\
             - (b*covDiag[b_unstab]) / (muVec[b_unstab]**2)\
             - (b**2 * covDiag[b_unstab] - 2 * covDiag[b_unstab]**2) / (muVec[b_unstab]**3)
         secondMoments[b_unstab] = b**2 - (2 * b * covDiag[b_unstab]) / muVec[b_unstab]\
             + (2 * covDiag[b_unstab]**2 - 2 * b**2 * covDiag[b_unstab]) / (muVec[b_unstab]**2)
-    
-    # Unstable brench b, a is inf
-    if len(b_unstab) > 0 and a == np.inf:
-        # Uses expansion for more stable results
-        firstMoments[b_unstab] = b**2 - np.sqrt(covDiag[b_unstab]) / muVec[b_unstab]
-        secondMoments[b_unstab] = b**2 - 2*b*np.sqrt(covDiag[b_unstab]) / muVec[b_unstab]\
-            + (2 * covDiag[b_unstab]**2 - 2 * b**2 * covDiag[b_unstab])/(muVec[b_unstab]**2)
-    
-    # Unstable brench a, b not -inf
-    if len(a_unstab) > 0 and b != -np.inf:
+
+    if len(a_unstab) > 0:
         # Uses expansion for more stable results
         firstMoments[a_unstab] = a - covDiag[a_unstab] / muVec[a_unstab]\
             - (a*covDiag[a_unstab]) / (muVec[a_unstab]**2)\
             - (a**2 * covDiag[a_unstab] - 2 * covDiag[a_unstab]**2) / (muVec[a_unstab]**3)
         secondMoments[a_unstab] = a**2 - (2 * a * covDiag[a_unstab]) / muVec[a_unstab]\
             + (2 * covDiag[a_unstab]**2 - 2 * a**2 * covDiag[a_unstab]) / (muVec[a_unstab]**2)
-    
-    # Unstable brench, b is -inf
-    if len(a_unstab) > 0 and b == -np.inf:
-        # Uses expansion for more stable results
-        firstMoments[a_unstab] = a**2 - np.sqrt(covDiag[a_unstab]) / muVec[a_unstab]
-        secondMoments[a_unstab] = a**2 - 2*a*np.sqrt(covDiag[a_unstab]) / muVec[a_unstab]\
-            + (2 * covDiag[a_unstab]**2 - 2 * a**2 * covDiag[a_unstab])/(muVec[a_unstab]**2)
     
     # Last correction - set values outside of [a,b] to a or b
     # Correct b outside of bounds

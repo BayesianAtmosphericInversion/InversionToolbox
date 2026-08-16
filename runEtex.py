@@ -85,7 +85,7 @@ if __name__ == "__main__":
     modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-1, v_0=1e-3)
     
     from models.bias_corr.ElasticBilinearModel import ElasticBilinearModel
-    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, print_progress=1, reduced_iter_count_IM=50, generate_history=True, indexL=None, range_interval_constant=1.3,
+    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, indexL=None, range_interval_constant=1.3,
                  kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-5, eta_h_0 = 1e-5,
                  kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-5, eta_v_0 = 1e-5,
                  kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-5, eta_t_0 = 1e-5)
