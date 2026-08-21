@@ -36,8 +36,8 @@ class GibbsRidge(GibbsLinearBayesian):
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
-        x_0 : np.array, (m,) or None, optional
-            Initial guess for x. If passed, _update_x_x0 is called instead of
+        x_0 : np.array, (n,) or None, optional
+            Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
@@ -102,11 +102,11 @@ class GibbsRidge(GibbsLinearBayesian):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
         super()._init_update(y,M)
-        self.V_hat = self.v_0 * np.eye(self.m)
+        self.V_hat = self.v_0 * np.eye(self.n)
 
 
     def _update_omega(self) -> None:
@@ -128,11 +128,11 @@ class GibbsRidge(GibbsLinearBayesian):
         """
         
         # update V
-        alpha = self.alpha_0 + self.m/2
+        alpha = self.alpha_0 + self.n/2
         beta = self.beta_0 + 1/2 * np.dot(self.x_hat.reshape(-1), self.x_hat.reshape(-1))
 
         # 1/beta = rate into shape
-        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.m)
+        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.n)
 
 
     def _update_x(self) -> None:
@@ -143,10 +143,10 @@ class GibbsRidge(GibbsLinearBayesian):
         """
         
         # Prep vector to save results to
-        mu_x = np.zeros((self.m, 1))
+        mu_x = np.zeros((self.n, 1))
         
         # Update each element of x
-        for j in range(self.m):
+        for j in range(self.n):
             if j == 0:
                 # First iter set remainder (needed for update)
                 yRemainder = np.copy(self.y)
@@ -186,29 +186,29 @@ class GibbsRidge(GibbsLinearBayesian):
 
     def _update_V_x0(self) -> None:
         """
-        Method that updates V, using the passed initial guess x_0.
+        Method that updates V, using the passed prior guess x_0.
         """
 
         # update V
-        alpha = self.alpha_0 + self.m/2
+        alpha = self.alpha_0 + self.n/2
         beta = self.beta_0 + 1/2 * np.dot((self.x_hat - self._x_0).reshape(-1), (self.x_hat - self._x_0).reshape(-1))
 
         # 1/beta = rate into shape
-        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.m)
+        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.n)
 
 
     def _update_x_x0(self) -> None:
         """
-        Method that updates x, using the passed initial guess x_0.
+        Method that updates x, using the passed prior guess x_0.
 
         As a result, updates x_hat
         """
 
         # Prep vector to save results to
-        mu_x = np.zeros((self.m, 1))
+        mu_x = np.zeros((self.n, 1))
 
         # Update each element of x
-        for j in range(self.m):
+        for j in range(self.n):
             if j == 0:
                 # First iter set remainder (needed for update)
                 yRemainder = np.copy(self.y)

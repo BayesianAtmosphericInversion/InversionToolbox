@@ -15,13 +15,13 @@ def generate_xTrue(rng: np.random.Generator, shapeM: tuple[int, int], positive: 
     rng : np.random.Generator
         Random number generator, threaded through and returned for reproducibility.
     shapeM : tuple(int, int)
-        Shape (p,m) of the SRS matrix M; m is used as the length of xTrue.
+        Shape (p,n) of the SRS matrix M; n is used as the length of xTrue.
     positive : bool
         Whether or not to clip negative elements of xTrue to 0.
 
     Returns
     -------
-    xTrue : np.array, (m,)
+    xTrue : np.array, (n,)
         Generated ground-truth source vector.
     rng : np.random.Generator
         Same generator instance, returned for chaining into further generate_* calls.
@@ -43,11 +43,11 @@ def generate_M(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.nd
     rng : np.random.Generator
         Random number generator, threaded through and returned for reproducibility.
     shapeM : tuple(int, int)
-        Shape (p,m) of the SRS matrix M.
+        Shape (p,n) of the SRS matrix M.
 
     Returns
     -------
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         Generated SRS matrix.
     rng : np.random.Generator
         Same generator instance, returned for chaining into further generate_* calls.
@@ -66,9 +66,9 @@ def generate_y(rng: np.random.Generator, xTrue: np.ndarray, M: np.ndarray, noise
     ----------
     rng : np.random.Generator
         Random number generator, threaded through and returned for reproducibility.
-    xTrue : np.array, (m,)
+    xTrue : np.array, (n,)
         Ground-truth source vector.
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         SRS matrix.
     noiseVar : float
         Variance of the additive Gaussian measurement noise.
@@ -101,7 +101,7 @@ def generateData(shapeM: tuple[int, int] = (200,36), seed: int = 5641891, noiseV
     Parameters
     ----------
     shapeM : tuple(int, int), optional
-        Shape (p,m) of the SRS matrix M.
+        Shape (p,n) of the SRS matrix M.
         The default is (200,36).
     seed : int, optional
         Seed for the RNG.
@@ -117,9 +117,9 @@ def generateData(shapeM: tuple[int, int] = (200,36), seed: int = 5641891, noiseV
     -------
     y : np.array, (p,)
         Generated measurements.
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         Generated SRS matrix.
-    xTrue : np.array, (m,)
+    xTrue : np.array, (n,)
         Generated ground-truth source vector.
     """
 
@@ -149,17 +149,17 @@ def generate_M_bias(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[
     rng : np.random.Generator
         Random number generator, threaded through and returned for reproducibility.
     shapeM : tuple(int, int)
-        Shape (p,m) of the SRS matrices.
+        Shape (p,n) of the SRS matrices.
 
     Returns
     -------
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         Generated (unbiased) SRS matrix.
-    M1 : np.array, (p,m)
+    M1 : np.array, (p,n)
         Generated auxiliary matrix for the first bias axis.
-    M2 : np.array, (p,m)
+    M2 : np.array, (p,n)
         Generated auxiliary matrix for the second bias axis.
-    M3 : np.array, (p,m)
+    M3 : np.array, (p,n)
         Generated auxiliary matrix for the third bias axis.
     rng : np.random.Generator
         Same generator instance, returned for chaining into further generate_* calls.
@@ -193,7 +193,7 @@ def generateData_bias(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shapeM: tu
         Bias correction matrix for the third axis (e.g. temporal). Should be
         diagonal - see H1.
     shapeM : tuple(int, int), optional
-        Shape (p,m) of the SRS matrices.
+        Shape (p,n) of the SRS matrices.
         The default is (200,36).
     seed : int, optional
         Seed for the RNG.
@@ -209,15 +209,15 @@ def generateData_bias(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shapeM: tu
     -------
     y : np.array, (p,)
         Generated (biased) measurements.
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         Generated SRS matrix.
-    M1 : np.array, (p,m)
+    M1 : np.array, (p,n)
         Generated auxiliary matrix for the first bias axis.
-    M2 : np.array, (p,m)
+    M2 : np.array, (p,n)
         Generated auxiliary matrix for the second bias axis.
-    M3 : np.array, (p,m)
+    M3 : np.array, (p,n)
         Generated auxiliary matrix for the third bias axis.
-    xTrue : np.array, (m,)
+    xTrue : np.array, (n,)
         Generated ground-truth source vector.
     """
 

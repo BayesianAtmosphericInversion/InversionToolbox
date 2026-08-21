@@ -107,7 +107,7 @@ class BilinearModelUserInterface(ModelUserInterface):
         ----------
         y : np.array, (p,)
             Vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
 
@@ -115,7 +115,7 @@ class BilinearModelUserInterface(ModelUserInterface):
 
         self.M = np.array(M)
         self.p = self.M.shape[0]
-        self.m = self.M.shape[1]
+        self.n = self.M.shape[1]
 
         # Init M_tilde
         self.M_tilde = self.M.copy()
@@ -135,7 +135,7 @@ class BilinearModelUserInterface(ModelUserInterface):
         ----------
         y : np.array, (p,)
             Vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             Data SRS matrix.
         *args, **init_kwargs
             Additional family-specific arguments forwarded to _init_update (e.g.
@@ -167,7 +167,7 @@ class BilinearModelUserInterface(ModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, m)
+        M : np.array, (p, n)
             SRS matrix to predict upon.
             Matrix must match shape with fitted M.
         *args, **predict_kwargs
@@ -301,13 +301,13 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
         ----------
         y : np.array, (p,)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
-        Mh : np.array, (p,m)
+        Mh : np.array, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,m)
+        Mv : np.array, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,m)
+        Mt : np.array, (p,n)
             Time SRS matrix of system.
         """
 
@@ -330,15 +330,15 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         Parameters
         ----------
-        y : np.array, (m,)
+        y : np.array, (p,)
             Vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             Data SRS matrix.
-        Mh : np.array, (p,m)
+        Mh : np.array, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,m)
+        Mv : np.array, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,m)
+        Mt : np.array, (p,n)
             Time SRS matrix of system.
 
         Returns
@@ -430,16 +430,16 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, m)
+        M : np.array, (p, n)
             SRS matrix to predict upon.
             Matrix must match shape with fitted M.
-        Mh : np.array, (p,m)
+        Mh : np.array, (p,n)
             Horizontal SRS matrix.
             Matrix must match shape with fitted M.
-        Mv : np.array, (p,m)
+        Mv : np.array, (p,n)
             Vertical SRS matrix.
             Matrix must match shape with fitted M.
-        Mt : np.array, (p,m)
+        Mt : np.array, (p,n)
             Time SRS matrix.
             Matrix must match shape with fitted M.
 
@@ -450,9 +450,9 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         Returns
         -------
-        y_hat : np.array, (m,)
+        y_hat : np.array, (p,)
             Prediction of y.
-        y_std : np.array, (m,)
+        y_std : np.array, (p,)
             Prediction of standard deviation.
             Plot uncertainty with (y_hat-y_std, y_hat+y_std).
         """

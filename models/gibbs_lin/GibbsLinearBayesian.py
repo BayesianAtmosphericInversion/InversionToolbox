@@ -44,8 +44,8 @@ class GibbsLinearBayesian(LinearBayesianModel):
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
-        x_0 : np.array, (m,) or None, optional
-            Initial guess for x. If passed, _update_x_x0 is called instead of
+        x_0 : np.array, (n,) or None, optional
+            Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
@@ -104,9 +104,9 @@ class GibbsLinearBayesian(LinearBayesianModel):
         ----------
         y : np.array, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (m,m), optional
+        MTM : np.array, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
         omega_hat : double, optional
@@ -141,7 +141,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
             self.x_samples = []
             self.omega_samples = []
         self._init_bilinear_prep(M, MTM=MTM, omega_hat = omega_hat)
-        self._V_est_online = np.zeros((self.m,))
+        self._V_est_online = np.zeros((self.n,))
 
         # Reset convergence-tracking state for this fit() call
         if self._flag_check_convergence:
@@ -172,7 +172,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
                 self._update_L_psi()
 
             # update x (y = Mx), responsible for positivity enforcement. If an
-            # initial guess x_0 was passed, defer to the x_0-aware update instead
+            # prior guess x_0 was passed, defer to the x_0-aware update instead
             # (see _update_x_x0 in child classes).
             if self._x_0 is not None:
                 self._update_x_x0()
@@ -232,7 +232,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
 
@@ -242,7 +242,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         self.MTM = self.M.T @ self.M
         
         self.p = self.M.shape[0]
-        self.m = self.M.shape[1]
+        self.n = self.M.shape[1]
         
         self.omega_hat = 1/np.ndarray.max(self.MTM)
         
@@ -271,16 +271,16 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Parameters
         ----------
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (m,m), optional
+        MTM : np.array, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
         omega_hat : double, optional
             Input omega_hat. If None, calculated as inverse of max of second moment of M.
             The default is None.
         """
-        
+
         self.M = M.copy()
 
         self.MTM = MTM
@@ -309,9 +309,9 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Returns
         -------
-        mu_x : np.array, (m,)
+        mu_x : np.array, (n,)
             expected value of vector x.
-        sigma_x : np.array, (m,m)
+        sigma_x : np.array, (n,n)
             expected value of sigma_x.
         omega_hat : double
             scalar representing accuracy of model (Inverse variance of noise).
@@ -330,7 +330,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Returns
         -------
-        x_samples : list(np.array, (m,))
+        x_samples : list(np.array, (n,))
             estimated samples of vector x.
         omega_samples : list(double)
             estimated samples of omega.

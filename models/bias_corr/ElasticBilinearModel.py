@@ -202,13 +202,13 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         ----------
         y : np.array, (p,)
             Vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
-        Mh : np.array, (p,m)
+        Mh : np.array, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,m)
+        Mv : np.array, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,m)
+        Mt : np.array, (p,n)
             Time SRS matrix of system.
         """
 

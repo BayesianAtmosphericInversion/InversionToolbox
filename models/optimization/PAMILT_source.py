@@ -3,6 +3,7 @@ import numpy as np
 import models.modelUtils as modelUtils
 from models.optimization.GeneralOptimizationX import GeneralOptimizationX
 
+# TODO přejmenovat lambda_tv na lambda_regu
 
 class PAMILT_source(GeneralOptimizationX):
     """
@@ -131,26 +132,26 @@ class PAMILT_source(GeneralOptimizationX):
         ratio (self._current_alpha) to self.alpha at the start of each fit()
         call, so a previous fit's decay (see varying_ratio) doesn't carry over.
 
-        Also validates m > 1: the TV term (modelUtils.gradFwd/gradAdj) takes
+        Also validates n > 1: the TV term (modelUtils.gradFwd/gradAdj) takes
         differences between adjacent elements of x_hat, which is undefined for
         a single-element x_hat -- modelUtils.gradAdj would otherwise raise an
         IndexError deep inside _update_x. Checked once here rather than on
-        every _update_x()/gradAdj() call, since m is fixed for the lifetime of
+        every _update_x()/gradAdj() call, since n is fixed for the lifetime of
         a fit() call and gradAdj is only ever used by this class.
 
         Parameters
         ----------
         y : np.array, (p,)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
 
         super()._init_update(y, M)
-        if self.m <= 1:
+        if self.n <= 1:
             raise ValueError(
-                f"PAMILT_source requires m > 1 (the TV term needs at least 2 "
-                f"source-grid elements to take a difference between); got m={self.m}."
+                f"PAMILT_source requires n > 1 (the TV term needs at least 2 "
+                f"source-grid elements to take a difference between); got n={self.n}."
             )
         self._current_alpha = self.alpha
 

@@ -51,7 +51,7 @@ class ModelUserInterface:
         ----------
         y : np.array, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
         **kwargs
             Additional model-family-specific fit parameters.
@@ -67,9 +67,9 @@ class ModelUserInterface:
 
         Parameters
         ----------
-        M : np.array, (p, m)
+        M : np.array, (p, n)
             SRS matrix to predict upon.
-            Matrix must match at least with m to the matrix model was fitted upon.
+            Matrix must match at least with n to the matrix model was fitted upon.
         """
 
         # Default unimplemented - implemented in child classes
@@ -135,7 +135,7 @@ class ModelUserInterface:
         ----------
         y : np.array, (p,)
             Observed measurements to compare the prediction against.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix to predict upon (see predict()).
         *args, **predict_kwargs
             Additional family-specific arguments forwarded to predict() (e.g.

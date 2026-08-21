@@ -14,7 +14,7 @@ class TrueReleaseModel(LinearBayesianModel):
 
         Parameters
         ----------
-        x_true : np.array, (m,)
+        x_true : np.array, (n,)
             True release (x_true).
         theta_0 : double, optional
             Prior value for theta (used for omega).
@@ -47,7 +47,7 @@ class TrueReleaseModel(LinearBayesianModel):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
         

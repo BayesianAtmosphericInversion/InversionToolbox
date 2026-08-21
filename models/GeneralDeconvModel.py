@@ -87,7 +87,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
 
@@ -125,7 +125,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         ----------
         y : np.array, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
         """
 
@@ -141,9 +141,9 @@ class OptimizationModelUserInterface(ModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, m)
+        M : np.array, (p, n)
             SRS matrix to predict upon.
-            Matrix must match at least with m to the matrix model was fitted upon.
+            Matrix must match at least with n to the matrix model was fitted upon.
 
         Returns
         -------

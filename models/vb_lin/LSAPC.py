@@ -37,8 +37,8 @@ class LSAPC(LinearBayesianModel):
             The default is False.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
-        x_0 : np.array, (m,) or None, optional
-            Initial guess for x. If passed, _update_x_x0 is called instead of
+        x_0 : np.array, (n,) or None, optional
+            Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
@@ -117,20 +117,20 @@ class LSAPC(LinearBayesianModel):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
         
         super()._init_update(y,M)
-        self.V_hat = self.v_0 * np.eye(self.m)
+        self.V_hat = self.v_0 * np.eye(self.n)
         
         # Create L matrix corresponding as describe in LS-APC
-        self.L_hat = np.eye(self.m)
-        self.L_hat[1:,:self.m-1] += self.l_0 * np.diag(np.ones(self.m-1))
+        self.L_hat = np.eye(self.n)
+        self.L_hat[1:,:self.n-1] += self.l_0 * np.diag(np.ones(self.n-1))
         
         # -1 for the absence of l in the last column (slight memory saving)
-        self.sigma_lj_hat = np.zeros(self.m-1)
-        self.psi_hat = np.ones(self.m-1)
+        self.sigma_lj_hat = np.zeros(self.n-1)
+        self.psi_hat = np.ones(self.n-1)
         
         self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T  # + 0 (in general +2nd moment)
         # +0 as tmpLVLT is assumed 0 a priori
@@ -141,8 +141,8 @@ class LSAPC(LinearBayesianModel):
         Method that updates LVLT
         """
 
-        tmpLVLT = np.zeros((self.m, self.m))
-        tmpLVLT[1:,1:] = np.multiply(np.diag(self.sigma_lj_hat), self.V_hat[:self.m-1,:self.m-1])
+        tmpLVLT = np.zeros((self.n, self.n))
+        tmpLVLT[1:,1:] = np.multiply(np.diag(self.sigma_lj_hat), self.V_hat[:self.n-1,:self.n-1])
         self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T + tmpLVLT
 
 
@@ -168,8 +168,8 @@ class LSAPC(LinearBayesianModel):
         """
         
         # Calculates LTxxTL needed for update of V
-        tmpPrep = np.zeros((self.m, self.m))
-        tmpPrep[:self.m-1,:self.m-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self.xxT_hat[1:,1:]))
+        tmpPrep = np.zeros((self.n, self.n))
+        tmpPrep[:self.n-1,:self.n-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self.xxT_hat[1:,1:]))
         bPrep = (self.L_hat.T @ self.xxT_hat @ self.L_hat + tmpPrep)
         
         # update V_hat itself
@@ -184,7 +184,7 @@ class LSAPC(LinearBayesianModel):
         Method that updates L and psi (parameter of variance)
         """
         
-        for j in range(0,self.m-1): 
+        for j in range(0,self.n-1): 
             # update l_j
             self.sigma_lj_hat[j] = 1/(self.V_hat[j,j] * self.xxT_hat[j+1,j+1] + self.psi_hat[j])
             self.L_hat[j+1,j] = self.sigma_lj_hat[j] * (-self.V_hat[j,j] * self.xxT_hat[j,j+1] + self.l_0 * self.psi_hat[j])
@@ -215,7 +215,7 @@ class LSAPC(LinearBayesianModel):
 
     def _update_x_x0(self) -> None:
         """
-        Method that updates x, using the passed initial guess x_0.
+        Method that updates x, using the passed prior guess x_0.
 
         As a result, updates x_hat, xxT_hat, sigma_x_hat
         """
@@ -235,11 +235,11 @@ class LSAPC(LinearBayesianModel):
 
     def _update_V_x0(self) -> None:
         """
-        Method that updates V, using the passed initial guess x_0.
+        Method that updates V, using the passed prior guess x_0.
         """
 
-        tmpPrep = np.zeros((self.m, self.m))
-        tmpPrep[:self.m-1,:self.m-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self._delta_xxT_hat[1:,1:]))
+        tmpPrep = np.zeros((self.n, self.n))
+        tmpPrep[:self.n-1,:self.n-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self._delta_xxT_hat[1:,1:]))
         bPrep = self.L_hat.T @ self._delta_xxT_hat @ self.L_hat + tmpPrep
 
         for j in range(self.V_hat.shape[1]):
@@ -251,10 +251,10 @@ class LSAPC(LinearBayesianModel):
     def _update_L_psi_x0(self) -> None:
         """
         Method that updates L and psi (parameter of variance), using the
-        passed initial guess x_0.
+        passed prior guess x_0.
         """
 
-        for j in range(0, self.m-1):
+        for j in range(0, self.n-1):
             # update l_j
             self.sigma_lj_hat[j] = 1/(self.V_hat[j,j] * self._delta_xxT_hat[j+1,j+1] + self.psi_hat[j])
             self.L_hat[j+1,j] = self.sigma_lj_hat[j] * (-self.V_hat[j,j] * self._delta_xxT_hat[j,j+1] + self.l_0 * self.psi_hat[j])

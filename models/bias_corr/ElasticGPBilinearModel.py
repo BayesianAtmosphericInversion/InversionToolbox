@@ -123,13 +123,13 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         ----------
         y : np.array, (p,)
             Vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             Data SRS matrix.
-        Mh : np.array, (p,m)
+        Mh : np.array, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,m)
+        Mv : np.array, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,m)
+        Mt : np.array, (p,n)
             Time SRS matrix of system.
         train_coordinates : np.array, (p, 4)
             Contains coordinates of measurements: longitude, latitude, start of measurement, end of measurement by columns.
@@ -163,13 +163,13 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         ----------
         y : np.array, (p,)
             Vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
-        Mh : np.array, (p,m)
+        Mh : np.array, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,m)
+        Mv : np.array, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,m)
+        Mt : np.array, (p,n)
             Time SRS matrix of system.
         """
 

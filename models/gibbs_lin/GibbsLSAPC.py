@@ -37,8 +37,8 @@ class GibbsLSAPC(GibbsLinearBayesian):
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
-        x_0 : np.array, (m,) or None, optional
-            Initial guess for x. If passed, _update_x_x0 is called instead of
+        x_0 : np.array, (n,) or None, optional
+            Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
@@ -117,14 +117,14 @@ class GibbsLSAPC(GibbsLinearBayesian):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
         
         super()._init_update(y,M)
-        self.V_hat = self.v_0 * np.eye(self.m)
-        self.L_hat = np.eye(self.m) + self.l_0 * np.eye(self.m, k=-1)
-        self.psi_hat = np.ones(self.m-1)
+        self.V_hat = self.v_0 * np.eye(self.n)
+        self.L_hat = np.eye(self.n) + self.l_0 * np.eye(self.n, k=-1)
+        self.psi_hat = np.ones(self.n-1)
 
 
     def _update_omega(self) -> None:
@@ -147,7 +147,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
 
         LTxxTL_diag = np.diag(self.L_hat.T @ self.x_hat @ self.x_hat.T @ self.L_hat)
 
-        for j in range(0,self.m):
+        for j in range(0,self.n):
             alpha_j = self.alpha_0 + 1/2
             # beta_j = self.beta_0 + 1/2 * np.sum(np.multiply(self.x_hat[j:,:].reshape(-1,1) @ self.x_hat[j:,:].reshape(-1,1).T,
                                                             # self.L_hat[j:,j].reshape(-1,1) @ self.L_hat[j:,j].reshape(-1,1).T))
@@ -163,7 +163,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
         """
         Method that updates L and psi (parameter of variance)
         """
-        for j in range(0,self.m-1):
+        for j in range(0,self.n-1):
             # update l_j
             sigma_Lj = 1/(self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j+1,0] + self.psi_hat[j])
             mu_Lj = sigma_Lj * (-self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j,0] + self.l_0 * self.psi_hat[j])
@@ -184,13 +184,13 @@ class GibbsLSAPC(GibbsLinearBayesian):
         """
         
         # Prep vector to save results to
-        mu_x = np.zeros((self.m, 1))
+        mu_x = np.zeros((self.n, 1))
 
         # precompute LVLT
         LVLT = self.L_hat @ self.V_hat @ self.L_hat.T
 
         # Update each element of x
-        for j in range(self.m):
+        for j in range(self.n):
             if j == 0:
                 # First iter set remainder (needed for update)
                 yRemainder = np.copy(self.y)
@@ -241,13 +241,13 @@ class GibbsLSAPC(GibbsLinearBayesian):
 
     def _update_V_x0(self) -> None:
         """
-        Method that updates V, using the passed initial guess x_0.
+        Method that updates V, using the passed prior guess x_0.
         """
 
         delta_x = self.x_hat - self._x_0
         LTdeltaXSq_diag = np.diag(self.L_hat.T @ delta_x @ delta_x.T @ self.L_hat)
 
-        for j in range(0,self.m):
+        for j in range(0,self.n):
             alpha_j = self.alpha_0 + 1/2
             beta_j = self.beta_0
             if LTdeltaXSq_diag[j] > 0:
@@ -260,11 +260,11 @@ class GibbsLSAPC(GibbsLinearBayesian):
     def _update_L_psi_x0(self) -> None:
         """
         Method that updates L and psi (parameter of variance), using the
-        passed initial guess x_0.
+        passed prior guess x_0.
         """
 
         delta_x = self.x_hat - self._x_0
-        for j in range(0,self.m-1):
+        for j in range(0,self.n-1):
             # update l_j
             sigma_Lj = 1/(self.V_hat[j,j] * delta_x[j+1,0]* delta_x[j+1,0] + self.psi_hat[j])
             mu_Lj = sigma_Lj * (-self.V_hat[j,j] * delta_x[j+1,0] * delta_x[j,0] + self.l_0 * self.psi_hat[j])
@@ -279,13 +279,13 @@ class GibbsLSAPC(GibbsLinearBayesian):
 
     def _update_x_x0(self) -> None:
         """
-        Method that updates x, using the passed initial guess x_0.
+        Method that updates x, using the passed prior guess x_0.
 
         As a result, updates x_hat
         """
 
         # Prep vector to save results to
-        mu_x = np.zeros((self.m, 1))
+        mu_x = np.zeros((self.n, 1))
 
         # L_hat/V_hat are fixed for the duration of this sweep (only _update_L_psi_x0/
         # _update_V_x0 touch them) -- compute LVLT and LVLT @ x_0 once instead of once per j.
@@ -293,7 +293,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
         LVLT_x0 = LVLT @ self._x_0
 
         # Update each element of x
-        for j in range(self.m):
+        for j in range(self.n):
             if j == 0:
                 # First iter set remainder (needed for update)
                 yRemainder = np.copy(self.y)

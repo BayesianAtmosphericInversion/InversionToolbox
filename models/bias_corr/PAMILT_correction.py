@@ -246,7 +246,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         ----------
         y : np.array, (p,)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
 
@@ -264,7 +264,7 @@ class PAMILT_correction(BilinearModelUserInterface):
             )
 
         with np.errstate(divide="ignore", invalid="ignore"):
-            raw_kernel = y_flat / (self.M @ np.ones(self.m))
+            raw_kernel = y_flat / (self.M @ np.ones(self.n))
         raw_kernel = np.nan_to_num(raw_kernel, nan=0.0, posinf=0.0, neginf=0.0)
 
         # initial normalization targets center=1 (a canonical)
@@ -313,7 +313,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         ----------
         y : np.array, (p,)
             measurements, assumed: y = W*M*x + epsilon.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
         """
 
@@ -382,7 +382,7 @@ class PAMILT_correction(BilinearModelUserInterface):
 
         Returns
         -------
-        x_hat : np.array, (m,)
+        x_hat : np.array, (n,)
             Estimated release profile (point estimate).
         h_hat : np.array, (p,)
             Estimated correction coefficients (diag(W) in the article).
@@ -403,7 +403,7 @@ class PAMILT_correction(BilinearModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, m)
+        M : np.array, (p, n)
             SRS matrix to predict upon.
             Matrix must match shape with fitted M.
 

@@ -87,30 +87,14 @@ def getScalingFactorGibbs(y_in: np.ndarray, M_in: np.ndarray) -> float:
 def dropZeroColumns(M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
     """
     Identify and drop all-zero columns of M_in (source-grid cells with zero
-    sensitivity across every measurement -- unidentifiable from the data, and
+    sensitivity across every measurement - unidentifiable from the data, and
     a known cause of Gibbs-sampling collapse).
-
-    This replaces GibbsLinearBayesian's old, now-removed skip_zero_columns
-    constructor flag, which had a shape-mismatch bug when the model was used
-    as a bias_corr model_inner (i.e. fit with skip_standard_init=True on outer
-    iterations after the first): it only determined which columns were zero
-    once, in _init_update -- but a bilinear outer loop's M_tilde changes every
-    outer iteration (e.g. ElasticBilinearModel's additive Hh/Hv/Ht corrections
-    can turn a column that was zero in the original M non-zero, or vice versa),
-    while _init_bilinear_prep kept re-trimming every new M_tilde down to that
-    same, now-stale set of columns. Meanwhile _fittedValues() re-inflated
-    x_hat back to the FULL column count for the warm-start read at the top of
-    fit()'s skip_standard_init=True branch -- so the (stale-)trimmed M and the
-    re-inflated x_hat ended up with mismatched shapes the moment they were
-    combined inside the fit loop. Pre-trimming here, once, before the model is
-    ever called, means it never sees a zero column in the first place, so that
-    mismatch cannot occur.
 
     Parameters
     ----------
-    M_in : np.array, (p,m)
+    M_in : np.array, (p,n)
         SRS matrix whose all-zero columns should be dropped.
-    *args : np.array, (p,m)
+    *args : np.array, (p,n)
         Additional matrices sharing M_in's column layout (e.g. Mh, Mv, Mt for
         the Elastic bilinear family) to drop the same columns from.
 
@@ -124,7 +108,7 @@ def dropZeroColumns(M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ..
     M : np.array, (p,k)
         M_in with its all-zero columns removed.
     cols_keep : np.array, (k,)
-        Indices (into the original m columns) of the columns that were kept --
+        Indices (into the original n columns) of the columns that were kept --
         pass this to restoreZeroColumns() to map a fitted result back to the
         original, untrimmed width.
     *args : np.array, (p,k)
@@ -143,10 +127,10 @@ def dropZeroColumns(M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ..
     return (M, cols_keep) + trimmed_args
 
 
-def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -> np.ndarray:
+def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, n_full: int) -> np.ndarray:
     """
     Undo dropZeroColumns() on a fitted result: map a vector or covariance
-    matrix computed on the trimmed k columns back to the original m-wide
+    matrix computed on the trimmed k columns back to the original n-wide
     layout, filling the dropped (all-zero, unidentifiable) columns with 0 --
     the same padding GibbsLinearBayesian's old skip_zero_columns=True used to
     do internally in _fittedValues() (see dropZeroColumns()).
@@ -159,8 +143,8 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
         2D as a covariance-like matrix.
     cols_keep : np.array, (k,)
         Indices returned by dropZeroColumns(), identifying which of the
-        original m columns these k entries/rows correspond to.
-    m_full : int
+        original n columns these k entries/rows correspond to.
+    n_full : int
         Width to restore to (M_in.shape[1] from the original,
         pre-dropZeroColumns() matrix).
 
@@ -171,16 +155,16 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
     Returns
     -------
-    np.array, (m_full,) or (m_full, m_full)
-        fitted re-inflated to width m_full, with 0s at the dropped columns
+    np.array, (n_full,) or (n_full, n_full)
+        fitted re-inflated to width n_full, with 0s at the dropped columns
         (and, for the 2D case, 0s at every row/col touching a dropped column).
     """
 
     if fitted.ndim == 1:
-        full = np.zeros(m_full)
+        full = np.zeros(n_full)
         full[cols_keep] = fitted
     elif fitted.ndim == 2:
-        full = np.zeros((m_full, m_full))
+        full = np.zeros((n_full, n_full))
         full[np.ix_(cols_keep, cols_keep)] = fitted
     else:
         raise ValueError(f"fitted must be 1D or 2D, got {fitted.ndim}D")
@@ -193,9 +177,7 @@ def scalePAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndar
     """
     Scale both y and M by M's own maximum absolute value. For use with PAMILT, whose
     lambda_tv/center_c defaults are calibrated against an M with max entry ~1
-    (matching the MATLAB reference's lbfgsscale preprocessing:
-    ETEX_PAMILT_clean.m, lbfgsscale = 1/max(sanmen2dsys(:)); A =
-    W*sanmen2dsys*lbfgsscale). Real dispersion matrices can otherwise have entries
+    Real dispersion matrices can otherwise have entries
     many orders of magnitude below 1, which silently starves the data-fit gradient
     relative to the regularization terms.
 
@@ -203,21 +185,21 @@ def scalePAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndar
     max(y). But like scaleData, y and M are divided by the SAME factor here, so a
     fitted x_hat comes back directly in original units: for any scalar k, dividing
     both sides of y = W@M@x by k leaves x unchanged (y/k = W@(M/k)@x), so no
-    un-scaling step is needed on the result -- unlike an M-only scaling, which
+    un-scaling step is needed on the result - unlike an M-only scaling, which
     would require dividing the fitted x_hat back by the same factor.
 
     Parameters
     ----------
     y_in : np.array, (p,)
         Measurements to scale.
-    M_in : np.array, (p,m)
+    M_in : np.array, (p,n)
         SRS matrix to scale.
 
     Returns
     -------
     y : np.array, (p,)
         y_in divided by the maximum absolute value of M_in.
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         M_in divided by its own maximum absolute value.
     """
 
@@ -235,7 +217,7 @@ def getScalingFactorPAMILT(M_in: np.ndarray) -> float:
 
     Parameters
     ----------
-    M_in : np.array, (p,m)
+    M_in : np.array, (p,n)
         SRS matrix.
 
     Returns
@@ -262,7 +244,7 @@ def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
     ----------
     y_in : np.array, (p,)
         Measurements (e.g. y_PAMILT, or y as passed to PAMILT_correction.fit()).
-    M_in : np.array, (p,m)
+    M_in : np.array, (p,n)
         SRS matrix to select lambda_tv on (e.g. M_PAMILT, the plain matrix --
         not a kernel-corrected M_tilde).
 
@@ -276,3 +258,51 @@ def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
     lambda_tv = modelUtils.gcv(U, s, y_in.reshape(-1))
 
     return lambda_tv
+
+
+def subtractBackgroundMeasurements(y_in, y_bg):
+    """
+    Subtract background y_bg from measurements y_in.
+    Note: it is best done as the first thing before scaling y_in.
+
+    Parameters
+    ----------
+    y_in : np.array, (p,)
+        Measurements with background.
+    y_bg : np.array, (p,)
+        Background of measurements y_in.
+    
+    Returns
+    -------
+    y : np.array, (p,)
+        y_in with y_bg subtracted (y_in - y_bg).
+    """
+
+    return y_in - y_bg
+
+
+def whiteningMeasurementsObservationErr(y_in, M_in, R_obs):
+    """
+    Whitening utilizing observation-error covariance matrix R_obs.
+    Whitening is applied to y_in and M_in to ensure x_hat has the same scale.
+
+    Parameters
+    ----------
+    y_in : np.array, (p,)
+        Measurements to whiten.
+    M_in : np.array, (p,n)
+        SRS matrix to whiten.
+
+    Returns
+    -------
+    y : np.array, (p,)
+        y_in whiten via R_obs.
+    M : np.array, (p,n)
+        M_in whiten via R_obs.
+    """
+
+    R_scale = np.linalg.inv(R_obs)
+    y = R_scale @ y_in
+    M = R_scale @ M_in
+
+    return y, M

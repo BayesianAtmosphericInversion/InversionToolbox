@@ -37,8 +37,8 @@ class Ridge(LinearBayesianModel):
             The default is False.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
-        x_0 : np.array, (m,) or None, optional
-            Initial guess for x. If passed, _update_x_x0 is called instead of
+        x_0 : np.array, (n,) or None, optional
+            Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
@@ -104,12 +104,12 @@ class Ridge(LinearBayesianModel):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
-        
+
         super()._init_update(y,M)
-        self.V_hat = self.v_0 * np.eye(self.m)
+        self.V_hat = self.v_0 * np.eye(self.n)
 
 
     def _update_x(self) -> None:
@@ -133,15 +133,15 @@ class Ridge(LinearBayesianModel):
         Method that updates V
         """
 
-        alpha = self.alpha_0 + self.m/2
+        alpha = self.alpha_0 + self.n/2
 
         # Calculate beta - it contains all beta_j from Sparse summed together
         beta = self.beta_0
-        for j in range(self.m):
+        for j in range(self.n):
             beta += 1/2 * self.xxT_hat[j, j]
 
         # Update entire V_hat
-        self.V_hat = (alpha/beta) * np.eye(self.m)
+        self.V_hat = (alpha/beta) * np.eye(self.n)
 
 
     def _update_omega(self) -> None:
@@ -158,7 +158,7 @@ class Ridge(LinearBayesianModel):
 
     def _update_x_x0(self) -> None:
         """
-        Method that updates x, using the passed initial guess x_0.
+        Method that updates x, using the passed prior guess x_0.
 
         As a result, updates x_hat, xxT_hat, sigma_x_hat
         """
@@ -177,15 +177,15 @@ class Ridge(LinearBayesianModel):
 
     def _update_V_x0(self) -> None:
         """
-        Method that updates V, using the passed initial guess x_0.
+        Method that updates V, using the passed prior guess x_0.
 
         Note: in articles marked as Upsilon.
         """
 
-        alpha = self.alpha_0 + self.m/2
+        alpha = self.alpha_0 + self.n/2
 
         # Calculate beta - it contains all beta_j from Sparse summed together
         beta = self.beta_0 + 1/2 * np.trace(self._delta_xxT_hat)
 
         # Update entire V_hat
-        self.V_hat = (alpha/beta) * np.eye(self.m)
+        self.V_hat = (alpha/beta) * np.eye(self.n)

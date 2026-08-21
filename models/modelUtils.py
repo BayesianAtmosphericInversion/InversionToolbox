@@ -15,9 +15,9 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
 
     Parameters
     ----------
-    muVec : np.array, (m,)
+    muVec : np.array, (n,)
         vector of expected value.
-    covDiag : np.array, (m,)
+    covDiag : np.array, (n,)
         vector of diagonal of covariance matrix.
     a : double/-np.inf
         scalar representing lower bound.
@@ -26,12 +26,12 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
 
     Returns
     -------
-    firstMoments : np.array, (m,)
+    firstMoments : np.array, (n,)
         translated first moments of truncated normal distribution.
-    secondMoments : np.array, (m,)
+    secondMoments : np.array, (n,)
         translated second moments of truncated normal distribution.
     """
-    
+
     # Threshold for stability, changes the calculation if further than threshold
     stabilityConstant = 3
     
@@ -155,19 +155,19 @@ def normalToPositive(muVec: np.ndarray, covDiag: np.ndarray) -> tuple[np.ndarray
 
     Parameters
     ----------
-    muVec : np.array, (m,)
+    muVec : np.array, (n,)
         vector of expected value.
-    covDiag : np.array, (m,)
+    covDiag : np.array, (n,)
         vector of diagonal of covariance matrix.
 
     Returns
     -------
-    firstMoments : np.array, (m,)
+    firstMoments : np.array, (n,)
         translated first moments of truncated normal distribution.
-    secondMoments : np.array, (m,)
+    secondMoments : np.array, (n,)
         translated second moments of truncated normal distribution.
     """
-    
+
     return translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, 0, np.inf)
 
 
@@ -183,7 +183,7 @@ def clip_covariance_diag(sigma_hat: np.ndarray, mode: str,
 
     Parameters
     ----------
-    sigma_hat : np.array, (m,m)
+    sigma_hat : np.array, (n,n)
         Covariance matrix whose diagonal should be non-negative.
     mode : {"warn", "silent", "off"}
         "warn" clips and raises a RuntimeWarning if any entry was below `floor`.
@@ -200,7 +200,7 @@ def clip_covariance_diag(sigma_hat: np.ndarray, mode: str,
 
     Returns
     -------
-    sigma_hat : np.array, (m,m)
+    sigma_hat : np.array, (n,n)
         Same matrix, with its diagonal clipped in-place according to mode.
     """
 
@@ -236,16 +236,16 @@ def positivity_sigma_correction(muHat: np.ndarray, varHat: np.ndarray, varHatPre
 
     Parameters
     ----------
-    muHat : np.array, (m,)
+    muHat : np.array, (n,)
         firstMoments from translateMomentsNormalToTruncatedNormalVector.
-    varHat : np.array, (m,m)
+    varHat : np.array, (n,n)
         covariance matrix constructed from moments from translateMomentsNormalToTruncatedNormalVector.
-    varHatPrep : np.array, (m,m)
+    varHatPrep : np.array, (n,n)
         original covariance matrix (input to translateMomentsNormalToTruncatedNormalVector).
 
     Returns
     -------
-    sm_hat : np.array, (m, m)
+    sm_hat : np.array, (n, n)
         matrix corrected for sigma of the second moment.
     """
     
@@ -729,7 +729,7 @@ def recoverGCVLambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndar
 
     Parameters
     ----------
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         System matrix (e.g. M_PAMILT).
     b : np.array, (p,)
         Right-hand side to fit (e.g. y).

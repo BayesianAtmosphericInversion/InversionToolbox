@@ -45,8 +45,8 @@ class BayesianModelUseInterface(ModelUserInterface):
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity.
             The default is True.
-        x_0 : np.array, (m,) or None, optional
-            Initial guess for x. If passed, _update_x_x0 is called instead of
+        x_0 : np.array, (n,) or None, optional
+            Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
@@ -144,9 +144,9 @@ class BayesianModelUseInterface(ModelUserInterface):
         ----------
         y : np.array, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (m,m), optional
+        MTM : np.array, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             Used for bilinear model (second moment of M_tilde).
             The default is None.
@@ -176,7 +176,7 @@ class BayesianModelUseInterface(ModelUserInterface):
             # Cumulative iteration counter
             self._fit_iter += 1
 
-            # update x (y = Mx). If an initial guess x_0 was passed, defer to the
+            # update x (y = Mx). If an prior guess x_0 was passed, defer to the
             # x_0-aware update instead (see _update_x_x0 in child classes).
             if self._x_0 is not None:
                 self._update_x_x0()
@@ -243,9 +243,9 @@ class BayesianModelUseInterface(ModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, m)
+        M : np.array, (p, n)
             SRS matrix to predict upon.
-            Matrix must match at least with m to the matrix model was fitted upon.
+            Matrix must match at least with n to the matrix model was fitted upon.
 
         Raises
         ------
@@ -301,8 +301,8 @@ class LinearBayesianModel(BayesianModelUseInterface):
             The default is False.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
-        x_0 : np.array, (m,) or None, optional
-            Initial guess for x. If passed, _update_x_x0 is called instead of
+        x_0 : np.array, (n,) or None, optional
+            Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
@@ -375,7 +375,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         ----------
         y : np.array, (p,1)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
 
@@ -386,7 +386,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         self.V_hat = np.eye(M.shape[1])
 
         self.p = self.M.shape[0]
-        self.m = self.M.shape[1]
+        self.n = self.M.shape[1]
 
         self.omega_hat = 1/np.ndarray.max(self.MTM)
 
@@ -406,9 +406,9 @@ class LinearBayesianModel(BayesianModelUseInterface):
 
         Parameters
         ----------
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (m,m), optional
+        MTM : np.array, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
         omega_hat : double, optional
@@ -432,9 +432,9 @@ class LinearBayesianModel(BayesianModelUseInterface):
 
         Returns
         -------
-        mu_x : np.array, (m,)
+        mu_x : np.array, (n,)
             expected value of vector x.
-        sigma_x : np.array, (m,m)
+        sigma_x : np.array, (n,n)
             expected value of sigma_x.
         omega_hat : double
             scalar representing accuracy of model (Inverse variance of noise).
@@ -511,7 +511,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
 
     def _update_x_x0(self) -> None:
         """
-        Method that updates x, using the passed initial guess x_0.
+        Method that updates x, using the passed prior guess x_0.
         """
 
         # Default unimplemented - implemented in child classes
@@ -520,7 +520,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
 
     def _update_V_x0(self) -> None:
         """
-        Method that updates V, using the passed initial guess x_0.
+        Method that updates V, using the passed prior guess x_0.
         """
 
         # Default unimplemented - implemented in child classes
@@ -529,7 +529,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
 
     def _update_L_psi_x0(self) -> None:
         """
-        Method that updates L and psi, using the passed initial guess x_0.
+        Method that updates L and psi, using the passed prior guess x_0.
         """
 
         # Default unimplemented - implemented in child classes

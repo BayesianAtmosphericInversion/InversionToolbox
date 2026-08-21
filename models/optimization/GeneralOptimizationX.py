@@ -94,7 +94,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         self._early_stop_flag = early_stop_flag
 
         self.y, self.M = None, None
-        self.p, self.m = None, None
+        self.p, self.n = None, None
         self.x_hat = None
         self.MTM = None
         self.xxT_hat = None
@@ -122,13 +122,13 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         ----------
         y : np.array, (p,)
             vector of measurements.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system.
         """
 
         self.y = np.array(y).reshape(-1)
         self.M = np.array(M)
-        self.p, self.m = M.shape
+        self.p, self.n = M.shape
 
         if self._lambda_tv_requested is None:
             # Default GCV selection by original author
@@ -137,7 +137,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         else:
             self.lambda_tv = self._lambda_tv_requested
 
-        self.x_hat = np.zeros(self.m)
+        self.x_hat = np.zeros(self.n)
         # -1 so the loop's pre-increment counts iter correctly
         self._fit_iter = -1
 
@@ -151,9 +151,9 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix of system (current outer-loop-corrected matrix).
-        MTM : np.array, (m,m), optional
+        MTM : np.array, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
         omega_hat : double, optional
@@ -162,7 +162,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         """
 
         self.M = M
-        self.p, self.m = self.M.shape
+        self.p, self.n = self.M.shape
 
         self.MTM = MTM
         if self.MTM is None:
@@ -196,16 +196,16 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         Returns
         -------
-        x_hat : np.array, (m,)
+        x_hat : np.array, (n,)
             Estimated release profile (point estimate).
-        sigma_x_hat : np.array, (m,m)
+        sigma_x_hat : np.array, (n,n)
             Fixed zero placeholder -- not a real covariance.
         reg_value : float
             Value of the regularization term at x_hat (see _regularization_value()).
             0.0 for models with no regularization term.
         """
 
-        return self.x_hat, np.zeros((self.m, self.m)), self._regularization_value()
+        return self.x_hat, np.zeros((self.n, self.n)), self._regularization_value()
 
 
     def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
@@ -217,9 +217,9 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         ----------
         y : np.array, (p,)
             measurements, assumed: y = M*x + epsilon.
-        M : np.array, (p,m)
+        M : np.array, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (m,m), optional
+        MTM : np.array, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
         omega_hat : double, optional
@@ -339,9 +339,9 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, m)
+        M : np.array, (p, n)
             SRS matrix to predict upon.
-            Matrix must match at least with m to the matrix model was fitted upon.
+            Matrix must match at least with n to the matrix model was fitted upon.
 
         Returns
         -------

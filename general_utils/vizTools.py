@@ -344,9 +344,9 @@ def plot_pamilt(x_hat: np.ndarray,
 
     Parameters
     ----------
-    x_hat : np.array (m,)
+    x_hat : np.array (n,)
         Estimation of x (point estimate, no covariance).
-    x_hat_history : list of np.array (m,)
+    x_hat_history : list of np.array (n,)
         Historic values of x_hat across fit iterations (e.g. model.getHistory()["x_hat"]),
         used for the ||x_hat||_1 development plot.
     y_observed : np.array (p,)
@@ -359,7 +359,7 @@ def plot_pamilt(x_hat: np.ndarray,
     title_plot : string, optional
         Title of the main plot.
         The default is "Estimate of x".
-    x_true : np.array (m,), optional
+    x_true : np.array (n,), optional
         x_true to plot for comparison with x_hat if passed.
         The default is None.
     data_fit_low_lim : double, optional
@@ -474,7 +474,7 @@ def plot_gcv(M: np.ndarray, y: np.ndarray,
 
     Parameters
     ----------
-    M : np.array, (p,m)
+    M : np.array, (p,n)
         System matrix (e.g. M_PAMILT).
     y : np.array, (p,)
         Right-hand side (measurements).

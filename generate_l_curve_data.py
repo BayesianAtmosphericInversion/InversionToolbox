@@ -47,7 +47,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
     Returns
     -------
     y : np.array, (p,)
-    M, Mh, Mv, Mt : np.array, (p, m)
+    M, Mh, Mv, Mt : np.array, (p, n)
         Scaled measurement vector and SRS matrices.
     coords : np.array, (p, 4)
         Measurement coordinates (lon, lat, time start, time end).
