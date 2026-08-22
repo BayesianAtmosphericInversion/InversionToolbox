@@ -10,7 +10,7 @@ import numpy as np
 # sys.path when this script is run from inside ETEX_FLEXPART.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from general_utils.loadFlexpart import load_flexpart_source_receptor
+from general_utils.loadFlexpart import loadFlexpartSRS
 
 if __name__ == "__main__":
     flexpart_output_dir = "/home/ulias-mic/utia/workspace/ETEX_box/ETEXI/OUT"
@@ -22,7 +22,7 @@ if __name__ == "__main__":
     source_lon = -2.01
     source_lat = 48.06
 
-    y, M = load_flexpart_source_receptor(
+    y, M = loadFlexpartSRS(
         flexpart_output_dir,
         measurement_csv_path,
         source_lon,
