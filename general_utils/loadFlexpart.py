@@ -12,7 +12,7 @@ _MASS_UNIT_TO_NG = {"ng": 1.0, "ug": 1e3, "mg": 1e6, "g": 1e9, "kg": 1e12}
 _FLUX_DENSITY_SUFFIX = "/m2/s"
 
 
-def load_flexpart_source_receptor(
+def loadFlexpartSRS(
     flexpart_output_dir: str,
     measurement_csv_path: str,
     source_lon: float,

@@ -3,7 +3,7 @@ import numpy as np
 
 # This file provides simple synthetic data generation functions used to provide a test of funtionality
 
-def generate_xTrue(rng: np.random.Generator, shapeM: tuple[int, int], positive: bool) -> tuple[np.ndarray, np.random.Generator]:
+def generateGroundTruth(rng: np.random.Generator, shapeM: tuple[int, int], positive: bool) -> tuple[np.ndarray, np.random.Generator]:
     """
     Generate a synthetic ground-truth source vector xTrue.
 
@@ -24,7 +24,7 @@ def generate_xTrue(rng: np.random.Generator, shapeM: tuple[int, int], positive: 
     xTrue : np.array, (n,)
         Generated ground-truth source vector.
     rng : np.random.Generator
-        Same generator instance, returned for chaining into further generate_* calls.
+        Same generator instance, returned for chaining into further generate* calls.
     """
 
     V = np.eye(shapeM[1]) * 1e-1
@@ -34,7 +34,7 @@ def generate_xTrue(rng: np.random.Generator, shapeM: tuple[int, int], positive: 
     return xTrue, rng
 
 
-def generate_M(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.ndarray, np.random.Generator]:
+def generateSRS(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.ndarray, np.random.Generator]:
     """
     Generate a synthetic SRS matrix M with elements drawn uniformly from [0, 10).
 
@@ -50,7 +50,7 @@ def generate_M(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.nd
     M : np.array, (p,n)
         Generated SRS matrix.
     rng : np.random.Generator
-        Same generator instance, returned for chaining into further generate_* calls.
+        Same generator instance, returned for chaining into further generate* calls.
     """
 
     M = 10 * rng.random(shapeM)
@@ -58,7 +58,7 @@ def generate_M(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.nd
     return M, rng
 
 
-def generate_y(rng: np.random.Generator, xTrue: np.ndarray, M: np.ndarray, noiseVar: float) -> tuple[np.ndarray, np.random.Generator]:
+def generateMeasurements(rng: np.random.Generator, xTrue: np.ndarray, M: np.ndarray, noiseVar: float) -> tuple[np.ndarray, np.random.Generator]:
     """
     Generate synthetic measurements y = Mx (+ Gaussian noise).
 
@@ -79,7 +79,7 @@ def generate_y(rng: np.random.Generator, xTrue: np.ndarray, M: np.ndarray, noise
     y : np.array, (p,)
         Generated measurements.
     rng : np.random.Generator
-        Same generator instance, returned for chaining into further generate_* calls.
+        Same generator instance, returned for chaining into further generate* calls.
     """
 
     yTrue = M @ xTrue
@@ -96,7 +96,8 @@ def generateData(shapeM: tuple[int, int] = (200,36), seed: int = 5641891, noiseV
     """
     Generate a full synthetic dataset (y, M, xTrue).
 
-    Convenience wrapper around generate_xTrue, generate_M and generate_y using a single seed.
+    Convenience wrapper around generateGroundTruth, generateSRS and generateMeasurements
+    using a single seed.
 
     Parameters
     ----------
@@ -127,19 +128,19 @@ def generateData(shapeM: tuple[int, int] = (200,36), seed: int = 5641891, noiseV
     rng = np.random.default_rng(seed=seed)
     
     # generate xTrue
-    xTrue, rng = generate_xTrue(rng, shapeM, positive)
-    
+    xTrue, rng = generateGroundTruth(rng, shapeM, positive)
+
     # generate M
-    M, rng = generate_M(rng, shapeM)
-    
+    M, rng = generateSRS(rng, shapeM)
+
     # generate y
-    y, rng = generate_y(rng, xTrue, M, noiseVar)
-    
+    y, rng = generateMeasurements(rng, xTrue, M, noiseVar)
+
     # return
     return y, M, xTrue
 
 
-def generate_M_bias(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.random.Generator]:
+def generateBiasedSRS(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.random.Generator]:
     """
     Generate a synthetic SRS matrix M together with 3 auxiliary matrices (M1, M2, M3)
     used to construct a biased SRS matrix (M + H1@M1 + H2@M2 + H3@M3).
@@ -162,7 +163,7 @@ def generate_M_bias(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[
     M3 : np.array, (p,n)
         Generated auxiliary matrix for the third bias axis.
     rng : np.random.Generator
-        Same generator instance, returned for chaining into further generate_* calls.
+        Same generator instance, returned for chaining into further generate* calls.
     """
 
     M = 10 * rng.random(shapeM)
@@ -173,14 +174,14 @@ def generate_M_bias(rng: np.random.Generator, shapeM: tuple[int, int]) -> tuple[
     return M, M1, M2, M3, rng
 
 
-def generateData_bias(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shapeM: tuple[int, int] = (200,36),
+def generateBiasedData(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shapeM: tuple[int, int] = (200,36),
                       seed: int = 5641891, noiseVar: float = 0,
                       positive: bool = True) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Generate a full synthetic biased dataset (y, M, M1, M2, M3, xTrue).
 
-    Convenience wrapper around generate_xTrue, generate_M_bias and generate_y; measurements
-    are generated from the biased SRS matrix M + H1@M1 + H2@M2 + H3@M3.
+    Convenience wrapper around generateGroundTruth, generateBiasedSRS and generateMeasurements;
+    measurements are generated from the biased SRS matrix M + H1@M1 + H2@M2 + H3@M3.
 
     Parameters
     ----------
@@ -225,13 +226,13 @@ def generateData_bias(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shapeM: tu
     rng = np.random.default_rng(seed=seed)
     
     # generate xTrue
-    xTrue, rng = generate_xTrue(rng, shapeM, positive)
-    
+    xTrue, rng = generateGroundTruth(rng, shapeM, positive)
+
     # generate M
-    M, M1, M2, M3, rng = generate_M_bias(rng, shapeM)
-    
+    M, M1, M2, M3, rng = generateBiasedSRS(rng, shapeM)
+
     # generate y
-    y, rng = generate_y(rng, xTrue, M+H1@M1+H2@M2+H3@M3, noiseVar)
-    
+    y, rng = generateMeasurements(rng, xTrue, M+H1@M1+H2@M2+H3@M3, noiseVar)
+
     # return
     return y, M, M1, M2, M3, xTrue

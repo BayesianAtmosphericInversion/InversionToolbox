@@ -581,25 +581,25 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     Create a plot of predicted shifts over the domain of interest.
 
     Parameters
-    ---------
+    ----------
     longitudes : np.array(p)
         longitudes of the measurements locations.
-    latitudes : np.array(p) 
+    latitudes : np.array(p)
         latitudes of the measurements locations.
-    times : np.array(p, 2)  
+    times : np.array(p, 2)
         time intervals of the measurements, first column is start, second end of the interval.
     y_observed : np.array(p,)
         observed values for the measurements.
     tm_int : np.array(2,)
         time interval of the prediction.
-    lat_min : float
-        smallest latitude of the domain.
-    lat_max : float
-        largest latitude of the domain.
     lon_min : float
         smallest longitude of the domain.
     lon_max : float
         largest longitude of the domain.
+    lat_min : float
+        smallest latitude of the domain.
+    lat_max : float
+        largest latitude of the domain.
     xstar : np.array(n, 4)
         spatio-temporal coordinates of the grid.
     hs : tuple of np.array(n, 1)
@@ -700,7 +700,7 @@ def _map_plot(ax: Axes,
     Plots the shifts into provided Axes object.
 
     Parameters
-    ------------
+    ----------
     ax : Axes
         the axes object where shifts should be plotted.
     hs_i : np.array
