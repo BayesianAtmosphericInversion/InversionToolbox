@@ -1,0 +1,21 @@
+# InversionToolbox — Python dependencies
+# Generated from imports in models/, general_utils/, runEtex*.py and the
+# walkthrough-*.ipynb notebooks; versions match the utiaTB conda env.
+#
+# Requires Python >= 3.11 (uses typing.Self, PEP 673).
+
+# --- Core (models/, general_utils/, runEtex*.py) ---
+numpy>=2.3.1
+scipy>=1.16.0
+matplotlib>=3.11.0
+pandas>=2.3.3
+h5py>=3.16.0
+tqdm>=4.68.2
+
+# --- Optional: only needed by the ETEX FLEXPART geographic plotting method ---
+# (soft dependency — see InversionToolbox/README.md)
+cartopy>=0.25.0
+
+# --- Notebook execution (walkthrough-*.ipynb demos) ---
+jupyterlab>=4.5.9
+ipykernel>=7.2.0
