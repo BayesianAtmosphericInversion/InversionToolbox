@@ -255,11 +255,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
             # LSQ
             self.x_hat = lsq_linear(self.M,y.reshape(-1)).x.reshape(-1,1)
 
-        # -1 so the loop's pre-increment (self._fit_iter += 1, see fit()) lands on 0 for
-        # the very first update, matching the standalone iter_i=0..iter_count-1 numbering.
-        # Only reset here (i.e. only when skip_standard_init=False), so _fit_iter keeps
-        # accumulating across repeated fit() calls when used as an inner model (see fit()'s
-        # skip_standard_init / _init_bilinear_prep, e.g. inside ElasticBilinearModel).
+        # -1 so the loop's pre-increment (self._fit_iter += 1, see fit()) lands on 0
         self._fit_iter = -1
 
 

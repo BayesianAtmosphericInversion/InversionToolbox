@@ -345,11 +345,6 @@ def whiteningMeasurementsObservationErr(y_in: np.ndarray, M_in: np.ndarray,
     Whitening utilizing observation-error covariance matrix R_obs.
     Whitening is applied to y_in and M_in to ensure x_hat has the same scale.
 
-    Uses R_obs's Cholesky factor L (R_obs = L @ L.T) rather than R_obs itself: the
-    whitening transform W must satisfy W @ R_obs @ W.T == I, which holds for
-    W = inv(L) but not for W = inv(R_obs) (that leaves the transformed noise with
-    covariance inv(R_obs), not I).
-
     Parameters
     ----------
     y_in : np.array, (p,)

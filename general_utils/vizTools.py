@@ -9,8 +9,8 @@ from matplotlib.patches import FancyBboxPatch
 
 import models.modelUtils as modelUtils
 
-# cartopy is a soft dependency: only plot_predicted_shifts (and its private helper
-# _map_plot) need it, so its absence shouldn't block importing the rest of this module.
+# cartopy is a soft dependency: only plot_predicted_shifts (and related functions) need it
+# cartopy's absence doesn't block the rest of functions.
 try:
     import cartopy.crs as ccrs
     import cartopy.feature as cfeature
