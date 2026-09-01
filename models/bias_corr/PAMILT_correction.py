@@ -16,8 +16,8 @@ class PAMILT_correction(BilinearModelUserInterface):
     Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
 
     For recreating PAMILT, use in tandem with PAMILT_source:
-        lambda_tv = dataPrep.lambdaGCVPAMILT(y_PAMILT, M_PAMILT)
-        model_inner = models.optimization.PAMILT_source(lambda_tv=lambda_tv, iter_count=1)
+        lambda_reg = dataPrep.lambdaGCVPAMILT(y_PAMILT, M_PAMILT)
+        model_inner = models.optimization.PAMILT_source(lambda_reg=lambda_reg, iter_count=1)
         modelPAMILT = models.bias_corr.PAMILT_correction(model_inner=model_inner, iter_count=50000)
     """
 

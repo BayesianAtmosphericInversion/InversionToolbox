@@ -17,7 +17,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
     This, unlike Bayesian models, return only a point-estimate x_hat.
     """
 
-    def __init__(self, lambda_tv: float | None = None,
+    def __init__(self, lambda_reg: float | None = None,
                  iter_count: int = 10_000,
                  positivity: bool = False,
                  generate_history: bool = True,
@@ -34,7 +34,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         Parameters
         ----------
-        lambda_tv : float or None, optional
+        lambda_reg : float or None, optional
             Regularization parameter lambda. If set to None (the default),
             it is auto-selected once per fit() call via Generalized Cross-Validation on M.
             The default is None.
@@ -85,8 +85,8 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
                           convergence_limit_iter=convergence_limit_iter,
                           show_progress=show_progress)
 
-        self.lambda_tv = lambda_tv
-        self._lambda_tv_requested = lambda_tv
+        self.lambda_reg = lambda_reg
+        self._lambda_reg_requested = lambda_reg
 
         self._adaptive_step = adaptive_step
         self._x_tol = x_tol
@@ -116,7 +116,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up x_hat (zero vector) before optimization
-        starts, and (re-)selects lambda_tv via GCV if it was requested as None.
+        starts, and (re-)selects lambda_reg via GCV if it was requested as None.
 
         Parameters
         ----------
@@ -130,12 +130,12 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         self.M = np.array(M)
         self.p, self.n = M.shape
 
-        if self._lambda_tv_requested is None:
+        if self._lambda_reg_requested is None:
             # Default GCV selection by original author
             U, s = modelUtils.csvd(self.M)
-            self.lambda_tv = modelUtils.gcv(U, s, self.y)
+            self.lambda_reg = modelUtils.gcv(U, s, self.y)
         else:
-            self.lambda_tv = self._lambda_tv_requested
+            self.lambda_reg = self._lambda_reg_requested
 
         self.x_hat = np.zeros(self.n)
         # -1 so the loop's pre-increment counts iter correctly
@@ -228,7 +228,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             The default is None.
         skip_standard_init : bool, optional
             Whether to skip the standard init (resetting x_hat to zero and
-            re-running GCV if lambda_tv was requested as None).
+            re-running GCV if lambda_reg was requested as None).
             Used for the inner-model role for bias_corr.
             The default is False.
         """

@@ -3,7 +3,6 @@ import numpy as np
 import models.modelUtils as modelUtils
 from models.optimization.GeneralOptimizationX import GeneralOptimizationX
 
-# TODO přejmenovat lambda_tv na lambda_regu
 
 class PAMILT_source(GeneralOptimizationX):
     """
@@ -20,7 +19,7 @@ class PAMILT_source(GeneralOptimizationX):
     This allows experiments of mixing different bias correction types with different update_x forms.
     """
 
-    def __init__(self, lambda_tv: float | None = None,
+    def __init__(self, lambda_reg: float | None = None,
                  iter_count: int = 1,
                  positivity: bool = False,
                  generate_history: bool = True,
@@ -41,7 +40,7 @@ class PAMILT_source(GeneralOptimizationX):
 
         Parameters
         ----------
-        lambda_tv : float or None, optional
+        lambda_reg : float or None, optional
             Regularization parameter lambda. If set to None (the default),
             it is auto-selected once per fit() call via Generalized Cross-Validation on M.
             The default is None.
@@ -107,7 +106,7 @@ class PAMILT_source(GeneralOptimizationX):
             The default is 20.
         """
 
-        super().__init__(lambda_tv=lambda_tv,
+        super().__init__(lambda_reg=lambda_reg,
                           iter_count=iter_count,
                           positivity=positivity,
                           generate_history=generate_history,
@@ -173,7 +172,7 @@ class PAMILT_source(GeneralOptimizationX):
         grad_data = self.MTM @ self.x_hat - self.M.T @ self.y
         grad_regu = (self._current_alpha * np.sign(self.x_hat)
                      + (1 - self._current_alpha) * modelUtils.gradAdj(np.sign(modelUtils.gradFwd(self.x_hat))))
-        grad_x = grad_data + self.lambda_tv * grad_regu
+        grad_x = grad_data + self.lambda_reg * grad_regu
 
         if self._adaptive_step:
             step = self._step_scale_x / max(1e-31, np.max(np.abs(grad_x)))
@@ -188,7 +187,7 @@ class PAMILT_source(GeneralOptimizationX):
     def _regularization_value(self) -> float:
         """
         Value of the L1+TV regularization term at the current x_hat:
-        lambda_tv * (current_alpha*||x_hat||_1 + (1-current_alpha)*||gradFwd(x_hat)||_1),
+        lambda_reg * (current_alpha*||x_hat||_1 + (1-current_alpha)*||gradFwd(x_hat)||_1),
         the same penalty _update_x takes a gradient step on. Uses
         self._current_alpha, so a varying_ratio-decayed alpha is reflected in
         the value returned after fit() completes.
@@ -201,4 +200,4 @@ class PAMILT_source(GeneralOptimizationX):
 
         l1_term = np.sum(np.abs(self.x_hat))
         tv_term = np.sum(np.abs(modelUtils.gradFwd(self.x_hat)))
-        return float(self.lambda_tv * (self._current_alpha * l1_term + (1 - self._current_alpha) * tv_term))
+        return float(self.lambda_reg * (self._current_alpha * l1_term + (1 - self._current_alpha) * tv_term))

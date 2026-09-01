@@ -234,7 +234,7 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 def scalePAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
     Scale both y and M by M's own maximum absolute value. For use with PAMILT, whose
-    lambda_tv/center_c defaults are calibrated against an M with max entry ~1
+    lambda_reg/center_c defaults are calibrated against an M with max entry ~1
     Real dispersion matrices can otherwise have entries
     many orders of magnitude below 1, which silently starves the data-fit gradient
     relative to the regularization terms.
@@ -291,10 +291,10 @@ def getScalingFactorPAMILT(M_in: np.ndarray) -> float:
 
 def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
     """
-    Select lambda_tv for PAMILT via Generalized Cross-Validation on (M_in, y_in).
+    Select lambda_reg for PAMILT via Generalized Cross-Validation on (M_in, y_in).
 
     Thin wrapper around models.modelUtils.csvd + models.modelUtils.gcv, exposed
-    here so a lambda_tv can be pre-selected explicitly.
+    here so a lambda_reg can be pre-selected explicitly.
     Useful when PAMILT_source is used as the inner model for PAMILT_correction.
     This allows for an honest 1:1 re-creation of PAMILT.
 
@@ -303,19 +303,19 @@ def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
     y_in : np.array, (p,)
         Measurements (e.g. y_PAMILT, or y as passed to PAMILT_correction.fit()).
     M_in : np.array, (p,m)
-        SRS matrix to select lambda_tv on (e.g. M_PAMILT, the plain matrix --
+        SRS matrix to select lambda_reg on (e.g. M_PAMILT, the plain matrix --
         not a kernel-corrected M_tilde).
 
     Returns
     -------
-    lambda_tv : float
+    lambda_reg : float
         GCV-selected regularization parameter.
     """
 
     U, s = modelUtils.csvd(M_in)
-    lambda_tv = modelUtils.gcv(U, s, y_in.reshape(-1))
+    lambda_reg = modelUtils.gcv(U, s, y_in.reshape(-1))
 
-    return lambda_tv
+    return lambda_reg
 
 
 def subtractBackgroundMeasurements(y_in: np.ndarray, y_bg: np.ndarray) -> np.ndarray:
