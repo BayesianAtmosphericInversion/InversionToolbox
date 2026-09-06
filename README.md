@@ -4,9 +4,9 @@ Standard methods of atmopsheric inverse modelling
 ## List of TODOs
 ### Implementation TODOs
 TODO from article
-- TODO center_c ladění
-- TODO zkusit naladit lambda/step_size/alpha na PAMILT_source bez korekce - zjistit přenosnost
-- TODO zkusit znova sběhnout PAM_corr + Bayes model
+- TODO center_c ladění - DONE: ne o moc lepší
+- TODO zkusit naladit lambda/step_size/alpha na PAMILT_source bez korekce - zjistit přenosnost - toto jsem ještě nezkoušel
+- TODO zkusit znova sběhnout PAM_corr + Bayes model - DONE: stejně špatné (otázka: změnit PAM+ILT na 1 model PAMILT? když to spolu nefunguje, tak proč to zkoušet dohromady?)
 
 ### Stylistic/code review TODOs
 - explicitly write all versions of runEtex.py code for clarity
