@@ -8,6 +8,26 @@ TODO from article
 - TODO zkusit naladit lambda/step_size/alpha na PAMILT_source bez korekce - zjistit přenosnost - toto jsem ještě nezkoušel
 - TODO zkusit znova sběhnout PAM_corr + Bayes model - DONE: stejně špatné (otázka: změnit PAM+ILT na 1 model PAMILT? když to spolu nefunguje, tak proč to zkoušet dohromady?)
 
+### Stylistics
+- TODO popisky ve walkthrough
+- TODO u np.ones() v x0 změnit vizualizaci/přidat vizualizaci ať tam je vidět kontrast
+- TODO přidat plt.show() u grafů
+- TODO přidat ETEX.mat file (ETEX1_biasCorr_data.mat) je dost malý na to aby nedělal trable
+- TODO walkthrough-ETEX rozdělit a přejmenovat
+- TODO walkthrough ETEX biascorr check pokud soubor neexistuje, spustí ten skript a varování, že to bude trvat dlouho (+ odhad běhu)
+- TODO show-progress bar Gibbs True v rámci walkthrough (trvá déle než VB ať to člověka nezastraší)
+- TODO změnit notace souborů na lowercase (doma)
+- TODO PAMILT_source by měl být jako klasický algoritmus - TODO tento článek: https://www.sciencedirect.com/science/article/pii/S0269749122020292 - tj PAMILT bez korekce
+	- název je ale divný - zeptat se Shenga až to bude ready
+- TODO problém: DONE(?) scalePAMILT nechť vrací škálovací faktor a ten bude brát PAMILT_source
+	- problém s aktuálním přístupem je kombinace s PAMILT_corr
+
+#### Done
+- DONE: plot boundary u všech plotů scatter tam nastavit [1.1*min(y,yPredict,0); 1.1*max(y,yPredict)]
+- DONE: from vb_lin.Sparse import Sparse -> from vb_lin import Sparse (pozn: změna __init__.py) 
+- DONE: PAMILT_source změnit defaultní iterace
+
+
 ### Stylistic/code review TODOs
 - explicitly write all versions of runEtex.py code for clarity
 - remove unused/test files (such as walkthrough-BIAS)

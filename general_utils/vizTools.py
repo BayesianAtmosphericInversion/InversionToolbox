@@ -182,8 +182,8 @@ def plot_extended(x_hat: np.ndarray,
                   y_predict: np.ndarray,
                   title_plot: str = "Estimate of x",
                   x_true: np.ndarray | None = None,
-                  data_fit_low_lim: float = 0.0,
-                  data_fit_high_lim: float = 1.1,
+                  data_fit_low_lim: float | None = None,
+                  data_fit_high_lim: float | None = None,
                   log_scale: bool = False,
                   min_value: float | None = None
 ) -> tuple[Figure, np.ndarray]:
@@ -214,10 +214,13 @@ def plot_extended(x_hat: np.ndarray,
         The default is None.
     data_fit_low_lim : double, optional
         Lower axis limit for the data fit scatter plot.
-        The default is 0.0. Must be positive when log_scale=True.
+        The default is None, which sets it to 1.1 * min(0, y_observed, y_predict)
+        over the plotted points (so all-positive data keeps 0 as the lower bound).
+        Must be positive when log_scale=True.
     data_fit_high_lim : double, optional
         Upper axis limit for the data fit scatter plot.
-        The default is 1.1.
+        The default is None, which sets it to 1.1 * max(y_observed, y_predict)
+        over the plotted points.
     log_scale : bool, optional
         If True, both axes of the data fit scatter plot use log scale.
         The default is False.
@@ -274,6 +277,12 @@ def plot_extended(x_hat: np.ndarray,
     else:
         y_plot_obs = y_observed
         y_plot_predict = y_predict
+
+    if data_fit_low_lim is None:
+        data_fit_low_lim = 1.1 * min(0.0, np.min(y_plot_obs), np.min(y_plot_predict))
+    if data_fit_high_lim is None:
+        data_fit_high_lim = 1.1 * max(np.max(y_plot_obs), np.max(y_plot_predict))
+
     axs[1,0].scatter(y_plot_obs, y_plot_predict, label="data fit")
     axs[1,0].set_xlim(data_fit_low_lim,data_fit_high_lim)
     axs[1,0].set_ylim(data_fit_low_lim,data_fit_high_lim)
@@ -329,8 +338,8 @@ def plot_pamilt(x_hat: np.ndarray,
                 k_hat: np.ndarray | None = None,
                 title_plot: str = "Estimate of x",
                 x_true: np.ndarray | None = None,
-                data_fit_low_lim: float = 0.0,
-                data_fit_high_lim: float = 1.1,
+                data_fit_low_lim: float | None = None,
+                data_fit_high_lim: float | None = None,
                 log_scale: bool = False,
                 min_value: float | None = None
 ) -> tuple[Figure, np.ndarray]:
@@ -364,10 +373,13 @@ def plot_pamilt(x_hat: np.ndarray,
         The default is None.
     data_fit_low_lim : double, optional
         Lower axis limit for the data fit scatter plot.
-        The default is 0.0. Must be positive when log_scale=True.
+        The default is None, which sets it to 1.1 * min(0, y_observed, y_predict)
+        over the plotted points (so all-positive data keeps 0 as the lower bound).
+        Must be positive when log_scale=True.
     data_fit_high_lim : double, optional
         Upper axis limit for the data fit scatter plot.
-        The default is 1.1.
+        The default is None, which sets it to 1.1 * max(y_observed, y_predict)
+        over the plotted points.
     log_scale : bool, optional
         If True, both axes of the data fit scatter plot use log scale.
         The default is False.
@@ -414,6 +426,12 @@ def plot_pamilt(x_hat: np.ndarray,
     else:
         y_plot_obs = y_observed
         y_plot_predict = y_predict
+
+    if data_fit_low_lim is None:
+        data_fit_low_lim = 1.1 * min(0.0, np.min(y_plot_obs), np.min(y_plot_predict))
+    if data_fit_high_lim is None:
+        data_fit_high_lim = 1.1 * max(np.max(y_plot_obs), np.max(y_plot_predict))
+
     axs[1,0].scatter(y_plot_obs, y_plot_predict, label="data fit")
     axs[1,0].set_xlim(data_fit_low_lim,data_fit_high_lim)
     axs[1,0].set_ylim(data_fit_low_lim,data_fit_high_lim)

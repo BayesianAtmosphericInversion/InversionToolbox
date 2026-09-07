@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 
 import models.modelUtils as modelUtils
@@ -17,10 +19,15 @@ class PAMILT_source(GeneralOptimizationX):
     This represents only the update of x from PAMILT model, for the PAMILT implementation see PAMILT_correction.
     This serves as the inner model for PAMILT_correction.
     This allows experiments of mixing different bias correction types with different update_x forms.
+
+    When fit() is given a matrix scaled by general_utils.dataPrep.scalePAMILT, pass that
+    function's returned scale factor as scale_factor= so getFittedValues()/getHistory()
+    report x_hat directly in physical release units, with no manual post-fit rescaling.
     """
 
     def __init__(self, lambda_reg: float | None = None,
-                 iter_count: int = 1,
+                 scale_factor: float = 1.0,
+                 iter_count: int = 10_000,
                  positivity: bool = False,
                  generate_history: bool = True,
                  early_stop_flag: bool = False,
@@ -44,11 +51,17 @@ class PAMILT_source(GeneralOptimizationX):
             Regularization parameter lambda. If set to None (the default),
             it is auto-selected once per fit() call via Generalized Cross-Validation on M.
             The default is None.
+        scale_factor : float, optional
+            Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
+            Pass the factor returned by general_utils.dataPrep.scalePAMILT.
+            Or set this to 1.0 to show that no scaling was done
+            and that x_hat doesn't need post processing.
+            Left at 1.0 (the default), a warning is emitted that PAMILT_source is
+            being run on unscaled data.
+            The default is 1.0.
         iter_count : int, optional
             Number of iterations of fit-loop.
-            The default value was chosen to match PAMILT's algorithm defaults via call:
-                PAMILT_correction(model_inner=PAMILT_source(...),...).
-            The default is 1.
+            The default is 10_000.
         positivity : bool, optional
             Whether or not to enforce positivity on x via a hard projection.
             The default is False.
@@ -117,6 +130,16 @@ class PAMILT_source(GeneralOptimizationX):
                           step_scale_x=step_scale_x,
                           flag_check_convergence=flag_check_convergence,
                           convergence_limit_iter=convergence_limit_iter)
+
+        if not scale_factor > 0:
+            raise ValueError(f"scale_factor must be > 0, got {scale_factor}.")
+        if scale_factor == 1.0:
+            warnings.warn(
+                "PAMILT_source is being ran on unscaled data (scale factor is left on "
+                "default 1.0) - PAMILT works better with scaled data",
+                stacklevel=2,
+            )
+        self.scale_factor = scale_factor
 
         self.alpha = alpha
         self._varying_ratio = varying_ratio
@@ -201,3 +224,37 @@ class PAMILT_source(GeneralOptimizationX):
         l1_term = np.sum(np.abs(self.x_hat))
         tv_term = np.sum(np.abs(modelUtils.gradFwd(self.x_hat)))
         return float(self.lambda_reg * (self._current_alpha * l1_term + (1 - self._current_alpha) * tv_term))
+
+
+    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
+        """
+        Same as GeneralOptimizationX._fittedValues, but x_hat is divided by
+        self.scale_factor first, so the released-mass estimate is reported in
+        physical units (see scale_factor in __init__). With the default
+        scale_factor=1.0 this is a no-op. sigma_x_hat stays a zero placeholder;
+        the third element stays the scaled-space regularization value (the
+        quantity _update_x actually penalizes).
+
+        Returns
+        -------
+        x_hat : np.array, (n,)
+            Estimated release profile, scaled-space iterate divided by scale_factor.
+        sigma_x_hat : np.array, (n,n)
+            Fixed zero placeholder -- not a real covariance.
+        reg_value : float
+            Value of the L1+TV regularization term at the scaled-space x_hat.
+        """
+
+        x_hat_scaled, sigma_x_hat, reg_value = super()._fittedValues()
+        return x_hat_scaled / self.scale_factor, sigma_x_hat, reg_value
+
+
+    def _update_history(self) -> None:
+        """
+        Same as GeneralOptimizationX._update_history, but stores x_hat divided by
+        self.scale_factor so getHistory()["x_hat"] is on the same (physical)
+        scale as getFittedValues() (see scale_factor in __init__). With the
+        default scale_factor=1.0 this matches the base behaviour.
+        """
+
+        self.history["x_hat"].append(self.x_hat / self.scale_factor)

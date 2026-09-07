@@ -231,42 +231,38 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
 # ---
 
-def scalePAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def scalePAMILT(M_in: np.ndarray) -> tuple[np.ndarray, float]:
     """
-    Scale both y and M by M's own maximum absolute value. For use with PAMILT, whose
-    lambda_reg/center_c defaults are calibrated against an M with max entry ~1
-    Real dispersion matrices can otherwise have entries
-    many orders of magnitude below 1, which silently starves the data-fit gradient
-    relative to the regularization terms.
+    Scale the SRS matrix M (only) by its own maximum absolute value, for use with
+    PAMILT_source. Returns the scaled matrix together with the scaling factor.
 
-    Unlike scaleData, the scaling factor is derived from M's own magnitude, not
-    max(y). But like scaleData, y and M are divided by the SAME factor here, so a
-    fitted x_hat comes back directly in original units: for any scalar k, dividing
-    both sides of y = W@M@x by k leaves x unchanged (y/k = W@(M/k)@x), so no
-    un-scaling step is needed on the result - unlike an M-only scaling, which
-    would require dividing the fitted x_hat back by the same factor.
+    PAMILT_source's lambda_reg/step defaults are calibrated against an M whose
+    largest entry is ~1. Real dispersion matrices can have entries many orders of
+    magnitude below 1, which silently starves the data-fit gradient relative to the
+    fixed-weight L1/TV regularization terms.
+
+    Unlike scaleData / scalarRescaleDataGibbs, y is deliberately NOT scaled here:
+    dividing y by the same (typically large) factor was found to hurt the optimizer.
+    Pass the scalar factor to PAMILT_source.
 
     Parameters
     ----------
-    y_in : np.array, (p,)
-        Measurements to scale.
     M_in : np.array, (p,m)
         SRS matrix to scale.
 
     Returns
     -------
-    y : np.array, (p,)
-        y_in divided by the maximum absolute value of M_in.
     M : np.array, (p,m)
         M_in divided by its own maximum absolute value.
+    scaleFactor : float
+        The divisor applied, i.e. max(|M_in|) (see getScalingFactorPAMILT).
+        Pass this to PAMILT_source(scale_factor=...).
     """
 
-    scalingFactor = getScalingFactorPAMILT(M_in)
+    scaleFactor = getScalingFactorPAMILT(M_in)
+    M = M_in / scaleFactor
 
-    y = y_in / scalingFactor
-    M = M_in / scalingFactor
-
-    return y, M
+    return M, scaleFactor
 
 
 def getScalingFactorPAMILT(M_in: np.ndarray) -> float:
