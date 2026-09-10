@@ -10,13 +10,9 @@ TODO from article
 
 ### Stylistics
 - TODO popisky ve walkthrough (PAMILT)
-- TODO přidat ETEX.mat file (ETEX1_biasCorr_data.mat) je dost malý na to aby nedělal trable
-- TODO walkthrough ETEX biascorr check pokud soubor neexistuje, spustí ten skript a varování, že to bude trvat dlouho (+ odhad běhu)
 - TODO změnit notace souborů na lowercase (doma)
-- TODO PAMILT_source by měl být jako klasický algoritmus - TODO tento článek: https://www.sciencedirect.com/science/article/pii/S0269749122020292 - tj PAMILT bez korekce
-	- název je ale divný - zeptat se Shenga až to bude ready
-- TODO problém: DONE(?) scalePAMILT nechť vrací škálovací faktor a ten bude brát PAMILT_source
-	- problém s aktuálním přístupem je kombinace s PAMILT_corr
+- Vyřešen problém: scalePAMILT nechť vrací škálovací faktor a ten bude brát PAMILT_source
+	- nakonec je scale_factor tam i tam... ne ideální, ale funkční - jsem otevřený k jiným návrhům
 
 #### Done
 - DONE: plot boundary u všech plotů scatter tam nastavit [1.1*min(y,yPredict,0); 1.1*max(y,yPredict)]
@@ -28,6 +24,9 @@ TODO from article
 	- změna: přidán progress bar do ETEXů
 - DONE: walkthrough-ETEX rozdělit a přejmenovat
 - DONE: popisky ve walkthrough (non-PAMILT)
+- DONE: walkthrough ETEX biascorr check pokud soubor neexistuje, spustí ten skript a varování, že to bude trvat dlouho (+ odhad běhu)
+- DONE: PAMILT_source by měl být jako klasický algoritmus -> přidat tento článek: https://www.sciencedirect.com/science/article/pii/S0269749122020292 - tj PAMILT bez korekce
+- DONE: přidat ETEX.mat file (ETEX1_biasCorr_data.mat) je dost malý na to aby nedělal trable
 
 
 ### Stylistic/code review TODOs
@@ -62,20 +61,9 @@ You may also check out our walkthrough notebooks ran on synthetic data or our wa
 
 ### How to get ETEX dataset
 
-TODO - link na zenodo dataset nejspíše
+A preprocessed version of Hysplit run on the ETEX (`.mat`) is containted within this GitHub project `/ETEX_hysplit_bilin_data/ETEX1_biasCorr_data.mat`.
+
+The files for FLEXPART run on the ETEX are to be downloaded from following Zenodo dataset: TODO
 
 # Questions/problems to check
 TODO
-
-
-# Rundown of changes
-- minor renames
-- re-work of convergence checker (which was done poorly)
-- loadFlexpart.py
-- inclusion of Tonča's GPBiasCorr
-- PAMILT
-- x_0 models
-- add visual feedback to loadEtex
-- split of PAMILT: PAMILT_correction (h) & PAMILT_source (x)
-- cartopy is not a hard dependency, but soft one as only 1 method needs it
-

@@ -11,7 +11,7 @@ from general_utils.dataPrep import scaleData
 if __name__ == "__main__":
     mat_file_path = "ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat"
     csv_station_list = "ETEX1_hysplit_bilin_data/stationlist"
-    results_file = "results/biasCorrLSAPC_res_sparse.npy"
+    results_file = "results/biasCorrLSAPC_res_-05_indexL.npy"
     
     with h5py.File(mat_file_path, "r") as mat_file:
         M = mat_file['M'][:]
@@ -79,18 +79,15 @@ if __name__ == "__main__":
     
     # Use model
     from models.vb_lin.LSAPC import LSAPC
-    # _-1 = l_0 = -1
-    # _-05 = l_0 = -0.5
-    # _vze-1 = this version
-    modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-1, v_0=1e-3)
+    modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-0.5, v_0=1e-3, flag_check_convergence=False)
     
     from models.bias_corr.ElasticBilinearModel import ElasticBilinearModel
-    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, indexL=None, range_interval_constant=1.3,
+    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, indexL=indexL, range_interval_constant=1.3,
                  kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-5, eta_h_0 = 1e-5,
                  kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-5, eta_v_0 = 1e-5,
                  kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-5, eta_t_0 = 1e-5)
     biasCorrectedLSAPC.fit(y, M, Mh, Mv, Mt)
-    mu_x, sigma_x, omega_hat, bias_corrections = biasCorrectedLSAPC.fittedValues()
+    mu_x, sigma_x, omega_hat, bias_corrections = biasCorrectedLSAPC.getFittedValues()
     
     # print results
     print("Fit done with omega:", omega_hat)

@@ -10,7 +10,8 @@ class PAMILT_source(GeneralOptimizationX):
     """
     Update of x from PAMILT (Projected Alternating MInimization) model.
     Updates x by utilizaing L1-norm and uses total variation (TV) regularized x-update.
-    Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
+    Presented as a part of PAMILT at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
+    But also presented as its own algorithm at (DOI): https://doi.org/10.1016/j.envpol.2022.120814
 
     Note: see corrigendum https://doi.org/10.1016/j.jhazmat.2022.130611 for the Eq. 7-8
     fix this implementation already follows: the update uses elementwise sign(.),
@@ -26,7 +27,7 @@ class PAMILT_source(GeneralOptimizationX):
     """
 
     def __init__(self, lambda_reg: float | None = None,
-                 scale_factor: float = 1.0,
+                 scale_factor: float = None,
                  iter_count: int = 10_000,
                  positivity: bool = False,
                  generate_history: bool = True,
@@ -56,9 +57,9 @@ class PAMILT_source(GeneralOptimizationX):
             Pass the factor returned by general_utils.dataPrep.scalePAMILT.
             Or set this to 1.0 to show that no scaling was done
             and that x_hat doesn't need post processing.
-            Left at 1.0 (the default), a warning is emitted that PAMILT_source is
+            Left at None (the default), a warning is emitted that PAMILT_source is
             being run on unscaled data.
-            The default is 1.0.
+            The default is None.
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 10_000.
@@ -130,15 +131,16 @@ class PAMILT_source(GeneralOptimizationX):
                           step_scale_x=step_scale_x,
                           flag_check_convergence=flag_check_convergence,
                           convergence_limit_iter=convergence_limit_iter)
-
-        if not scale_factor > 0:
-            raise ValueError(f"scale_factor must be > 0, got {scale_factor}.")
-        if scale_factor == 1.0:
+        if scale_factor is None:
+            scale_factor = 1
             warnings.warn(
                 "PAMILT_source is being ran on unscaled data (scale factor is left on "
                 "default 1.0) - PAMILT works better with scaled data",
                 stacklevel=2,
             )
+
+        if not scale_factor > 0:
+            raise ValueError(f"scale_factor must be > 0, got {scale_factor}.")
         self.scale_factor = scale_factor
 
         self.alpha = alpha

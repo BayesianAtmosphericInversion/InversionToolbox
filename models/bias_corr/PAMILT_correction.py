@@ -16,12 +16,21 @@ class PAMILT_correction(BilinearModelUserInterface):
     Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
 
     For recreating PAMILT, use in tandem with PAMILT_source:
-        lambda_reg = dataPrep.lambdaGCVPAMILT(y_PAMILT, M_PAMILT)
-        model_inner = models.optimization.PAMILT_source(lambda_reg=lambda_reg, iter_count=1)
-        modelPAMILT = models.bias_corr.PAMILT_correction(model_inner=model_inner, iter_count=50000)
+        M_PAMILT, scale_factor = dataPrep.scalePAMILT(M)
+        lambda_reg = dataPrep.lambdaGCVPAMILT(y, M_PAMILT)
+        model_inner = models.optimization.PAMILT_source(lambda_reg=lambda_reg, iter_count=1,
+                                                       scale_factor=1)
+        modelPAMILT = models.bias_corr.PAMILT_correction(model_inner=model_inner, iter_count=50000,
+                                                        scale_factor=scale_factor)
+
+    The scalePAMILT factor goes to PAMILT_correction (via scale_factor).
+    Do NOT pass it to the inner model model.
+    The inner model runs entirely in scaled space.
+    Passing it into this function, it only rescales at the very end.
     """
 
     def __init__(self, model_inner,
+                 scale_factor: float = 1.0,
                  iter_count: int = 50000, reduced_iter_count_IM: int | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
@@ -43,6 +52,17 @@ class PAMILT_correction(BilinearModelUserInterface):
             fit(y, M, skip_standard_init) and expose getFittedValues() -> (x_hat, *_)
             (a 3-tuple, matching OptimizationModelUserInterface._fittedValues();
             only the first element, x_hat, is used here).
+        scale_factor : float, optional
+            Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
+            This is to be used with when using general_utils.dataPrep.scalePAMILT.
+            Pass the factor returned by scalePAMILT.
+            Or set this to 1.0 to show that no scaling was done
+            and that x_hat doesn't need post processing.
+            Left at None (the default), a warning is emitted that PAMILT_source is
+            being run on unscaled data.
+            Note: passing factor into inner model will cause re-scaling at each step
+            which is NOT recommend true PAMILT implementation.
+            The default is None.
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 50000.
@@ -81,7 +101,7 @@ class PAMILT_correction(BilinearModelUserInterface):
             iteration by the current gradient's magnitude, plus an extra
             order-of-magnitude snap: step is first computed as
             step_scale_kernel*max(k)/max(|grad|), then rescaled by a power of 10
-            so the result always lies in [0.1, 1) -- i.e. only the mantissa of
+            so the result always lies in [0.1, 1) - i.e. only the mantissa of
             that quotient (not its order of magnitude) determines the step size
             actually taken.
             If False, a fixed step size (step_scale_kernel, used directly) is
@@ -108,6 +128,10 @@ class PAMILT_correction(BilinearModelUserInterface):
                          generate_history=generate_history,
                          flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
                          show_progress=show_progress, reduced_warmup_IM=reduced_warmup_IM)
+
+        if not scale_factor > 0:
+            raise ValueError(f"scale_factor must be > 0, got {scale_factor}.")
+        self.scale_factor = scale_factor
 
         self.center_c = center_c
         self.kernel_regu = kernel_regu
@@ -380,15 +404,20 @@ class PAMILT_correction(BilinearModelUserInterface):
         """
         Getter for fitted values: x_hat, h_hat.
 
+        x_hat is divided by self.scale_factor first so the released-mass estimate
+        is reported in physical units (see scale_factor in __init__); with the
+        default scale_factor=1.0 this is a no-op and x_hat stays in scaled space.
+
         Returns
         -------
         x_hat : np.array, (n,)
-            Estimated release profile (point estimate).
+            Estimated release profile (point estimate), the scaled-space iterate
+            divided by scale_factor.
         h_hat : np.array, (p,)
             Estimated correction coefficients (diag(W) in the article).
         """
 
-        return self.x_hat, self.h_hat
+        return self.x_hat / self.scale_factor, self.h_hat
 
 
     def predict(self, M: np.ndarray) -> np.ndarray:
@@ -482,7 +511,11 @@ class PAMILT_correction(BilinearModelUserInterface):
     def _update_history(self) -> None:
         """
         Update history.
+
+        x_hat is stored divided by self.scale_factor so getHistory()["x_hat"] is
+        on the same (physical) scale as getFittedValues(); with the default
+        scale_factor=1.0 this matches the base behaviour.
         """
 
-        self.history["x_hat"].append(self.x_hat.copy())
+        self.history["x_hat"].append(self.x_hat / self.scale_factor)
         self.history["h_hat"].append(self.h_hat.copy())
