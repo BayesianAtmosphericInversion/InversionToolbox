@@ -11,6 +11,8 @@ TODO from article
 ### Stylistics
 - TODO popisky ve walkthrough (PAMILT)
 - TODO změnit notace souborů na lowercase (doma)
+- TODO PAMILT walkthrough (ať je to férové)
+- TODO odstranit unused soubory (pokud nějaké zbydou)
 
 #### Done
 - DONE: plot boundary u všech plotů scatter tam nastavit [1.1*min(y,yPredict,0); 1.1*max(y,yPredict)]
