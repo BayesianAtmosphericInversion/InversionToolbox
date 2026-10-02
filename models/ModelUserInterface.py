@@ -61,7 +61,7 @@ class ModelUserInterface:
         pass
 
 
-    def predict(self, M: np.ndarray) -> np.ndarray | tuple[np.ndarray, ...]:
+    def predict(self, M: np.ndarray) -> np.ndarray:
         """
         Method used to predict using the fitted model. To be implemented in child classes.
 
@@ -154,6 +154,5 @@ class ModelUserInterface:
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        prediction = self.predict(M, *args, **predict_kwargs)
-        y_hat = prediction[0] if isinstance(prediction, tuple) else prediction
+        y_hat = self.predict(M, *args, **predict_kwargs)
         return float(np.sqrt(np.mean((np.asarray(y).reshape(-1) - np.asarray(y_hat).reshape(-1)) ** 2)))

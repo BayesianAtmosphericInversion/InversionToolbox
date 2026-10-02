@@ -237,7 +237,7 @@ class BayesianModelUseInterface(ModelUserInterface):
         return self
 
 
-    def predict(self, M: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def predict(self, M: np.ndarray) -> np.ndarray:
         """
         Method used to predict using estimated mu_x and sigma_x.
 
@@ -256,18 +256,14 @@ class BayesianModelUseInterface(ModelUserInterface):
         -------
         y_hat : np.array, (p,)
             Prediction of y.
-        y_std : np.array, (p,)
-            Prediction of standard deviation.
-            Plot uncertainty with (y_hat-y_std, y_hat+y_std).
         """
-        
+
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        mu_x, sigma_x, _ = self._fittedValues()
+        mu_x, _, _ = self._fittedValues()
         predict = M @ (mu_x.reshape(-1,1))
-        predict_conf_std = M @ np.sqrt(np.diag(sigma_x).reshape(-1,1))
 
-        return predict.reshape(-1), predict_conf_std.reshape(-1)
+        return predict.reshape(-1)
 
 
 

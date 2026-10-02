@@ -11,8 +11,6 @@ TODO from article
 ### Stylistics
 - TODO popisky ve walkthrough (PAMILT)
 - TODO změnit notace souborů na lowercase (doma)
-- Vyřešen problém: scalePAMILT nechť vrací škálovací faktor a ten bude brát PAMILT_source
-	- nakonec je scale_factor tam i tam... ne ideální, ale funkční - jsem otevřený k jiným návrhům
 
 #### Done
 - DONE: plot boundary u všech plotů scatter tam nastavit [1.1*min(y,yPredict,0); 1.1*max(y,yPredict)]
@@ -27,6 +25,8 @@ TODO from article
 - DONE: walkthrough ETEX biascorr check pokud soubor neexistuje, spustí ten skript a varování, že to bude trvat dlouho (+ odhad běhu)
 - DONE: PAMILT_source by měl být jako klasický algoritmus -> přidat tento článek: https://www.sciencedirect.com/science/article/pii/S0269749122020292 - tj PAMILT bez korekce
 - DONE: přidat ETEX.mat file (ETEX1_biasCorr_data.mat) je dost malý na to aby nedělal trable
+- DONE: odstranit y_std tam kde zbylo
+- DONE: walkthrough-bilinear
 
 
 ### Stylistic/code review TODOs
@@ -58,6 +58,10 @@ All models follow scikit-like structure. Supposing measurements are `y` and SRS-
 - Run visualisations
 
 You may also check out our walkthrough notebooks ran on synthetic data or our walkthrough notebooks ran on ETEX dataset.
+
+We recommend starting with `walkthrough-starter` where are all essentials shown, as well as how to work with Vartiational Bayes (VB) models. At the end of the notebook you will also find how to utilize Gibbs models and pass in `x_0` to them.
+
+Other walkthrough-specific notebooks include `walkthrough-bilinear` (showcasing BiasCorr/BiasCorrGP) and `walkthrough-pamilt` (showcasing PAMILT_source and PAMILT). We also provide `walkthrough-ETEX` notebooks.
 
 ### How to get ETEX dataset
 

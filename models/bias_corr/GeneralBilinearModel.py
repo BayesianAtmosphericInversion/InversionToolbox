@@ -424,7 +424,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
         return self.x_hat.reshape(-1), self.sigma_x_hat, self.omega_hat, self.bias_corr
 
 
-    def predict(self, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def predict(self, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> np.ndarray:
         """
         Method used to predict using estimated mu_x and sigma_x.
 
@@ -452,18 +452,14 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
         -------
         y_hat : np.array, (p,)
             Prediction of y.
-        y_std : np.array, (p,)
-            Prediction of standard deviation.
-            Plot uncertainty with (y_hat-y_std, y_hat+y_std).
         """
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        mu_x, sigma_x, _, bias_corr = self._fittedValues()
+        mu_x, _, _, bias_corr = self._fittedValues()
         Mtilde = M + bias_corr[0].reshape(-1,1) * Mh + bias_corr[1].reshape(-1,1) * Mv + bias_corr[2].reshape(-1,1) * Mt
         predict = Mtilde @ (mu_x.reshape(-1,1))
-        predict_conf_std = Mtilde @ np.sqrt(np.diag(sigma_x).reshape(-1,1))
-        return predict.reshape(-1), predict_conf_std.reshape(-1)
+        return predict.reshape(-1)
 
 
     def _convergence_hist(self) -> None:
