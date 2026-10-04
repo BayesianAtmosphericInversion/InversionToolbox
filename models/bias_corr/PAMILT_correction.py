@@ -30,7 +30,7 @@ class PAMILT_correction(BilinearModelUserInterface):
     """
 
     def __init__(self, model_inner,
-                 scale_factor: float = 1.0,
+                 scale_factor: float = None,
                  iter_count: int = 50000, reduced_iter_count_IM: int | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
@@ -128,6 +128,14 @@ class PAMILT_correction(BilinearModelUserInterface):
                          generate_history=generate_history,
                          flag_check_convergence=flag_check_convergence, convergence_limit_iter=convergence_limit_iter,
                          show_progress=show_progress, reduced_warmup_IM=reduced_warmup_IM)
+
+        if scale_factor is None:
+            scale_factor = 1
+            warnings.warn(
+                "PAMILT_correction is being ran on unscaled data (scale factor is left on "
+                "default 1.0) - PAMILT works better with scaled data",
+                stacklevel=2,
+            )
 
         if not scale_factor > 0:
             raise ValueError(f"scale_factor must be > 0, got {scale_factor}.")

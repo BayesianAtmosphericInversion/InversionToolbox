@@ -5,13 +5,12 @@ Standard methods of atmopsheric inverse modelling
 ### Implementation TODOs
 TODO from article
 - TODO center_c ladění - DONE: ne o moc lepší
-- TODO zkusit naladit lambda/step_size/alpha na PAMILT_source bez korekce - zjistit přenosnost - toto jsem ještě nezkoušel
+- TODO zkusit naladit lambda/step_size/alpha na PAMILT_source bez korekce - zjistit přenosnost - toto jsem ještě nezkoušel - DONE: záleží na datech, obecně to neplatí (vygeneroval jsem v průběhu vytváření walkthrough-pamilt data kde to odpovídalo a kde vůbec)
 - TODO zkusit znova sběhnout PAM_corr + Bayes model - DONE: stejně špatné (otázka: změnit PAM+ILT na 1 model PAMILT? když to spolu nefunguje, tak proč to zkoušet dohromady?)
 
 ### Stylistics
-- TODO popisky ve walkthrough (PAMILT)
-- TODO změnit notace souborů na lowercase (doma)
-- TODO PAMILT walkthrough (ať je to férové)
+- TODO změnit notace souborů na lowercase - je to velký refaktor, rád bych počkal až bude vše komplet odkývnuté a pak to aplikoval naráz
+- TODO PAMILT walkthrough (ať je to férové) - problém: nemohu zprovoznit PAMILT v efektivní podobě
 - TODO odstranit unused soubory (pokud nějaké zbydou)
 
 #### Done
@@ -29,6 +28,7 @@ TODO from article
 - DONE: přidat ETEX.mat file (ETEX1_biasCorr_data.mat) je dost malý na to aby nedělal trable
 - DONE: odstranit y_std tam kde zbylo
 - DONE: walkthrough-bilinear
+- DONE: popisky ve walkthrough (PAMILT)
 
 
 ### Stylistic/code review TODOs
