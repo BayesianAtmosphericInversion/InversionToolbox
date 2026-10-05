@@ -49,7 +49,7 @@ class Sparse(LinearBayesianModel):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         theta_0 : double, optional
             Prior value for theta (used for omega).

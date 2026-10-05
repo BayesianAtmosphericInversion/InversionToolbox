@@ -57,7 +57,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
@@ -75,7 +75,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         # for consistency. This only warns at the end of fit() -- it never stops the loop
         # early; see GeneralOptimizationX's separate early_stop_flag for that.
         self._flag_check_convergence = flag_check_convergence
-        self._iter_check_history = convergence_limit_iter + 1
+        self._iter_check_history = convergence_limit_iter
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:

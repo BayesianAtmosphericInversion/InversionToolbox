@@ -74,7 +74,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         convergence_limit_iter : int, optional
             Number of iterations to check history over for flag_check_convergence.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         """
 
@@ -110,7 +110,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count:
-                raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
+                raise ValueError("convergence_limit_iter must be lower or equal than self.iter_count")
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:

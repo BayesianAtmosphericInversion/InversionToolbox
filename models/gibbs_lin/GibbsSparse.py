@@ -48,7 +48,7 @@ class GibbsSparse(GibbsLinearBayesian):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than (iter_count - warmup).
+            Must be at lower or equal than (iter_count - warmup).
             The default is 20.
         seed : None/int, optional
             Seed of RNG, or None for random initial seed.

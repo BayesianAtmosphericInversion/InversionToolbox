@@ -58,7 +58,7 @@ class BayesianModelUseInterface(ModelUserInterface):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
@@ -79,9 +79,9 @@ class BayesianModelUseInterface(ModelUserInterface):
         self._iter_convergence = -1
         self._fit_iter = -1
 
-        # store k+1 value to check k iters
+        # store k value to check k-1 jumps (changes) between k consecutive iters
         self._flag_check_convergence = flag_check_convergence
-        self._iter_check_history = convergence_limit_iter+1
+        self._iter_check_history = convergence_limit_iter
 
         # Convergence is judged on the *cumulative* L1 movement of each quantity across the
         # check window, relative to its final value
@@ -96,7 +96,7 @@ class BayesianModelUseInterface(ModelUserInterface):
 
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count:
-                raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
+                raise ValueError("convergence_limit_iter must be lower or equal than self.iter_count")
 
 
     def _reset_convergence_state(self) -> None:
@@ -229,7 +229,7 @@ class BayesianModelUseInterface(ModelUserInterface):
                 warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
                     f"Skipping convergence check: iter_count ({self._iter_count}) is smaller than "
-                    f"convergence_limit_iter + 1 ({self._iter_check_history}), so the check window "
+                    f"convergence_limit_iter ({self._iter_check_history}), so the check window "
                     "could not be filled this fit() call.",
                     ConvergenceWarning, stacklevel=2,
                 )
@@ -310,7 +310,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         theta_0 : double, optional
             Prior value for theta (used for omega).

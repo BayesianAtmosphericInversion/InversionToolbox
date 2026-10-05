@@ -57,7 +57,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than (iter_count - warmup).
+            Must be at lower or equal than (iter_count - warmup).
             The default is 20.
         seed : int, optional.
             Seed to use inside samplers.
@@ -92,7 +92,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count - self.warmup:
-                raise ValueError("convergence_limit_iter must be smaller than (iter_count - warmup)")
+                raise ValueError("convergence_limit_iter must be lower or equal than (iter_count - warmup)")
 
 
     def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
@@ -215,7 +215,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
                 warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
                     f"Skipping convergence check: iter_count - warmup ({self._iter_count - self.warmup}) "
-                    f"is smaller than convergence_limit_iter + 1 ({self._iter_check_history}), so the "
+                    f"is smaller than convergence_limit_iter ({self._iter_check_history}), so the "
                     "check window could not be filled this fit() call.",
                     ConvergenceWarning, stacklevel=2,
                 )

@@ -49,7 +49,7 @@ class BilinearModelUserInterface(ModelUserInterface):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
@@ -70,11 +70,11 @@ class BilinearModelUserInterface(ModelUserInterface):
 
         self._iter_convergence = -1
         self._flag_check_convergence = flag_check_convergence
-        self._iter_check_history = convergence_limit_iter + 1
+        self._iter_check_history = convergence_limit_iter
 
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count:
-                raise ValueError("convergence_limit_iter must be smaller than self.iter_count")
+                raise ValueError("convergence_limit_iter must be lower or equal than self.iter_count")
 
 
     def _reset_convergence_state(self) -> None:
@@ -237,7 +237,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
         convergence_limit_iter: int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity.
@@ -397,7 +397,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
                 warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
                     f"Skipping convergence check: iter_count ({self._iter_count}) is smaller than "
-                    f"convergence_limit_iter + 1 ({self._iter_check_history}), so the check window "
+                    f"convergence_limit_iter ({self._iter_check_history}), so the check window "
                     "could not be filled this fit() call.",
                     ConvergenceWarning, stacklevel=2,
                 )

@@ -9,8 +9,8 @@ TODO from article
 - TODO zkusit znova sběhnout PAM_corr + Bayes model - DONE: stejně špatné (otázka: změnit PAM+ILT na 1 model PAMILT? když to spolu nefunguje, tak proč to zkoušet dohromady?)
 
 ### Stylistics
-- TODO změnit notace souborů na lowercase - je to velký refaktor, rád bych počkal až bude vše komplet odkývnuté a pak to aplikoval naráz
-- TODO PAMILT walkthrough (ať je to férové) - problém: nemohu zprovoznit PAMILT v efektivní podobě
+- TODO změnit notace souborů na lowercase - je to velký refaktor, rád bych počkal až bude vše komplet odkývnuté a pak to aplikoval naráz (stoprocentně vzniknou chybky během toho)
+- TODO PAMILT walkthrough (ať je to férové) - problém: nemohu zprovoznit PAMILT v efektivní podobě, nezdá se mi to
 - TODO odstranit unused soubory (pokud nějaké zbydou)
 
 #### Done
@@ -29,6 +29,7 @@ TODO from article
 - DONE: odstranit y_std tam kde zbylo
 - DONE: walkthrough-bilinear
 - DONE: popisky ve walkthrough (PAMILT)
+- DONE: convergence_limit_iter aktualizováno na počet, nikoliv +1.
 
 
 ### Stylistic/code review TODOs
@@ -49,7 +50,9 @@ Structure of the code:
 
 ## How to run
 All models follow scikit-like structure. Supposing measurements are `y` and SRS-matrix is `M` (`y ~ Mx`).
-- Scale data `y, M = scaleData(y,M)` (optional)
+- Preprocess data, for example scale `y, M = scaleData(y,M)` (optional)
+	- We provide tools for whiteing, subtracting background and scaling data in `general_utils.dataPrep` 
+	- For scaling, we provide a generic `scaleData` and variants specific for Gibbs and PAMILT
 - Construct a model `my_model = Sparse()` (or any other model)
 	- Optionally with parameters, check docstring for their description
 - Fit the model `my_model.fit(y,M)`
@@ -57,13 +60,15 @@ All models follow scikit-like structure. Supposing measurements are `y` and SRS-
 	- By-default, models check convergence by rate of change of `x_hat`, `V_hat` and `omega_hat`.
 - Get results via fitted values `mu_x, sigma_x, omega_hat = my_model.getFittedValues()`
 - Get prediction `yPredict, yStd = my_model.predict(M)`
-- Run visualisations
+- Run visualisations from `general_utils.vizTools`
 
 You may also check out our walkthrough notebooks ran on synthetic data or our walkthrough notebooks ran on ETEX dataset.
 
 We recommend starting with `walkthrough-starter` where are all essentials shown, as well as how to work with Vartiational Bayes (VB) models. At the end of the notebook you will also find how to utilize Gibbs models and pass in `x_0` to them.
 
-Other walkthrough-specific notebooks include `walkthrough-bilinear` (showcasing BiasCorr/BiasCorrGP) and `walkthrough-pamilt` (showcasing PAMILT_source and PAMILT). We also provide `walkthrough-ETEX` notebooks.
+Other walkthrough-specific notebooks include `walkthrough-bilinear` (showcasing BiasCorr/BiasCorrGP) and `walkthrough-pamilt` (showcasing PAMILT with only source term - PAMILT source - and full PAMILT - combination of PAMILT source and correction). We also provide `walkthrough-ETEX` notebooks.
+
+Finally, for easier showcase, we also present `ETEX-eval-comparison` where you can see estimates produced by all 3 bilinear models (BiasCorr+LS-APC, BiasCorrGP+LS-APC, PAMILT).
 
 ### How to get ETEX dataset
 

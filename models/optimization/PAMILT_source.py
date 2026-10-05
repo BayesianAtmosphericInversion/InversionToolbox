@@ -116,7 +116,7 @@ class PAMILT_source(GeneralOptimizationX):
         convergence_limit_iter : int, optional
             Number of iterations to check history over for flag_check_convergence.
             Does nothing when flag_check_convergence is False.
-            Must be at maximum 1 lower than iter_count.
+            Must be at lower or equal than iter_count.
             The default is 20.
         """
 
