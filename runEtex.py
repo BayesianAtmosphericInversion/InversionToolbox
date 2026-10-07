@@ -33,14 +33,17 @@ if __name__ == "__main__":
     stations = pd.read_csv(csv_station_list, delimiter=",", header=None, names=column_names, usecols=range(6))
     lons = stations["Lon"].values.repeat(30)
     lats = stations["Lat"].values.repeat(30)
-    times = np.arange(1,31,1).repeat(168)
+    # tile (not repeat): cycles 1..30 within each station's block of 30 rows,
+    # matching lons/lats.repeat(30)'s station-major layout (each station occupies
+    # 30 consecutive rows, one per time step).
+    times = np.tile(np.arange(1,31,1), 168)
 
-    # Spatial correction
-    Mh = Me[0,:,:].T - Mw[0,:,:].T
-    Mv = Ms[0,:,:].T - Mn[0,:,:].T
+    # Spatial correction (centered-difference normalization: (f(x+h)-f(x-h))/2)
+    Mh = 0.5*(Me[0,:,:].T - Mw[0,:,:].T)
+    Mv = 0.5*(Ms[0,:,:].T - Mn[0,:,:].T)
 
-    # Temporal correction
-    Mt = Mtm.T - Mtp.T
+    # Temporal correction (centered-difference normalization)
+    Mt = 0.5*(Mtm.T - Mtp.T)
 
     # Alignment with rows having measurements
     M = M.T
@@ -68,6 +71,7 @@ if __name__ == "__main__":
     Mh = np.delete(Mh, indRem, axis=0)
     Mv = np.delete(Mv, indRem, axis=0)
     Mt = np.delete(Mt, indRem, axis=0)
+    x_true = x_true.reshape(-1)
     indexL = np.delete(indexL, indRem, axis=0)  # Remove rows from `indLx`
     indexL = np.delete(indexL, indRem, axis=1)  # Remove columns from `indLx`
     lons = np.delete(lons, indRem)  # Remove elements from `lons`

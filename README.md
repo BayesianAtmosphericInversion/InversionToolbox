@@ -7,11 +7,20 @@ TODO from article
 - TODO center_c ladění - DONE: ne o moc lepší
 - TODO zkusit naladit lambda/step_size/alpha na PAMILT_source bez korekce - zjistit přenosnost - toto jsem ještě nezkoušel - DONE: záleží na datech, obecně to neplatí (vygeneroval jsem v průběhu vytváření walkthrough-pamilt data kde to odpovídalo a kde vůbec)
 - TODO zkusit znova sběhnout PAM_corr + Bayes model - DONE: stejně špatné (otázka: změnit PAM+ILT na 1 model PAMILT? když to spolu nefunguje, tak proč to zkoušet dohromady?)
+- TODO PAMILT změnit na PAMILT_source walkthrough pokud se PAMILT ukáže nefunkční (PAMILT s korekcí na syntetice nefunguje)
+- TODO Claude prompt na check PAMILT_source + PAMILT_correction s matlabem - DONE: je to exact match ( https://claude.ai/artifact/WYvZsRVSetp7NzVzWLH3Cy )
+- TODO specificky začít: proč PAMILT_corr rozhodí source (1 iter corr) - nalezeno: *INICIALIZACE JE STRAŠNÁ* - efektivně M se vynásobí y_i/suma i-tého řádku, tedy x které je konstantní dá okamžitě exact fit
+	- dodatek: zakomentovaná je i verze kde se dělí i-tou složkou M*x (verze odkomentovaná má M*1, kde 1 je jednotkový vektor - neboli suma i-tého řádku)
+
 
 ### Stylistics
 - TODO změnit notace souborů na lowercase - je to velký refaktor, rád bych počkal až bude vše komplet odkývnuté a pak to aplikoval naráz (stoprocentně vzniknou chybky během toho)
-- TODO PAMILT walkthrough (ať je to férové) - problém: nemohu zprovoznit PAMILT v efektivní podobě, nezdá se mi to
+- TODO PAMILT walkthrough (ať je to férové) - problém: nemohu zprovoznit PAMILT v efektivní podobě, nezdá se mi to - poznámka výše
 - TODO odstranit unused soubory (pokud nějaké zbydou)
+- TODO sběhnout ať bilineár ETEX běží na děleno 2
+- TODO markdown eval-comparison (+ přejmenovat ETEX-final-runs, vyhnout se slovu srovnání)
+- TODO popisky všude přidat extra pro začátečníka (vysvětlení ze standardní domény)
+
 
 #### Done
 - DONE: plot boundary u všech plotů scatter tam nastavit [1.1*min(y,yPredict,0); 1.1*max(y,yPredict)]
