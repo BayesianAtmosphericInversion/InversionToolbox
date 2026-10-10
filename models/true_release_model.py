@@ -1,5 +1,5 @@
 import numpy as np
-from models.GeneralModel import LinearBayesianModel
+from models.general_model import LinearBayesianModel
 
 
 class TrueReleaseModel(LinearBayesianModel):

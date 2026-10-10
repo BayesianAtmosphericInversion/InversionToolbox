@@ -1,7 +1,7 @@
 from typing import Self
 
 import numpy as np
-from models.GeneralModel import LinearBayesianModel, ConvergenceWarning
+from models.general_model import LinearBayesianModel, ConvergenceWarning
 import warnings
 from tqdm import tqdm
 
@@ -134,7 +134,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
             # Init inside bilinear model
             
             # Use old estimates as new parameters
-            self.x_hat, _, self.omega_hat = self._fittedValues()
+            self.x_hat, _, self.omega_hat = self._fitted_values()
             self.x_hat = self.x_hat.reshape(-1,1)
             
             # Reset aggregates of samples
@@ -197,7 +197,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
                 self._update_history()
         
         # For bilinear model, estimate second model
-        mu_x, sigma_x, _ = self._fittedValues()
+        mu_x, sigma_x, _ = self._fitted_values()
         self.xxT_hat = np.outer(mu_x, mu_x) + sigma_x
         
         # Set model as fitted
@@ -298,7 +298,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         self.x_samples.append(np.copy(self.x_hat.reshape(-1)))
 
 
-    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
+    def _fitted_values(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
         Getter for fitted values: x_hat, sigma_x_hat, omega_hat.
         Values are estimated unbiased (sample mean and sample cov with 1 ddof).
@@ -320,7 +320,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         return mu_x, sigma_x, omega
 
 
-    def get_fitted_samples(self) -> tuple[list[np.ndarray], list[float]]:
+    def getFittedSamples(self) -> tuple[list[np.ndarray], list[float]]:
         """
         Getter for fitted values: x_samples, omega_samples
 

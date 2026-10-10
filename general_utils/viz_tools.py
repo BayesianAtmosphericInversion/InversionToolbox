@@ -7,7 +7,7 @@ from matplotlib.figure import Figure
 from matplotlib.colors import Normalize, ListedColormap
 from matplotlib.patches import FancyBboxPatch
 
-import models.modelUtils as modelUtils
+import models.model_utils as model_utils
 
 # cartopy is a soft dependency: only plot_predicted_shifts (and related functions) need it
 # cartopy's absence doesn't block the rest of functions.
@@ -510,7 +510,7 @@ def plot_gcv(M: np.ndarray, y: np.ndarray,
     plt.rc("axes", titlesize=16)
     plt.rc("axes", labelsize=16)
 
-    reg_param, G, reg_min = modelUtils.recoverGCVLambdas(M, y)
+    reg_param, G, reg_min = model_utils.recoverGCVLambdas(M, y)
     min_i = np.argmin(G)
     min_g = G[min_i]
 
@@ -623,7 +623,7 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     hs : tuple of np.array(n, 1)
         Predicted (horizontal, vertical, temporal) shifts for coordinates in xstar, in
         real scale -- e.g. the real_scale tuple returned by
-        ElasticGPBilinearModel.predict_bc(xstar). hs[0] is the horizontal shift,
+        ElasticGPBilinearModel.predictBc(xstar). hs[0] is the horizontal shift,
         hs[1] the vertical shift, hs[2] the temporal shift.
     ht : np.array(p,)
         estimated time shift in the locations of stations 

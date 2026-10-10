@@ -1,11 +1,11 @@
 from typing import Literal, Self
 
 import numpy as np
-import models.modelUtils as modelUtils
+import models.model_utils as model_utils
 import warnings
 from tqdm import tqdm
 
-from models.ModelUserInterface import ModelUserInterface
+from models.model_user_interface import ModelUserInterface
 
 
 class ConvergenceWarning(UserWarning):
@@ -15,13 +15,13 @@ class ConvergenceWarning(UserWarning):
     pass
 
 
-class BayesianModelUseInterface(ModelUserInterface):
+class BayesianModelUserInterface(ModelUserInterface):
     """
     Abstract class that contains the Bayesian-model programmer-interface.
 
     Extends ModelUserInterface with the VB/Gibbs-specific fit loop (moment updates
     for x, V, L/psi and omega, with optional positivity enforcement) and the
-    posterior-covariance-based predict()/_fittedValues() contract.
+    posterior-covariance-based predict()/_fitted_values() contract.
     Implementation of updates during fit() is done in the models.
     """
     
@@ -260,14 +260,14 @@ class BayesianModelUseInterface(ModelUserInterface):
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        mu_x, _, _ = self._fittedValues()
+        mu_x, _, _ = self._fitted_values()
         predict = M @ (mu_x.reshape(-1,1))
 
         return predict.reshape(-1)
 
 
 
-class LinearBayesianModel(BayesianModelUseInterface):
+class LinearBayesianModel(BayesianModelUserInterface):
     """
     Class that implements basic model.
 
@@ -422,7 +422,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
             self.omega_hat = 1/np.ndarray.max(self.MTM)
 
 
-    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
+    def _fitted_values(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
         Getter for fitted values: x_hat, sigma_x_hat, omega_hat
 
@@ -457,7 +457,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         self.sigma_x_hat_prep = self.sigma_x_hat
         
         # Translate to moments of truncated normal [0,+inf]
-        pos_x_hat, pos_xxT_hat_est = modelUtils.normalToPositive(self.x_hat.reshape(-1), np.diag(self.sigma_x_hat))
+        pos_x_hat, pos_xxT_hat_est = model_utils.normalToPositive(self.x_hat.reshape(-1), np.diag(self.sigma_x_hat))
         
         # Reshape results
         self.x_hat = pos_x_hat.reshape(-1,1)
@@ -473,7 +473,7 @@ class LinearBayesianModel(BayesianModelUseInterface):
         Correct for sigma in positivity estimation
         """
 
-        self.xxT_hat = modelUtils.positivity_sigma_correction(self.x_hat, self.sigma_x_hat, self.sigma_x_hat_prep)
+        self.xxT_hat = model_utils.positivitySigmaCorrection(self.x_hat, self.sigma_x_hat, self.sigma_x_hat_prep)
 
 
     def _update_V(self) -> None:

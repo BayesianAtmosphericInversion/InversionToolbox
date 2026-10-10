@@ -1,10 +1,10 @@
-"""Optimization (point-estimate) models: PAMILT_source (+ shared base).
+"""Optimization (point-estimate) models: PAMILTSource (+ shared base).
 
-Re-exported here so callers can write ``from models.optimization import PAMILT_source``
-instead of ``from models.optimization.PAMILT_source import PAMILT_source``.
+Re-exported here so callers can write ``from models.optimization import PAMILTSource``
+instead of ``from models.optimization.pamilt_source import PAMILTSource``.
 """
 
-from models.optimization.GeneralOptimizationX import GeneralOptimizationX
-from models.optimization.PAMILT_source import PAMILT_source
+from models.optimization.general_optimization_x import GeneralOptimizationX
+from models.optimization.pamilt_source import PAMILTSource
 
-__all__ = ["GeneralOptimizationX", "PAMILT_source"]
+__all__ = ["GeneralOptimizationX", "PAMILTSource"]

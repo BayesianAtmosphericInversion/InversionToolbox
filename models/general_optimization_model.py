@@ -2,7 +2,7 @@ from typing import Self
 
 import numpy as np
 
-from models.ModelUserInterface import ModelUserInterface
+from models.model_user_interface import ModelUserInterface
 
 
 class OptimizationModelUserInterface(ModelUserInterface):
@@ -10,20 +10,20 @@ class OptimizationModelUserInterface(ModelUserInterface):
     Abstract class for point-estimate models fitted via iterative optimization
     (e.g. gradient descent on a regularized loss), as opposed to Bayesian inference.
 
-    Unlike BayesianModelUseInterface, these models produce a single point estimate
+    Unlike BayesianModelUserInterface, these models produce a single point estimate
     of x by minimizing a loss (data term plus optional penalty terms) rather than
     through conjugate-Bayesian moment updates. There is therefore no posterior
-    covariance (sigma_x) or noise-precision estimate (omega_hat) -- _fittedValues()
+    covariance (sigma_x) or noise-precision estimate (omega_hat) -- _fitted_values()
     should return only point estimates.
 
     Example use case: blind deconvolution -- see
-    models/optimization/GeneralOptimizationX.py (and its PAMILT_source subclass) for
+    models/optimization/general_optimization_x.py (and its PAMILTSource subclass) for
     the x-update half of this interface, ported from
     blinddeconv_mex/ETEX_PAMILT_clean.m -> projected_am/blind_pam_test_dxw_v6.m.
     The kernel/correction half (k_hat) is not part of this interface at all --
-    see models/bias_corr/PAMILT_correction.py, which wraps an
+    see models/bias_corr/pamilt_correction.py, which wraps an
     OptimizationModelUserInterface inner model the same way
-    BayesianBilinearModelUserInterface wraps a BayesianModelUseInterface one.
+    BayesianBilinearModelUserInterface wraps a BayesianModelUserInterface one.
 
     This class is currently a structural placeholder: the update hooks below are
     unimplemented and only sketch the intended fit loop (see TODO notes).
@@ -46,7 +46,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         positivity : bool, optional
             Whether or not to enforce positivity on x via a hard projection
             (x = x * (x>0)) -- NOT the truncated-normal-moment approach used by
-            BayesianModelUseInterface.
+            BayesianModelUserInterface.
             The default is False.
         generate_history : bool, optional
             Whether or not to track history.
@@ -71,7 +71,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         self._positivity = positivity
 
         # Wired up in GeneralOptimizationX (fit()/_convergence_hist()/_convergence_check()),
-        # reusing BayesianModelUseInterface's cumulative-L1-movement-over-a-window approach
+        # reusing BayesianModelUserInterface's cumulative-L1-movement-over-a-window approach
         # for consistency. This only warns at the end of fit() -- it never stops the loop
         # early; see GeneralOptimizationX's separate early_stop_flag for that.
         self._flag_check_convergence = flag_check_convergence
@@ -105,7 +105,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         pass
 
 
-    def _fittedValues(self) -> tuple:
+    def _fitted_values(self) -> tuple:
         """
         Getter for fitted values. To be implemented in child classes.
 
@@ -136,7 +136,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
     def predict(self, M: np.ndarray) -> np.ndarray:
         """
         Method used to predict using the fitted point estimate of x.
-        Unlike BayesianModelUseInterface.predict(), there is no covariance to
+        Unlike BayesianModelUserInterface.predict(), there is no covariance to
         derive a std-dev band from.
 
         Parameters

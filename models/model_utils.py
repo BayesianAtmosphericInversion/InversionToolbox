@@ -7,17 +7,17 @@ from scipy.stats import truncnorm
 from scipy.optimize import minimize_scalar
 
 
-def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np.ndarray,
+def translateMomentsNormalToTruncatedNormalVector(mu_vec: np.ndarray, cov_diag: np.ndarray,
                                                    a: float, b: float) -> tuple[np.ndarray, np.ndarray]:
     """
-    Translation of moments of normal distribution N(muVec, cov), where diag(cov) = covDiag
+    Translation of moments of normal distribution N(mu_vec, cov), where diag(cov) = cov_diag
     To truncated normal distribution moments tN on the interval [a,b]
 
     Parameters
     ----------
-    muVec : np.array, (n,)
+    mu_vec : np.array, (n,)
         vector of expected value.
-    covDiag : np.array, (n,)
+    cov_diag : np.array, (n,)
         vector of diagonal of covariance matrix.
     a : double/-np.inf
         scalar representing lower bound.
@@ -36,8 +36,8 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
     stabilityConstant = 3
     
     # Calculate alpha and beta for each mu
-    alphas = np.divide((a - muVec),np.sqrt(2) * np.sqrt(covDiag))
-    betas = np.divide((b - muVec),np.sqrt(2) * np.sqrt(covDiag))
+    alphas = np.divide((a - mu_vec),np.sqrt(2) * np.sqrt(cov_diag))
+    betas = np.divide((b - mu_vec),np.sqrt(2) * np.sqrt(cov_diag))
     
     # Check if stable, or unstable due to a or b
     both_stab = np.where((alphas <= stabilityConstant) & (betas >= -stabilityConstant))[0]
@@ -45,8 +45,8 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
     b_unstab = np.where(betas < -stabilityConstant)[0]
     
     # Prep moments
-    firstMoments = muVec.copy()
-    secondMoments = muVec.copy()
+    firstMoments = mu_vec.copy()
+    secondMoments = mu_vec.copy()
     
     # Stable brench
     if len(both_stab) > 0:
@@ -78,58 +78,58 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
         kappas = np.sqrt(2) * (scaledExpBetas - scaledExpAlphas) / normFactor
         
         # Calculate moments of tN
-        firstMoments[both_stab] = (muVec[both_stab] - np.sqrt(covDiag[both_stab]) * phis)
-        secondMoments[both_stab] = (covDiag[both_stab] + muVec[both_stab]*firstMoments[both_stab] - np.sqrt(covDiag[both_stab]) * kappas)
+        firstMoments[both_stab] = (mu_vec[both_stab] - np.sqrt(cov_diag[both_stab]) * phis)
+        secondMoments[both_stab] = (cov_diag[both_stab] + mu_vec[both_stab]*firstMoments[both_stab] - np.sqrt(cov_diag[both_stab]) * kappas)
     
     # UNSTABLE brenches use Taylor Expansion for numerical stability
     # # Unstable brench b, a not inf
     # if len(b_unstab) > 0 and a != np.inf:
     #     # Uses expansion for more stable results
-    #     firstMoments[b_unstab] = b - covDiag[b_unstab] / muVec[b_unstab]\
-    #         - (b*covDiag[b_unstab]) / (muVec[b_unstab]**2)\
-    #         - (b**2 * covDiag[b_unstab] - 2 * covDiag[b_unstab]**2) / (muVec[b_unstab]**3)
-    #     secondMoments[b_unstab] = b**2 - (2 * b * covDiag[b_unstab]) / muVec[b_unstab]\
-    #         + (2 * covDiag[b_unstab]**2 - 2 * b**2 * covDiag[b_unstab]) / (muVec[b_unstab]**2)
+    #     firstMoments[b_unstab] = b - cov_diag[b_unstab] / mu_vec[b_unstab]\
+    #         - (b*cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)\
+    #         - (b**2 * cov_diag[b_unstab] - 2 * cov_diag[b_unstab]**2) / (mu_vec[b_unstab]**3)
+    #     secondMoments[b_unstab] = b**2 - (2 * b * cov_diag[b_unstab]) / mu_vec[b_unstab]\
+    #         + (2 * cov_diag[b_unstab]**2 - 2 * b**2 * cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)
     #
     # # Unstable brench b, a is inf
     # if len(b_unstab) > 0 and a == np.inf:
     #     # Uses expansion for more stable results
-    #     firstMoments[b_unstab] = b**2 - np.sqrt(covDiag[b_unstab]) / muVec[b_unstab]
-    #     secondMoments[b_unstab] = b**2 - 2*b*np.sqrt(covDiag[b_unstab]) / muVec[b_unstab]\
-    #         + (2 * covDiag[b_unstab]**2 - 2 * b**2 * covDiag[b_unstab])/(muVec[b_unstab]**2)
+    #     firstMoments[b_unstab] = b**2 - np.sqrt(cov_diag[b_unstab]) / mu_vec[b_unstab]
+    #     secondMoments[b_unstab] = b**2 - 2*b*np.sqrt(cov_diag[b_unstab]) / mu_vec[b_unstab]\
+    #         + (2 * cov_diag[b_unstab]**2 - 2 * b**2 * cov_diag[b_unstab])/(mu_vec[b_unstab]**2)
     #
     # # Unstable brench a, b not -inf
     # if len(a_unstab) > 0 and b != -np.inf:
     #     # Uses expansion for more stable results
-    #     firstMoments[a_unstab] = a - covDiag[a_unstab] / muVec[a_unstab]\
-    #         - (a*covDiag[a_unstab]) / (muVec[a_unstab]**2)\
-    #         - (a**2 * covDiag[a_unstab] - 2 * covDiag[a_unstab]**2) / (muVec[a_unstab]**3)
-    #     secondMoments[a_unstab] = a**2 - (2 * a * covDiag[a_unstab]) / muVec[a_unstab]\
-    #         + (2 * covDiag[a_unstab]**2 - 2 * a**2 * covDiag[a_unstab]) / (muVec[a_unstab]**2)
+    #     firstMoments[a_unstab] = a - cov_diag[a_unstab] / mu_vec[a_unstab]\
+    #         - (a*cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)\
+    #         - (a**2 * cov_diag[a_unstab] - 2 * cov_diag[a_unstab]**2) / (mu_vec[a_unstab]**3)
+    #     secondMoments[a_unstab] = a**2 - (2 * a * cov_diag[a_unstab]) / mu_vec[a_unstab]\
+    #         + (2 * cov_diag[a_unstab]**2 - 2 * a**2 * cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)
     #
     # # Unstable brench, b is -inf
     # if len(a_unstab) > 0 and b == -np.inf:
     #     # Uses expansion for more stable results
-    #     firstMoments[a_unstab] = a**2 - np.sqrt(covDiag[a_unstab]) / muVec[a_unstab]
-    #     secondMoments[a_unstab] = a**2 - 2*a*np.sqrt(covDiag[a_unstab]) / muVec[a_unstab]\
-    #         + (2 * covDiag[a_unstab]**2 - 2 * a**2 * covDiag[a_unstab])/(muVec[a_unstab]**2)
+    #     firstMoments[a_unstab] = a**2 - np.sqrt(cov_diag[a_unstab]) / mu_vec[a_unstab]
+    #     secondMoments[a_unstab] = a**2 - 2*a*np.sqrt(cov_diag[a_unstab]) / mu_vec[a_unstab]\
+    #         + (2 * cov_diag[a_unstab]**2 - 2 * a**2 * cov_diag[a_unstab])/(mu_vec[a_unstab]**2)
 
     # TODO check updated version - not sure where does the b != -np.inf come from
     if len(b_unstab) > 0:
         # Uses expansion for more stable results
-        firstMoments[b_unstab] = b - covDiag[b_unstab] / muVec[b_unstab]\
-            - (b*covDiag[b_unstab]) / (muVec[b_unstab]**2)\
-            - (b**2 * covDiag[b_unstab] - 2 * covDiag[b_unstab]**2) / (muVec[b_unstab]**3)
-        secondMoments[b_unstab] = b**2 - (2 * b * covDiag[b_unstab]) / muVec[b_unstab]\
-            + (2 * covDiag[b_unstab]**2 - 2 * b**2 * covDiag[b_unstab]) / (muVec[b_unstab]**2)
+        firstMoments[b_unstab] = b - cov_diag[b_unstab] / mu_vec[b_unstab]\
+            - (b*cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)\
+            - (b**2 * cov_diag[b_unstab] - 2 * cov_diag[b_unstab]**2) / (mu_vec[b_unstab]**3)
+        secondMoments[b_unstab] = b**2 - (2 * b * cov_diag[b_unstab]) / mu_vec[b_unstab]\
+            + (2 * cov_diag[b_unstab]**2 - 2 * b**2 * cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)
 
     if len(a_unstab) > 0:
         # Uses expansion for more stable results
-        firstMoments[a_unstab] = a - covDiag[a_unstab] / muVec[a_unstab]\
-            - (a*covDiag[a_unstab]) / (muVec[a_unstab]**2)\
-            - (a**2 * covDiag[a_unstab] - 2 * covDiag[a_unstab]**2) / (muVec[a_unstab]**3)
-        secondMoments[a_unstab] = a**2 - (2 * a * covDiag[a_unstab]) / muVec[a_unstab]\
-            + (2 * covDiag[a_unstab]**2 - 2 * a**2 * covDiag[a_unstab]) / (muVec[a_unstab]**2)
+        firstMoments[a_unstab] = a - cov_diag[a_unstab] / mu_vec[a_unstab]\
+            - (a*cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)\
+            - (a**2 * cov_diag[a_unstab] - 2 * cov_diag[a_unstab]**2) / (mu_vec[a_unstab]**3)
+        secondMoments[a_unstab] = a**2 - (2 * a * cov_diag[a_unstab]) / mu_vec[a_unstab]\
+            + (2 * cov_diag[a_unstab]**2 - 2 * a**2 * cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)
     
     # Last correction - set values outside of [a,b] to a or b
     # Correct b outside of bounds
@@ -147,17 +147,17 @@ def translateMomentsNormalToTruncatedNormalVector(muVec: np.ndarray, covDiag: np
     return firstMoments, secondMoments
 
 
-def normalToPositive(muVec: np.ndarray, covDiag: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def normalToPositive(mu_vec: np.ndarray, cov_diag: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
-    Translation of moments of normal distribution N(muVec, cov), where diag(cov) = covDiag
+    Translation of moments of normal distribution N(mu_vec, cov), where diag(cov) = cov_diag
     To truncated normal distribution moments tN on the interval [0, +inf)
     Wrapper for convinence for a=0 and b=+inf.
 
     Parameters
     ----------
-    muVec : np.array, (n,)
+    mu_vec : np.array, (n,)
         vector of expected value.
-    covDiag : np.array, (n,)
+    cov_diag : np.array, (n,)
         vector of diagonal of covariance matrix.
 
     Returns
@@ -168,10 +168,10 @@ def normalToPositive(muVec: np.ndarray, covDiag: np.ndarray) -> tuple[np.ndarray
         translated second moments of truncated normal distribution.
     """
 
-    return translateMomentsNormalToTruncatedNormalVector(muVec, covDiag, 0, np.inf)
+    return translateMomentsNormalToTruncatedNormalVector(mu_vec, cov_diag, 0, np.inf)
 
 
-def clip_covariance_diag(sigma_hat: np.ndarray, mode: str,
+def clipCovarianceDiag(sigma_hat: np.ndarray, mode: str,
                           floor: float = np.finfo(float).tiny) -> np.ndarray:
     """
     Floors the diagonal of a covariance matrix at `floor`.
@@ -227,7 +227,7 @@ def clip_covariance_diag(sigma_hat: np.ndarray, mode: str,
 
 # ---
 
-def positivity_sigma_correction(muHat: np.ndarray, varHat: np.ndarray, varHatPrep: np.ndarray) -> np.ndarray:
+def positivitySigmaCorrection(mu_hat: np.ndarray, var_hat: np.ndarray, var_hat_prep: np.ndarray) -> np.ndarray:
     """
     Uses heuristic estimation of the second moment of multivariate truncated normal.
     Heuristic corrects for sigma being taken from truncated normal distribution and not multivariate.
@@ -236,11 +236,11 @@ def positivity_sigma_correction(muHat: np.ndarray, varHat: np.ndarray, varHatPre
 
     Parameters
     ----------
-    muHat : np.array, (n,)
+    mu_hat : np.array, (n,)
         firstMoments from translateMomentsNormalToTruncatedNormalVector.
-    varHat : np.array, (n,n)
+    var_hat : np.array, (n,n)
         covariance matrix constructed from moments from translateMomentsNormalToTruncatedNormalVector.
-    varHatPrep : np.array, (n,n)
+    var_hat_prep : np.array, (n,n)
         original covariance matrix (input to translateMomentsNormalToTruncatedNormalVector).
 
     Returns
@@ -249,25 +249,25 @@ def positivity_sigma_correction(muHat: np.ndarray, varHat: np.ndarray, varHatPre
         matrix corrected for sigma of the second moment.
     """
     
-    mult_factor = np.diag(np.sqrt(np.divide(np.diag(varHat), np.diag(varHatPrep))))
-    new_si = mult_factor @ varHatPrep @ mult_factor
+    mult_factor = np.diag(np.sqrt(np.divide(np.diag(var_hat), np.diag(var_hat_prep))))
+    new_si = mult_factor @ var_hat_prep @ mult_factor
 
-    sm_hat = np.outer(muHat, muHat) + new_si
+    sm_hat = np.outer(mu_hat, mu_hat) + new_si
     return sm_hat
 
 # ---
 
 
-def trimZerosMat(matIn: np.ndarray, indexMat: np.ndarray) -> np.ndarray:
+def trimZerosMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
     """
-    Trims zero rows and columns of indexMat from matrix.
-    Reducing shape by the number of rows/columns constaing all zeros in indexMat.
+    Trims zero rows and columns of index_mat from matrix.
+    Reducing shape by the number of rows/columns constaing all zeros in index_mat.
 
     Parameters
     ----------
-    matIn : np.array, (m,n)
+    mat_in : np.array, (m,n)
         matrix to cut zero rows and cols in.
-    indexMat : np.array, (m,n)
+    index_mat : np.array, (m,n)
         matrix where zero rows and cols are located in.
 
     Returns
@@ -276,49 +276,49 @@ def trimZerosMat(matIn: np.ndarray, indexMat: np.ndarray) -> np.ndarray:
         matrix with zero rows and cols cut.
     """
     
-    nonZeroRows = np.any(indexMat != 0, axis=1)
-    nonZeroCols = np.any(indexMat != 0, axis=0)
-    return matIn[np.ix_(nonZeroRows,nonZeroCols)]
+    nonZeroRows = np.any(index_mat != 0, axis=1)
+    nonZeroCols = np.any(index_mat != 0, axis=0)
+    return mat_in[np.ix_(nonZeroRows,nonZeroCols)]
 
 
-def trimZerosMatAndPsi(matIn: np.ndarray, psiDiagIn: np.ndarray,
-                        indexMat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def trimZerosMatAndPsi(mat_in: np.ndarray, psi_diag_in: np.ndarray,
+                        index_mat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
     Wrapper around trimZerosMat for convinence.
-    Trims zero rows and columns of indexMat from matrix matIn and psiDiagIn.
-    Reducing shape by the number of rows/columns constaing all zeros in indexMat.
+    Trims zero rows and columns of index_mat from matrix mat_in and psi_diag_in.
+    Reducing shape by the number of rows/columns constaing all zeros in index_mat.
 
     Parameters
     ----------
-    matIn : np.array, (m,n)
+    mat_in : np.array, (m,n)
         matrix to cut zero rows and cols in.
-    psiDiagIn : np.array, (m,n)
+    psi_diag_in : np.array, (m,n)
         matrix to cut zero rows and cols in.
-    indexMat : np.array, (m,n)
+    index_mat : np.array, (m,n)
         matrix where zero rows and cols are located in.
 
     Returns
     -------
     newMat1 : np.array, (m-zeroRows,n-zeroCols)
-        matIn with zero rows and cols cut.
+        mat_in with zero rows and cols cut.
     newMat2 : np.array, (m-zeroRows,n-zeroCols)
-        psiDiagIn with zero rows and cols cut.
+        psi_diag_in with zero rows and cols cut.
     """
     
-    return trimZerosMat(matIn,indexMat),trimZerosMat(psiDiagIn,indexMat)
+    return trimZerosMat(mat_in,index_mat),trimZerosMat(psi_diag_in,index_mat)
 
 
-def expandTrimmedMat(matIn: np.ndarray, indexMat: np.ndarray) -> np.ndarray:
+def expandTrimmedMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
     """
-    Expands trimmed matrix matIn by zero rows and cols from indexMat.
+    Expands trimmed matrix mat_in by zero rows and cols from index_mat.
     Inverse to trimZerosMat.
-    If matIn was trimmed using trimZeros, this recovers the original matrix.
+    If mat_in was trimmed using trimZeros, this recovers the original matrix.
 
     Parameters
     ----------
-    matIn : np.array, (m-zeroRows,n-zeroCols)
+    mat_in : np.array, (m-zeroRows,n-zeroCols)
         matrix with zero rows and cols cut.
-    indexMat : np.array, (m,n)
+    index_mat : np.array, (m,n)
         matrix where zero rows and cols are located in.
 
     Returns
@@ -327,10 +327,10 @@ def expandTrimmedMat(matIn: np.ndarray, indexMat: np.ndarray) -> np.ndarray:
         matrix with zero rows and cols present again.
     """
     
-    outMat = np.zeros_like(indexMat)
-    nonZeroRows = np.any(indexMat != 0, axis=1)
-    nonZeroCols = np.any(indexMat != 0, axis=0)
-    outMat[np.ix_(nonZeroRows,nonZeroCols)] = matIn
+    outMat = np.zeros_like(index_mat)
+    nonZeroRows = np.any(index_mat != 0, axis=1)
+    nonZeroCols = np.any(index_mat != 0, axis=0)
+    outMat[np.ix_(nonZeroRows,nonZeroCols)] = mat_in
     return outMat
 
 # ---
@@ -395,13 +395,13 @@ def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf) -> 
 
 # ---
 
-def precomputeActiveIndexes(indexL: np.ndarray) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
+def precomputeActiveIndexes(index_L: np.ndarray) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
     """
     Precomputes active indexes used for more efficient calculations inside BiasCorr.
 
     Parameters
     ----------
-    indexL : np.array (p,p)
+    index_L : np.array (p,p)
         square lower diagonal matrix (with 0s on diagonal).
 
     Returns
@@ -418,8 +418,8 @@ def precomputeActiveIndexes(indexL: np.ndarray) -> tuple[list[np.ndarray], list[
     active_rows_indexes = []
     active_rows_indexes_relative   = []
     
-    for col in range(indexL.shape[0] - 1):
-        local_active = np.where(indexL[col:, col])[0]
+    for col in range(index_L.shape[0] - 1):
+        local_active = np.where(index_L[col:, col])[0]
         global_active = local_active + col
         
         off_rows  = global_active[global_active > col]
@@ -718,7 +718,7 @@ def gcv(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> float:
 def recoverGCVLambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """
     Recover the full GCV curve (candidate lambdas + GCV values) for M, b --
-    for inspection/plotting (see general_utils.vizTools.plot_gcv, which just
+    for inspection/plotting (see general_utils.viz_tools.plot_gcv, which just
     plots what this returns) rather than only the selected minimum (gcv()).
 
     Bakes in csvd(M) internally, like lambdaGCVPAMILT and plot_gcv, so only
@@ -785,7 +785,7 @@ class MinMaxScaler:
     Minimal re-implementation of sklearn.preprocessing.MinMaxScaler's
     fit/transform/inverse_transform/data_range_ subset (default feature_range
     of [0, 1]), scaling each column independently via (x - min) / (max - min).
-    Introduced so ElasticGPBilinearModel.py -- the only place in the toolbox
+    Introduced so elastic_gp_bilinear_model.py -- the only place in the toolbox
     that used sklearn -- doesn't need it as a dependency for this one trivial
     transform.
 

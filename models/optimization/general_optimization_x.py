@@ -4,9 +4,9 @@ from typing import Self
 import numpy as np
 from tqdm import tqdm
 
-import models.modelUtils as modelUtils
-from models.GeneralDeconvModel import OptimizationModelUserInterface
-from models.GeneralModel import ConvergenceWarning
+import models.model_utils as model_utils
+from models.general_optimization_model import OptimizationModelUserInterface
+from models.general_model import ConvergenceWarning
 
 
 class GeneralOptimizationX(OptimizationModelUserInterface):
@@ -132,8 +132,8 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         if self._lambda_reg_requested is None:
             # Default GCV selection by original author
-            U, s = modelUtils.csvd(self.M)
-            self.lambda_reg = modelUtils.gcv(U, s, self.y)
+            U, s = model_utils.csvd(self.M)
+            self.lambda_reg = model_utils.gcv(U, s, self.y)
         else:
             self.lambda_reg = self._lambda_reg_requested
 
@@ -174,7 +174,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         Value of the regularization term at the current x_hat.
 
         Base implementation returns 0.0 (no regularization); override in
-        subclasses that add one (e.g. PAMILT_source's L1+TV penalty).
+        subclasses that add one (e.g. PAMILTSource's L1+TV penalty).
 
         Returns
         -------
@@ -185,7 +185,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         return 0.0
 
 
-    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
+    def _fitted_values(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
         Getter for fitted values: x_hat, sigma_x_hat, reg_value.
 
@@ -223,7 +223,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
         omega_hat : double, optional
-            Accepted for BayesianModelUseInterface.fit() signature
+            Accepted for BayesianModelUserInterface.fit() signature
             compatibility.
             The default is None.
         skip_standard_init : bool, optional
@@ -305,7 +305,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         Accumulates the L1 movement of x_hat between consecutive iterations of the
         check window, instead of storing every snapshot -- see
-        LinearBayesianModel._convergence_hist (models/GeneralModel.py) for why.
+        LinearBayesianModel._convergence_hist (models/general_model.py) for why.
         """
 
         self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
@@ -334,7 +334,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
     def predict(self, M: np.ndarray) -> np.ndarray:
         """
         Predict y using the fitted point estimate of x_hat (M @ x_hat). Unlike
-        BayesianModelUseInterface.predict(), there is no covariance to derive a
+        BayesianModelUserInterface.predict(), there is no covariance to derive a
         std-dev from.
 
         Parameters

@@ -18,9 +18,9 @@ import h5py
 import numpy as np
 import pandas as pd
 
-from general_utils.dataPrep import scaleData
-from models.vb_lin.LSAPC import LSAPC
-from models.bias_corr.ElasticGPBilinearModel import ElasticGPBilinearModel
+from general_utils.data_prep import scaleData
+from models.vb_lin.lsapc import LSAPC
+from models.bias_corr.elastic_gp_bilinear_model import ElasticGPBilinearModel
 
 
 OUTPUT_PATH = "fresh_l_curve_data.h5"
@@ -29,7 +29,7 @@ OUTPUT_PATH = "fresh_l_curve_data.h5"
 LENGTHSCALES = np.array([0.01, 0.05, 0.09, 0.1, 0.2, 0.3, 0.5, 1.0, 5.0, 10.0])
 OUTPUTSCALES = np.array([0.005, 0.007, 0.009, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.2, 0.3, 0.4, 0.5])
 
-# shvt / deg2hour_factor as used by vizTools.multi_L_curve_labeled in the notebook:
+# shvt / deg2hour_factor as used by viz_tools.multi_L_curve_labeled in the notebook:
 # spatial grid step 0.5deg, temporal grid step 3hr -> 1deg of lengthscale is "worth" 6hr
 SHVT = np.array([0.5, 0.5, 3.0])
 DEG2HOUR_FACTOR = 6.0
@@ -53,7 +53,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
         Measurement coordinates (lon, lat, time start, time end).
     """
 
-    with h5py.File("ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat", "r") as mat_file:
+    with h5py.File("etex1_hysplit_bilin_data/ETEX1_biasCorr_data.mat", "r") as mat_file:
         M = mat_file['M'][:]
         Ms = mat_file['M_J_all'][:]
         Mn = mat_file['M_S_all'][:]
@@ -65,7 +65,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
         y_loaded = mat_file['y_loaded'][:]
 
     column_names = ["ID", "Location", "Lat", "Lon", "Number1", "Number2"]
-    stations = pd.read_csv("ETEX1_hysplit_bilin_data/stationlist", delimiter=",", header=None,
+    stations = pd.read_csv("etex1_hysplit_bilin_data/stationlist", delimiter=",", header=None,
                             names=column_names, usecols=range(6))
     lons = stations["Lon"].values.repeat(30)
     lats = stations["Lat"].values.repeat(30)

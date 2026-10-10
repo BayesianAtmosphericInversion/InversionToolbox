@@ -3,8 +3,8 @@ from typing import Self
 import numpy as np
 import warnings
 from tqdm import tqdm
-from models.GeneralModel import ConvergenceWarning
-from models.ModelUserInterface import ModelUserInterface
+from models.general_model import ConvergenceWarning
+from models.model_user_interface import ModelUserInterface
 
 class BilinearModelUserInterface(ModelUserInterface):
     """
@@ -90,7 +90,7 @@ class BilinearModelUserInterface(ModelUserInterface):
         self._iter_convergence = -1
 
 
-    def _fitBiasCorr(self) -> None:
+    def _fit_bias_corr(self) -> None:
         """
         Main function of fit. Does the outer-loop correction update itself.
         Default unimplemented, implemented in child class.
@@ -149,7 +149,7 @@ class BilinearModelUserInterface(ModelUserInterface):
         pass
 
 
-    def _fittedValues(self) -> tuple:
+    def _fitted_values(self) -> tuple:
         """
         Getter for fitted values. Default unimplemented -- implemented in child
         classes, since the shape/contents differ by family.
@@ -203,7 +203,7 @@ class BilinearModelUserInterface(ModelUserInterface):
 class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
     """
     Bilinear-model family used by ElasticBilinearModel/ElasticGPBilinearModel:
-    wraps a BayesianModelUseInterface inner model, corrected via three
+    wraps a BayesianModelUserInterface inner model, corrected via three
     spatiotemporal bias-correction matrices (Hh, Hv, Ht).
 
     model_inner is assumed to contain x_hat, sigma_x_hat, xxT_hat and omega_hat.
@@ -219,7 +219,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         Parameters
         ----------
-        model_inner : child of BayesianModelUseInterface
+        model_inner : child of BayesianModelUserInterface
             model used in fit method.
         iter_count : int, optional
             Number of iterations of fit-loop.
@@ -372,7 +372,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
             if self._reduced_warmup_IM is not None:
                 self.model_inner.warmup = self._reduced_warmup_IM
 
-            self._fitBiasCorr()
+            self._fit_bias_corr()
 
             skip_init = True
 
@@ -405,7 +405,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
         return self
 
 
-    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    def _fitted_values(self) -> tuple[np.ndarray, np.ndarray, float, tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """
         Getter for fitted values: x_hat, sigma_x_hat, omega_hat, bias_corr
 
@@ -456,7 +456,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        mu_x, _, _, bias_corr = self._fittedValues()
+        mu_x, _, _, bias_corr = self._fitted_values()
         Mtilde = M + bias_corr[0].reshape(-1,1) * Mh + bias_corr[1].reshape(-1,1) * Mv + bias_corr[2].reshape(-1,1) * Mt
         predict = Mtilde @ (mu_x.reshape(-1,1))
         return predict.reshape(-1)
@@ -468,7 +468,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         Accumulates the L1 movement of x_hat, omega_hat and the Hh/Hv/Ht bias-correction
         vectors between consecutive iterations of the check window, instead of storing
-        every snapshot -- see LinearBayesianModel._convergence_hist (models/GeneralModel.py)
+        every snapshot -- see LinearBayesianModel._convergence_hist (models/general_model.py)
         for why this matters: an aggregate sum/norm can stay constant while the correction
         keeps shifting between measurements, which would hide real non-convergence.
         """

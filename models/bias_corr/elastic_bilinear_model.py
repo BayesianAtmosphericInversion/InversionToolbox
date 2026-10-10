@@ -1,9 +1,9 @@
 from typing import Literal
 
 import numpy as np
-import models.modelUtils as modelUtils
-from models.GeneralModel import BayesianModelUseInterface
-from models.bias_corr.GeneralBilinearModel import BayesianBilinearModelUserInterface
+import models.model_utils as model_utils
+from models.general_model import BayesianModelUserInterface
+from models.bias_corr.general_bilinear_model import BayesianBilinearModelUserInterface
 
 import warnings
 
@@ -16,13 +16,13 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
     Uses 3 correctional matricies (h,v,t) and general lower diagonal L matricies to correct for them.
     """
     
-    def __init__(self, model_inner: BayesianModelUseInterface,
+    def __init__(self, model_inner: BayesianModelUserInterface,
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 10, correct_positivity_sigma: bool = False,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  range_interval_constant: float = 1.1,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
-                 l_0: float = 0, indexL: np.ndarray | None = None,
+                 l_0: float = 0, index_L: np.ndarray | None = None,
                  kappa_h_0: float = 1e-10, nu_h_0: float = 1e-10, zeta_h_0: float = 1e-2, eta_h_0: float = 1e-2,
                  kappa_v_0: float = 1e-10, nu_v_0: float = 1e-10, zeta_v_0: float = 1e-2, eta_v_0: float = 1e-2,
                  kappa_t_0: float = 1e-10, nu_t_0: float = 1e-10, zeta_t_0: float = 1e-2, eta_t_0: float = 1e-2,
@@ -38,7 +38,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
 
         Parameters
         ----------
-        model_inner : child of BayesianModelUseInterface
+        model_inner : child of BayesianModelUserInterface
             model used in fit method.
         iter_count : int, optional
             Number of iterations of fit-loop.
@@ -73,11 +73,11 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         l_0 : double, optional
             Prior value for elements of L (used for L).
             The default is 0.
-        indexL : None/np.array (p,p), optional
+        index_L : None/np.array (p,p), optional
             Index lower diagonal matrix enforcing covariance interactions.
             Values should be 1 for active elements, 0 non-active.
             Diagonal is always 0, only elements below diagonal can be active.
-            None = generate indexL to match Sparse model (generates warning).
+            None = generate index_L to match Sparse model (generates warning).
             np.array = use given structure.
         kappa_x_0 : double, optional
             x is [h,v,t]
@@ -147,41 +147,41 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         self.eta_t_0 = eta_t_0
         
         self.l_0 = l_0
-        self.indexL = indexL
+        self.index_L = index_L
         self.range_interval_constant = range_interval_constant
         
 
-    def _generateDefaultL(self) -> None:
+    def _generate_default_L(self) -> None:
         """
-        Generates default indexL as zero-diagonal identity (Sparse-equivalent).
+        Generates default index_L as zero-diagonal identity (Sparse-equivalent).
         Issues a warning as the model runs without spatial topology.
         """
 
-        warnings.warn("indexL was not passed (is None), model runs without topology and is using default Sparse model for all bias-corr coeficients H")
-        self.indexL = np.zeros((self.p,self.p)) # or: 0*np.eye(self.p)
+        warnings.warn("index_L was not passed (is None), model runs without topology and is using default Sparse model for all bias-corr coeficients H")
+        self.index_L = np.zeros((self.p,self.p)) # or: 0*np.eye(self.p)
 
 
-    def _isLValid(self) -> bool:
+    def _is_L_valid(self) -> bool:
         """
-        Validates shape and diagonal constraints of indexL.
+        Validates shape and diagonal constraints of index_L.
 
         Returns
         -------
         bool
-            True if indexL is 2D, square, matches M row dimension, and has zero diagonal.
+            True if index_L is 2D, square, matches M row dimension, and has zero diagonal.
         """
 
-        no_extra_shape = len(self.indexL.shape) == 2
+        no_extra_shape = len(self.index_L.shape) == 2
         if not no_extra_shape:
             return False
 
-        is_indexL_square = self.indexL.shape[0] == self.indexL.shape[1]
-        do_dimensions_match = self.indexL.shape[0] == self.M.shape[0]
-        if not (is_indexL_square and do_dimensions_match):
+        is_index_L_square = self.index_L.shape[0] == self.index_L.shape[1]
+        do_dimensions_match = self.index_L.shape[0] == self.M.shape[0]
+        if not (is_index_L_square and do_dimensions_match):
             return False
 
         # Check no value on diag
-        for val in np.diag(self.indexL):
+        for val in np.diag(self.index_L):
             if val != 0:
                 return False
 
@@ -216,11 +216,11 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         super()._init_update(y, M, Mh, Mv, Mt)
         
         # Init L
-        if self.indexL is None:
-            self._generateDefaultL()
+        if self.index_L is None:
+            self._generate_default_L()
         else:
-            if not self._isLValid():
-                raise ValueError("Size of indexL mis-match detected. L needs to be matrix of shape p x p [M is of shape p x m]")
+            if not self._is_L_valid():
+                raise ValueError("Size of index_L mis-match detected. L needs to be matrix of shape p x p [M is of shape p x m]")
         
         # Init rest
         self.HhMh_hat = np.zeros_like(Mh)
@@ -231,16 +231,16 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                           np.zeros(self.p),
                           np.zeros(self.p))
         
-        self.Lh_hat = np.eye(self.p) + self.indexL.copy() * self.l_0
-        self.Lv_hat = np.eye(self.p) + self.indexL.copy() * self.l_0
-        self.Lt_hat = np.eye(self.p) + self.indexL.copy() * self.l_0
+        self.Lh_hat = np.eye(self.p) + self.index_L.copy() * self.l_0
+        self.Lv_hat = np.eye(self.p) + self.index_L.copy() * self.l_0
+        self.Lt_hat = np.eye(self.p) + self.index_L.copy() * self.l_0
         
-        self.indexLIn = self.indexL.copy()
-        self.indexL   = self.indexL + np.eye(self.p)
+        self.index_L_in = self.index_L.copy()
+        self.index_L   = self.index_L + np.eye(self.p)
         
-        # Precompute active rows for each col of indexL
+        # Precompute active rows for each col of index_L
         # Used for correct calculation of Wh, LhWhLhT, etc.
-        self.active_rows_indexes_with_diag, self.active_rows_indexes, self.active_rows_indexes_relative = modelUtils.precomputeActiveIndexes(self.indexL)
+        self.active_rows_indexes_with_diag, self.active_rows_indexes, self.active_rows_indexes_relative = model_utils.precomputeActiveIndexes(self.index_L)
         
         self.LhWhLhT_hat = self.Lh_hat @ self.Lh_hat.T
         self.LvWvLvT_hat = self.Lv_hat @ self.Lv_hat.T
@@ -254,9 +254,9 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         self.arr_sigma_Lt_j_hat = [np.zeros((len(self.active_rows_indexes_with_diag[col]), len(self.active_rows_indexes_with_diag[col])))
                                  for col in range(self.p - 1)]
         
-        self.psih_hat = 1.0 * self.indexLIn.copy()
-        self.psiv_hat = 1.0 * self.indexLIn.copy()
-        self.psit_hat = 1.0 * self.indexLIn.copy()
+        self.psih_hat = 1.0 * self.index_L_in.copy()
+        self.psiv_hat = 1.0 * self.index_L_in.copy()
+        self.psit_hat = 1.0 * self.index_L_in.copy()
 
 
     def _update_Hh(self) -> None:
@@ -298,7 +298,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         self.HtMt_hat = self.ht_hat.reshape(-1, 1) * self.Mt
 
 
-    def _fitBiasCorr(self) -> None:
+    def _fit_bias_corr(self) -> None:
         """
         One outer-iteration update of the spatiotemporal bias correction.
 
@@ -364,7 +364,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
 
         # # Original, unoptimised
         # sigma_H = np.linalg.inv(self.omega_hat * np.diag(np.diagonal(MxxT @ M_matching.T)) + LWLTHat)
-        # sigma_H = modelUtils.clip_covariance_diag(sigma_H, self._covariance_clip_mode)
+        # sigma_H = model_utils.clipCovarianceDiag(sigma_H, self._covariance_clip_mode)
         #
         # mu_H = self.omega_hat * sigma_H @ (\
         #     np.diag(M_matching @ self.x_hat @ self.y.T)\
@@ -376,7 +376,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         # Optimised to use sum instead of matmul
         diag_MxxT_Mmatching = np.sum(MxxT * M_matching, axis=1)
         sigma_H = np.linalg.inv(self.omega_hat * np.diag(diag_MxxT_Mmatching) + LWLTHat)
-        sigma_H = modelUtils.clip_covariance_diag(sigma_H, self._covariance_clip_mode)
+        sigma_H = model_utils.clipCovarianceDiag(sigma_H, self._covariance_clip_mode)
 
         mu_H = self.omega_hat * sigma_H @ (\
             (M_matching @ self.x_hat).reshape(-1) * self.y.reshape(-1)\
@@ -386,39 +386,39 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             )
         
         # take tN(mu, sigma, -range, +range)
-        hmuHat, hmuSMPrepHat = modelUtils.translateMomentsNormalToTruncatedNormalVector(mu_H.reshape(-1), np.diag(sigma_H),
+        hmuHat, hmuSMPrepHat = model_utils.translateMomentsNormalToTruncatedNormalVector(mu_H.reshape(-1), np.diag(sigma_H),
                                                                              -self.range_interval_constant, self.range_interval_constant)
         # make dimension match
         hmuHat = hmuHat.reshape(-1,1)
         hvarHat = hmuSMPrepHat.reshape(-1,1) - hmuHat**2
-        hSMHat = hmuHat @ hmuHat.T + np.diag(hvarHat.reshape(-1))
+        h_S_M_hat = hmuHat @ hmuHat.T + np.diag(hvarHat.reshape(-1))
         
         # Correct for sigma
         if self._correct_positivity_sigma:
-            hSMHat = modelUtils.positivity_sigma_correction(hmuHat, hvarHat, sigma_H)
+            h_S_M_hat = model_utils.positivitySigmaCorrection(hmuHat, hvarHat, sigma_H)
         
-        return hmuHat, hvarHat, hSMHat
+        return hmuHat, hvarHat, h_S_M_hat
 
 
-    def _update_W(self, kappa0: float, nu0: float, hSMHat: np.ndarray, L_hat: np.ndarray,
+    def _update_W(self, kappa_0: float, nu_0: float, h_S_M_hat: np.ndarray, L_hat: np.ndarray,
                  arr_sigma_L_j_hat: list[np.ndarray]) -> np.ndarray:
-        kappa = kappa0 + 0.5 * np.ones(self.p)
+        kappa = kappa_0 + 0.5 * np.ones(self.p)
         nu = np.ones(self.p)
         
         for j in range(self.p - 1):
             # # Unoptimized more readable version
-            # nu_j = L_hat[j:, j] @ hSMHat[j:, j:] @ L_hat[j:, j]
+            # nu_j = L_hat[j:, j] @ h_S_M_hat[j:, j:] @ L_hat[j:, j]
             
             # off_rows  = self.active_rows_indexes[j]
             # if len(off_rows) > 0:
                 # local_off = off_rows - j # local in [0, p-j)
-                # nu_j += np.sum(arr_sigma_L_j_hat[j][1:,1:] * hSMHat[j:, j:][np.ix_(local_off, local_off)])
+                # nu_j += np.sum(arr_sigma_L_j_hat[j][1:,1:] * h_S_M_hat[j:, j:][np.ix_(local_off, local_off)])
             # nu[j] = nu_j
             
             # Optimized used version
             rows = self.active_rows_indexes_with_diag[j]
             L_j_active  = L_hat[rows, j]
-            hSM_active  = hSMHat[np.ix_(rows, rows)]
+            hSM_active  = h_S_M_hat[np.ix_(rows, rows)]
             nu_j = L_j_active @ hSM_active @ L_j_active
 
             off_rows = self.active_rows_indexes[j]
@@ -429,14 +429,14 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
         
         # Last element: no sigma uncertainty
         j = self.p - 1
-        nu[j] = L_hat[j, j] ** 2 * hSMHat[j, j]
+        nu[j] = L_hat[j, j] ** 2 * h_S_M_hat[j, j]
         
-        nu = nu0 + 0.5 * nu
-        WHat = np.diag(kappa / nu)
-        return WHat
+        nu = nu_0 + 0.5 * nu
+        W_hat = np.diag(kappa / nu)
+        return W_hat
 
 
-    def _update_LPsi(self, zeta0: float, eta0: float, hSMHat: np.ndarray, WHat: np.ndarray,
+    def _update_LPsi(self, zeta_0: float, eta_0: float, h_S_M_hat: np.ndarray, W_hat: np.ndarray,
                     L_hat: np.ndarray, arr_sigma_L_j: list[np.ndarray],
                     psi_hat: np.ndarray) -> tuple[np.ndarray, list[np.ndarray], np.ndarray, np.ndarray]:
         for col in range(self.p - 1):
@@ -444,25 +444,25 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             off_rows = self.active_rows_indexes[col]
             k = len(rows)
             
-            # skip cols without active index in indexL
+            # skip cols without active index in index_L
             if k == 1:
                 continue
             
             # prep tmp values
-            hSM_active = hSMHat[np.ix_(rows, rows)][1:, 1:]
+            hSM_active = h_S_M_hat[np.ix_(rows, rows)][1:, 1:]
             psi_diag = np.diag(psi_hat[rows[1:], col])
             
             # update L
             # update sigma_L
             L_sigma_j_hat = np.zeros((k, k))
-            L_sigma_sub = np.linalg.inv(psi_diag + hSM_active * WHat[col, col])
-            L_sigma_j_hat[1:, 1:] = modelUtils.clip_covariance_diag(L_sigma_sub, self._covariance_clip_mode)
+            L_sigma_sub = np.linalg.inv(psi_diag + hSM_active * W_hat[col, col])
+            L_sigma_j_hat[1:, 1:] = model_utils.clipCovarianceDiag(L_sigma_sub, self._covariance_clip_mode)
             # save to arr_sigma_L_j
             arr_sigma_L_j[col] = L_sigma_j_hat
 
             # update L_hat
             posPartMu_active = self.l_0 * psi_hat[off_rows, col]
-            negPartMu_active = WHat[col, col] * hSMHat[off_rows, col] * self.indexL[off_rows, col]
+            negPartMu_active = W_hat[col, col] * h_S_M_hat[off_rows, col] * self.index_L[off_rows, col]
             L_hat[off_rows, col] = (L_sigma_j_hat[1:, 1:] @ ((posPartMu_active - negPartMu_active).reshape(-1, 1))).reshape(-1)
 
             # update psi_hat
@@ -470,8 +470,8 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             diag_LLT = L_hat[col:, col] ** 2
             diag_LLT[off_rows - col] += np.diag(L_sigma_j_hat[1:, 1:])
             
-            zetaj = zeta0 + 0.5 * np.ones(self.p - col)
-            etaj  = eta0  + 0.5 * (
+            zetaj = zeta_0 + 0.5 * np.ones(self.p - col)
+            etaj  = eta_0  + 0.5 * (
                 diag_LLT
                 - 2.0 * self.l_0 * L_hat[col:, col]
                 + self.l_0 ** 2
@@ -480,7 +480,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             # save values
             psi_hat[off_rows, col] = (
                 zetaj[off_rows - col] / etaj[off_rows - col]
-            ) * self.indexL[off_rows, col]
+            ) * self.index_L[off_rows, col]
         
         # Calculate temporary matrix tmpLWLTHat
         tmpLWLTHat = np.zeros((self.p, self.p))
@@ -488,9 +488,9 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             rows = self.active_rows_indexes_with_diag[j]
             if len(rows) < 2:
                 continue
-            tmpLWLTHat[np.ix_(rows, rows)] += WHat[j, j] * arr_sigma_L_j[j]
+            tmpLWLTHat[np.ix_(rows, rows)] += W_hat[j, j] * arr_sigma_L_j[j]
         
-        LWLTHat = L_hat @ WHat @ L_hat.T + tmpLWLTHat
+        LWLTHat = L_hat @ W_hat @ L_hat.T + tmpLWLTHat
         
         return L_hat, arr_sigma_L_j, LWLTHat, psi_hat
 
@@ -502,17 +502,17 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                          eta_matching_0: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray,
                                                           list[np.ndarray], np.ndarray, np.ndarray]:
         # update h
-        hmuHat, hvarHat, hSMHat = self._update_h(M_matching, HM1, HM2, LWLT_matching)
+        hmuHat, hvarHat, h_S_M_hat = self._update_h(M_matching, HM1, HM2, LWLT_matching)
         
         # update W
-        WHat = self._update_W(kappa_matching_0, nu_matching_0,
-                             hSMHat, L_matching, arr_sigma_L_matching_j)
+        W_hat = self._update_W(kappa_matching_0, nu_matching_0,
+                             h_S_M_hat, L_matching, arr_sigma_L_matching_j)
         
         # update L+psi
         L_hat, arr_sigma_L_j, LWLTHat, psi_hat = self._update_LPsi(zeta_matching_0, eta_matching_0,
-                                                                hSMHat, WHat, L_matching, arr_sigma_L_matching_j, psi_matching_hat)
+                                                                h_S_M_hat, W_hat, L_matching, arr_sigma_L_matching_j, psi_matching_hat)
         
-        return hmuHat, hvarHat, hSMHat, L_hat, arr_sigma_L_j, LWLTHat, psi_hat
+        return hmuHat, hvarHat, h_S_M_hat, L_hat, arr_sigma_L_j, LWLTHat, psi_hat
 
 
     def _init_history(self) -> None:

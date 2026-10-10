@@ -81,7 +81,7 @@ class ModelUserInterface:
         Method for retrieving fitted values.
 
         Exact contents/shape are model-family-specific and defined by each
-        model's _fittedValues() (e.g. Bayesian models return
+        model's _fitted_values() (e.g. Bayesian models return
         (mu_x, sigma_x, omega_hat); point-estimate models need not return a
         covariance or noise-precision term).
 
@@ -93,12 +93,12 @@ class ModelUserInterface:
         Returns
         -------
         tuple
-            Fitted quantities, as defined by the concrete model's _fittedValues().
+            Fitted quantities, as defined by the concrete model's _fitted_values().
         """
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        return self._fittedValues()
+        return self._fitted_values()
 
 
     def getHistory(self) -> dict:
@@ -128,7 +128,7 @@ class ModelUserInterface:
         Root-mean-square error between predict(M, ...) and y.
 
         A quick scalar for comparing fits. It is recommended to be paired with
-        visualisations from general_utils.vizTools, since a single number can't
+        visualisations from general_utils.viz_tools, since a single number can't
         capture everything that matters for a source-inversion fit.
 
         Parameters

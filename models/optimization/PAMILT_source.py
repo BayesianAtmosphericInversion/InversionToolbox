@@ -2,11 +2,11 @@ import warnings
 
 import numpy as np
 
-import models.modelUtils as modelUtils
-from models.optimization.GeneralOptimizationX import GeneralOptimizationX
+import models.model_utils as model_utils
+from models.optimization.general_optimization_x import GeneralOptimizationX
 
 
-class PAMILT_source(GeneralOptimizationX):
+class PAMILTSource(GeneralOptimizationX):
     """
     Update of x from PAMILT (Projected Alternating MInimization) model.
     Updates x by utilizaing L1-norm and uses total variation (TV) regularized x-update.
@@ -17,11 +17,11 @@ class PAMILT_source(GeneralOptimizationX):
     fix this implementation already follows: the update uses elementwise sign(.),
     not a global-L2-norm-normalized gradient
 
-    This represents only the update of x from PAMILT model, for the PAMILT implementation see PAMILT_correction.
-    This serves as the inner model for PAMILT_correction.
+    This represents only the update of x from PAMILT model, for the PAMILT implementation see PAMILTCorrection.
+    This serves as the inner model for PAMILTCorrection.
     This allows experiments of mixing different bias correction types with different update_x forms.
 
-    When fit() is given a matrix scaled by general_utils.dataPrep.scalePAMILT, pass that
+    When fit() is given a matrix scaled by general_utils.data_prep.scalePAMILT, pass that
     function's returned scale factor as scale_factor= so getFittedValues()/getHistory()
     report x_hat directly in physical release units, with no manual post-fit rescaling.
     """
@@ -54,10 +54,10 @@ class PAMILT_source(GeneralOptimizationX):
             The default is None.
         scale_factor : float, optional
             Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
-            Pass the factor returned by general_utils.dataPrep.scalePAMILT.
+            Pass the factor returned by general_utils.data_prep.scalePAMILT.
             Or set this to 1.0 to show that no scaling was done
             and that x_hat doesn't need post processing.
-            Left at None (the default), a warning is emitted that PAMILT_source is
+            Left at None (the default), a warning is emitted that PAMILTSource is
             being run on unscaled data.
             The default is None.
         iter_count : int, optional
@@ -134,7 +134,7 @@ class PAMILT_source(GeneralOptimizationX):
         if scale_factor is None:
             scale_factor = 1
             warnings.warn(
-                "PAMILT_source is being ran on unscaled data (scale factor is left on "
+                "PAMILTSource is being ran on unscaled data (scale factor is left on "
                 "default 1.0) - PAMILT works better with scaled data",
                 stacklevel=2,
             )
@@ -156,9 +156,9 @@ class PAMILT_source(GeneralOptimizationX):
         ratio (self._current_alpha) to self.alpha at the start of each fit()
         call, so a previous fit's decay (see varying_ratio) doesn't carry over.
 
-        Also validates n > 1: the TV term (modelUtils.gradFwd/gradAdj) takes
+        Also validates n > 1: the TV term (model_utils.gradFwd/gradAdj) takes
         differences between adjacent elements of x_hat, which is undefined for
-        a single-element x_hat -- modelUtils.gradAdj would otherwise raise an
+        a single-element x_hat -- model_utils.gradAdj would otherwise raise an
         IndexError deep inside _update_x. Checked once here rather than on
         every _update_x()/gradAdj() call, since n is fixed for the lifetime of
         a fit() call and gradAdj is only ever used by this class.
@@ -174,7 +174,7 @@ class PAMILT_source(GeneralOptimizationX):
         super()._init_update(y, M)
         if self.n <= 1:
             raise ValueError(
-                f"PAMILT_source requires n > 1 (the TV term needs at least 2 "
+                f"PAMILTSource requires n > 1 (the TV term needs at least 2 "
                 f"source-grid elements to take a difference between); got n={self.n}."
             )
         self._current_alpha = self.alpha
@@ -196,7 +196,7 @@ class PAMILT_source(GeneralOptimizationX):
 
         grad_data = self.MTM @ self.x_hat - self.M.T @ self.y
         grad_regu = (self._current_alpha * np.sign(self.x_hat)
-                     + (1 - self._current_alpha) * modelUtils.gradAdj(np.sign(modelUtils.gradFwd(self.x_hat))))
+                     + (1 - self._current_alpha) * model_utils.gradAdj(np.sign(model_utils.gradFwd(self.x_hat))))
         grad_x = grad_data + self.lambda_reg * grad_regu
 
         if self._adaptive_step:
@@ -224,13 +224,13 @@ class PAMILT_source(GeneralOptimizationX):
         """
 
         l1_term = np.sum(np.abs(self.x_hat))
-        tv_term = np.sum(np.abs(modelUtils.gradFwd(self.x_hat)))
+        tv_term = np.sum(np.abs(model_utils.gradFwd(self.x_hat)))
         return float(self.lambda_reg * (self._current_alpha * l1_term + (1 - self._current_alpha) * tv_term))
 
 
-    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray, float]:
+    def _fitted_values(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
-        Same as GeneralOptimizationX._fittedValues, but x_hat is divided by
+        Same as GeneralOptimizationX._fitted_values, but x_hat is divided by
         self.scale_factor first, so the released-mass estimate is reported in
         physical units (see scale_factor in __init__). With the default
         scale_factor=1.0 this is a no-op. sigma_x_hat stays a zero placeholder;
@@ -247,7 +247,7 @@ class PAMILT_source(GeneralOptimizationX):
             Value of the L1+TV regularization term at the scaled-space x_hat.
         """
 
-        x_hat_scaled, sigma_x_hat, reg_value = super()._fittedValues()
+        x_hat_scaled, sigma_x_hat, reg_value = super()._fitted_values()
         return x_hat_scaled / self.scale_factor, sigma_x_hat, reg_value
 
 

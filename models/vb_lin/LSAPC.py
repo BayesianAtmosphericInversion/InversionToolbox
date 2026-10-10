@@ -1,8 +1,8 @@
 from typing import Literal
 
 import numpy as np
-import models.modelUtils as modelUtils
-from models.GeneralModel import LinearBayesianModel
+import models.model_utils as model_utils
+from models.general_model import LinearBayesianModel
 
 
 class LSAPC(LinearBayesianModel):
@@ -156,7 +156,7 @@ class LSAPC(LinearBayesianModel):
         """
 
         self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.LVLT_hat)
-        self.sigma_x_hat = modelUtils.clip_covariance_diag(self.sigma_x_hat, self._covariance_clip_mode)
+        self.sigma_x_hat = model_utils.clipCovarianceDiag(self.sigma_x_hat, self._covariance_clip_mode)
         mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y)
 
         # save results
@@ -224,7 +224,7 @@ class LSAPC(LinearBayesianModel):
 
 
         self.sigma_x_hat = np.linalg.inv(self.omega_hat * self.MTM + self.LVLT_hat)
-        self.sigma_x_hat = modelUtils.clip_covariance_diag(self.sigma_x_hat, self._covariance_clip_mode)
+        self.sigma_x_hat = model_utils.clipCovarianceDiag(self.sigma_x_hat, self._covariance_clip_mode)
         mu_x = self.sigma_x_hat @ (self.omega_hat * self.M.T @ self.y + self.LVLT_hat @ self._x_0)
 
         # save results

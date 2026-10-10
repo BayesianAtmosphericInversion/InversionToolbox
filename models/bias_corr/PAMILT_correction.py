@@ -6,25 +6,25 @@ import numpy as np
 from scipy.stats import chi2
 from tqdm import tqdm
 
-from models.GeneralModel import ConvergenceWarning
-from models.bias_corr.GeneralBilinearModel import BilinearModelUserInterface
+from models.general_model import ConvergenceWarning
+from models.bias_corr.general_bilinear_model import BilinearModelUserInterface
 
 
-class PAMILT_correction(BilinearModelUserInterface):
+class PAMILTCorrection(BilinearModelUserInterface):
     """
     Kernel/bias correction part of PAMILT (Projected Alternating MInimization with
     L1-norm and Total variation regularization).
     Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
 
-    For recreating PAMILT, use in tandem with PAMILT_source:
-        M_PAMILT, scale_factor = dataPrep.scalePAMILT(M)
-        lambda_reg = dataPrep.lambdaGCVPAMILT(y, M_PAMILT)
-        model_inner = models.optimization.PAMILT_source(lambda_reg=lambda_reg, iter_count=1,
+    For recreating PAMILT, use in tandem with PAMILTSource:
+        M_PAMILT, scale_factor = data_prep.scalePAMILT(M)
+        lambda_reg = data_prep.lambdaGCVPAMILT(y, M_PAMILT)
+        model_inner = models.optimization.pamilt_source(lambda_reg=lambda_reg, iter_count=1,
                                                        scale_factor=1)
-        modelPAMILT = models.bias_corr.PAMILT_correction(model_inner=model_inner, iter_count=50000,
+        modelPAMILT = models.bias_corr.pamilt_correction(model_inner=model_inner, iter_count=50000,
                                                         scale_factor=scale_factor)
 
-    The scalePAMILT factor goes to PAMILT_correction (via scale_factor).
+    The scalePAMILT factor goes to PAMILTCorrection (via scale_factor).
     Do NOT pass it to the inner model model.
     The inner model runs entirely in scaled space.
     Passing it into this function, it only rescales at the very end.
@@ -49,18 +49,18 @@ class PAMILT_correction(BilinearModelUserInterface):
 
         Parameters
         ----------
-        model_inner : an x-only optimization model, e.g. PAMILT_source
+        model_inner : an x-only optimization model, e.g. PAMILTSource
             Model used to update x each outer iteration. Must accept
             fit(y, M, skip_standard_init) and expose getFittedValues() -> (x_hat, *_)
-            (a 3-tuple, matching OptimizationModelUserInterface._fittedValues();
+            (a 3-tuple, matching OptimizationModelUserInterface._fitted_values();
             only the first element, x_hat, is used here).
         scale_factor : float, optional
             Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
-            This is to be used with when using general_utils.dataPrep.scalePAMILT.
+            This is to be used with when using general_utils.data_prep.scalePAMILT.
             Pass the factor returned by scalePAMILT.
             Or set this to 1.0 to show that no scaling was done
             and that x_hat doesn't need post processing.
-            Left at None (the default), a warning is emitted that PAMILT_source is
+            Left at None (the default), a warning is emitted that PAMILTSource is
             being run on unscaled data.
             Note: passing factor into inner model will cause re-scaling at each step
             which is NOT recommend true PAMILT implementation.
@@ -147,7 +147,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         if scale_factor is None:
             scale_factor = 1
             warnings.warn(
-                "PAMILT_correction is being ran on unscaled data (scale factor is left on "
+                "PAMILTCorrection is being ran on unscaled data (scale factor is left on "
                 "default 1.0) - PAMILT works better with scaled data",
                 stacklevel=2,
             )
@@ -178,7 +178,7 @@ class PAMILT_correction(BilinearModelUserInterface):
 
 
     @staticmethod
-    def _unimcdLocation(y: np.ndarray, h: int) -> float:
+    def _unimcd_location(y: np.ndarray, h: int) -> float:
         """
         Robust univariate location estimate (reweighted-MCD mean).
 
@@ -248,7 +248,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         return float(y[keep].mean())
 
 
-    def _normalizeKernel(self, kernel: np.ndarray, center: float) -> np.ndarray:
+    def _normalize_kernel(self, kernel: np.ndarray, center: float) -> np.ndarray:
         """
         Robustly rescale the kernel/correction coefficients so that their center
         matches `center`.
@@ -270,7 +270,7 @@ class PAMILT_correction(BilinearModelUserInterface):
 
         if kpos.size == 0:
             raise ValueError(
-                "_normalizeKernel: kernel has no positive entries to normalize against "
+                "_normalize_kernel: kernel has no positive entries to normalize against "
                 "(an unstable gradient step likely drove all correction coefficients "
                 "non-positive; consider reducing step_scale_kernel)."
             )
@@ -282,7 +282,7 @@ class PAMILT_correction(BilinearModelUserInterface):
             upper_adjacent = q3 + 1.5 * (q3 - q1)
             trimmed = kpos[kpos <= upper_adjacent]
             h = int(np.floor(0.75 * trimmed.shape[0] + 0.5))
-            location = self._unimcdLocation(trimmed, h)
+            location = self._unimcd_location(trimmed, h)
 
         return kernel * (1.0 / location) * center
 
@@ -317,14 +317,14 @@ class PAMILT_correction(BilinearModelUserInterface):
         raw_kernel = np.nan_to_num(raw_kernel, nan=0.0, posinf=0.0, neginf=0.0)
 
         # initial normalization targets center=1 (a canonical)
-        h0 = self._normalizeKernel(raw_kernel, center=1.0)
+        h0 = self._normalize_kernel(raw_kernel, center=1.0)
         h0[(h0 > 1e6) | (h0 < 1e-2)] = 0.0
         self.h_hat = h0
 
         self.M_tilde = self.h_hat.reshape(-1, 1) * self.M
 
 
-    def _fitBiasCorr(self) -> None:
+    def _fit_bias_corr(self) -> None:
         """
         Gradient step on the kernel/bias correction coefficients h_hat, followed by a
         non-negativity projection and a robust re-normalization, then
@@ -347,7 +347,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         self.h_hat = self.h_hat - step * grad_k
         self.h_hat[self.h_hat <= 1e-15] = 0.0
         self.h_hat = np.nan_to_num(self.h_hat, nan=0.0, posinf=0.0, neginf=0.0)
-        self.h_hat = self._normalizeKernel(self.h_hat, self.center_c)
+        self.h_hat = self._normalize_kernel(self.h_hat, self.center_c)
 
         self.M_tilde = self.h_hat.reshape(-1, 1) * self.M
 
@@ -390,7 +390,7 @@ class PAMILT_correction(BilinearModelUserInterface):
             if self._reduced_warmup_IM is not None:
                 self.model_inner.warmup = self._reduced_warmup_IM
 
-            self._fitBiasCorr()
+            self._fit_bias_corr()
 
             skip_init = True
 
@@ -425,7 +425,7 @@ class PAMILT_correction(BilinearModelUserInterface):
         return self
 
 
-    def _fittedValues(self) -> tuple[np.ndarray, np.ndarray]:
+    def _fitted_values(self) -> tuple[np.ndarray, np.ndarray]:
         """
         Getter for fitted values: x_hat, h_hat.
 

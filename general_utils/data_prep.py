@@ -1,7 +1,7 @@
 # imports
 import numpy as np
 
-import models.modelUtils as modelUtils
+import models.model_utils as model_utils
 
 # ---
 
@@ -191,7 +191,7 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
     matrix computed on the trimmed k columns back to the original m-wide
     layout, filling the dropped (all-zero, unidentifiable) columns with 0 --
     the same padding GibbsLinearBayesian's old skip_zero_columns=True used to
-    do internally in _fittedValues() (see dropZeroColumns()).
+    do internally in _fitted_values() (see dropZeroColumns()).
 
     Parameters
     ----------
@@ -234,16 +234,16 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 def scalePAMILT(M_in: np.ndarray) -> tuple[np.ndarray, float]:
     """
     Scale the SRS matrix M (only) by its own maximum absolute value, for use with
-    PAMILT_source. Returns the scaled matrix together with the scaling factor.
+    PAMILTSource. Returns the scaled matrix together with the scaling factor.
 
-    PAMILT_source's lambda_reg/step defaults are calibrated against an M whose
+    PAMILTSource's lambda_reg/step defaults are calibrated against an M whose
     largest entry is ~1. Real dispersion matrices can have entries many orders of
     magnitude below 1, which silently starves the data-fit gradient relative to the
     fixed-weight L1/TV regularization terms.
 
     Unlike scaleData / scalarRescaleDataGibbs, y is deliberately NOT scaled here:
     dividing y by the same (typically large) factor was found to hurt the optimizer.
-    Pass the scalar factor to PAMILT_source.
+    Pass the scalar factor to PAMILTSource.
 
     Parameters
     ----------
@@ -256,7 +256,7 @@ def scalePAMILT(M_in: np.ndarray) -> tuple[np.ndarray, float]:
         M_in divided by its own maximum absolute value.
     scaleFactor : float
         The divisor applied, i.e. max(|M_in|) (see getScalingFactorPAMILT).
-        Pass this to PAMILT_source(scale_factor=...).
+        Pass this to PAMILTSource(scale_factor=...).
     """
 
     scaleFactor = getScalingFactorPAMILT(M_in)
@@ -289,15 +289,15 @@ def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
     """
     Select lambda_reg for PAMILT via Generalized Cross-Validation on (M_in, y_in).
 
-    Thin wrapper around models.modelUtils.csvd + models.modelUtils.gcv, exposed
+    Thin wrapper around models.model_utils.csvd + models.model_utils.gcv, exposed
     here so a lambda_reg can be pre-selected explicitly.
-    Useful when PAMILT_source is used as the inner model for PAMILT_correction.
+    Useful when PAMILTSource is used as the inner model for PAMILTCorrection.
     This allows for an honest 1:1 re-creation of PAMILT.
 
     Parameters
     ----------
     y_in : np.array, (p,)
-        Measurements (e.g. y_PAMILT, or y as passed to PAMILT_correction.fit()).
+        Measurements (e.g. y_PAMILT, or y as passed to PAMILTCorrection.fit()).
     M_in : np.array, (p,m)
         SRS matrix to select lambda_reg on (e.g. M_PAMILT, the plain matrix --
         not a kernel-corrected M_tilde).
@@ -308,8 +308,8 @@ def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
         GCV-selected regularization parameter.
     """
 
-    U, s = modelUtils.csvd(M_in)
-    lambda_reg = modelUtils.gcv(U, s, y_in.reshape(-1))
+    U, s = model_utils.csvd(M_in)
+    lambda_reg = model_utils.gcv(U, s, y_in.reshape(-1))
 
     return lambda_reg
 

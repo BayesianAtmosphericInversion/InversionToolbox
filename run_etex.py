@@ -6,11 +6,11 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
-from general_utils.dataPrep import scaleData
+from general_utils.data_prep import scaleData
 
 if __name__ == "__main__":
-    mat_file_path = "ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat"
-    csv_station_list = "ETEX1_hysplit_bilin_data/stationlist"
+    mat_file_path = "etex1_hysplit_bilin_data/ETEX1_biasCorr_data.mat"
+    csv_station_list = "etex1_hysplit_bilin_data/stationlist"
     results_file = "results/biasCorrLSAPC_res_-05_indexL.npy"
     
     with h5py.File(mat_file_path, "r") as mat_file:
@@ -48,9 +48,9 @@ if __name__ == "__main__":
     # Alignment with rows having measurements
     M = M.T
 
-    # Spatially-temporally limited indexL
+    # Spatially-temporally limited index_L
     p, _ = M.shape 
-    indexL = np.zeros((p, p), dtype=int)
+    index_L = np.zeros((p, p), dtype=int)
     for i in range(p):
         for j in range(p):
             if i > j:  # Only consider the lower triangular matrix
@@ -59,7 +59,7 @@ if __name__ == "__main__":
                 if distance < 1.0:  # Check if distance is below the threshold
                     # Check if time activity windows overlap
                     if np.abs(times[i] - times[j]) < 3:
-                        indexL[i, j] = 1
+                        index_L[i, j] = 1
 
     #show where ls are zero and nonzero
     #Delete CEZ
@@ -72,8 +72,8 @@ if __name__ == "__main__":
     Mv = np.delete(Mv, indRem, axis=0)
     Mt = np.delete(Mt, indRem, axis=0)
     x_true = x_true.reshape(-1)
-    indexL = np.delete(indexL, indRem, axis=0)  # Remove rows from `indLx`
-    indexL = np.delete(indexL, indRem, axis=1)  # Remove columns from `indLx`
+    index_L = np.delete(index_L, indRem, axis=0)  # Remove rows from `indLx`
+    index_L = np.delete(index_L, indRem, axis=1)  # Remove columns from `indLx`
     lons = np.delete(lons, indRem)  # Remove elements from `lons`
     lats = np.delete(lats, indRem)
     print("Data loaded")
@@ -82,11 +82,11 @@ if __name__ == "__main__":
     y, M, Mh, Mv, Mt = scaleData(y, M, Mh, Mv, Mt)
     
     # Use model
-    from models.vb_lin.LSAPC import LSAPC
+    from models.vb_lin.lsapc import LSAPC
     modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-0.5, v_0=1e-3, flag_check_convergence=False)
     
-    from models.bias_corr.ElasticBilinearModel import ElasticBilinearModel
-    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, indexL=indexL, range_interval_constant=1.3,
+    from models.bias_corr.elastic_bilinear_model import ElasticBilinearModel
+    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, index_L=index_L, range_interval_constant=1.3,
                  kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-5, eta_h_0 = 1e-5,
                  kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-5, eta_v_0 = 1e-5,
                  kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-5, eta_t_0 = 1e-5)

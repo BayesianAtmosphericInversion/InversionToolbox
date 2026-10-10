@@ -1,6 +1,6 @@
 import numpy as np
-from models.gibbs_lin.GibbsLinearBayesian import GibbsLinearBayesian
-from models.modelUtils import truncnormSampling
+from models.gibbs_lin.gibbs_linear_bayesian import GibbsLinearBayesian
+from models.model_utils import truncnormSampling
 
 
 class GibbsRidge(GibbsLinearBayesian):

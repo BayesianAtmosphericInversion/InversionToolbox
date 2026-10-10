@@ -2,11 +2,11 @@ from typing import Self
 
 import numpy as np
 import warnings
-from models.GeneralModel import BayesianModelUseInterface, ConvergenceWarning
+from models.general_model import BayesianModelUserInterface, ConvergenceWarning
 
 
-from models.bias_corr.GeneralBilinearModel import BayesianBilinearModelUserInterface
-from models.modelUtils import distanceMatrix, MinMaxScaler
+from models.bias_corr.general_bilinear_model import BayesianBilinearModelUserInterface
+from models.model_utils import distanceMatrix, MinMaxScaler
 
 
 class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
@@ -17,7 +17,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
     Uses 3 correctional matricies (h,v,t) and Gaussian prior for them.
     """
 
-    def __init__(self, model_inner: BayesianModelUseInterface, l_h: float, l_v: float, l_t: float,
+    def __init__(self, model_inner: BayesianModelUserInterface, l_h: float, l_v: float, l_t: float,
                  sig_h: float, sig_v: float, sig_t: float,
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 1,
                  generate_history: bool = True, theta_0: float = 1e-10, rho_0: float = 1e-10,
@@ -33,7 +33,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
 
         Parameters
         ----------
-        model_inner : child of BayesianModelUseInterface
+        model_inner : child of BayesianModelUserInterface
             model used in fit method.
         l_h : float, must be positive
             Horizontal length-scale
@@ -202,9 +202,9 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         self.ls[:2] = self.lengthscales[:2]/self.hv_scaler.data_range_
         self.ls[2] = self.lengthscales[2]/self.time_scaler.data_range_[0]
         self.mask = np.eye(y.shape[0])
-        self.Kh = self.prior_cov_mat_h()
-        self.Kv = self.prior_cov_mat_v()
-        self.Kt = self.prior_cov_mat_t()
+        self.Kh = self.priorCovMatH()
+        self.Kv = self.priorCovMatV()
+        self.Kt = self.priorCovMatT()
         self.shvt = self._shvt
 
 
@@ -274,7 +274,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         return self._prior_rbf_mat_generic(l, s, self.expHalfNegDistmat)
 
 
-    def prior_cov_mat_h(self) -> np.ndarray:
+    def priorCovMatH(self) -> np.ndarray:
         """
         Compute the prior covariance matrix for the horizontal bias correction.
 
@@ -287,7 +287,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         return self._prior_cov_mat_generic(self.ls[0], self.outputscales[0])
 
 
-    def prior_cov_mat_v(self) -> np.ndarray:
+    def priorCovMatV(self) -> np.ndarray:
         """
         Compute the prior covariance matrix for the vertical bias correction.
 
@@ -300,7 +300,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         return self._prior_cov_mat_generic(self.ls[1], self.outputscales[1])
 
 
-    def prior_cov_mat_t(self) -> np.ndarray:
+    def priorCovMatT(self) -> np.ndarray:
         """
         Compute the prior covariance matrix for the temporal bias correction.
 
@@ -426,7 +426,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         self.hh_hat, self.diag_hhhh_hat, self.HhMh_hat = self._update_H_generic(self.Mh, self.HvMv_hat, self.HtMt_hat, self.Kh)
 
 
-    def _fitBiasCorr(self) -> None:
+    def _fit_bias_corr(self) -> None:
         """
         Perform one iteration of the bias-correction fit.
 
@@ -536,7 +536,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
             warnings.warn("Not converged on MSE. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
 
 
-    def prepare_prediction_coordinates(self, start_lon: float, start_lat: float, end_lon: float,
+    def preparePredictionCoordinates(self, start_lon: float, start_lat: float, end_lon: float,
                                        end_lat: float, time_int: np.ndarray,
                                        stepsize: float) -> tuple[np.ndarray, np.ndarray]:
         """
@@ -587,14 +587,14 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         return x_star, test_X
 
 
-    def _predict_bc_one_axis(self, predExpHalfNegDistmat: np.ndarray, mu_posterior: np.ndarray,
+    def _predict_bc_one_axis(self, pred_exp_half_neg_distmat: np.ndarray, mu_posterior: np.ndarray,
                             prior_cov_mat: np.ndarray, l: float, s: float) -> np.ndarray:
         """
         Predict bias correction in new locations for one axis from fitted GP.
 
         Parameters
         ----------
-        predExpHalfNegDistmat : np.array(p, p_star)
+        pred_exp_half_neg_distmat : np.array(p, p_star)
             Matrix of exp(-distance/2) between training (coordinates of measurements) and prediction points (new coordinates).
         mu_posterior : np.array(n, 1)
             Prior mean at training points.
@@ -611,14 +611,14 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
             Predicted mean at prediction points.
         """
 
-        K_xxs = self._prior_rbf_mat_generic(l, s, predExpHalfNegDistmat)
+        K_xxs = self._prior_rbf_mat_generic(l, s, pred_exp_half_neg_distmat)
 
         pred_mean = K_xxs.T @ np.linalg.solve(prior_cov_mat + s*1e-6*self.mask, mu_posterior.reshape(-1, 1))
 
         return pred_mean
 
 
-    def predict_bc(self, test_X: np.ndarray) -> tuple[tuple[np.ndarray, np.ndarray, np.ndarray],
+    def predictBc(self, test_X: np.ndarray) -> tuple[tuple[np.ndarray, np.ndarray, np.ndarray],
                                                        tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """
         Predict bias correction in new locations from fitted GP.
@@ -639,9 +639,9 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         pred_dist_mat = distanceMatrix(self.train_X, test_X)
         pred_expHalfNegDistmat = np.exp(-pred_dist_mat/2)
 
-        Kh = self.prior_cov_mat_h()
-        Kv = self.prior_cov_mat_v()
-        Kt = self.prior_cov_mat_t()
+        Kh = self.priorCovMatH()
+        Kv = self.priorCovMatV()
+        Kt = self.priorCovMatT()
 
         mu_h_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hh_hat, Kh, self.ls[0], self.outputscales[0])
         mu_v_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hv_hat, Kv, self.ls[1], self.outputscales[1])
@@ -653,7 +653,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         return normalized, real_scale
 
 
-    def detect_largest_corrections(self, n: int = 3, time_start: float | None = None, time_end: float | None = None,
+    def detectLargestCorrections(self, n: int = 3, time_start: float | None = None, time_end: float | None = None,
                                    lon_min: float | None = None, lon_max: float | None = None,
                                    lat_min: float | None = None, lat_max: float | None = None,
                                    normalized: bool = False) -> np.ndarray:
