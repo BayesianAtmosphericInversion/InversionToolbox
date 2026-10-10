@@ -4,13 +4,12 @@ Standard methods of atmopsheric inverse modelling
 ## List of TODOs
 ### Implementation TODOs
 TODO from article
-- TODO Claude prompt na check PAMILT_source + PAMILT_correction s matlabem - DONE: je to exact match ( https://claude.ai/artifact/WYvZsRVSetp7NzVzWLH3Cy )
+
 
 ### Stylistics
 - TODO změnit notace souborů na lowercase - je to velký refaktor, rád bych počkal až bude vše komplet odkývnuté a pak to aplikoval naráz (stoprocentně vzniknou chybky během toho)
 - TODO odstranit unused soubory (pokud nějaké zbydou)
-- TODO sběhnout ať bilineár ETEX běží na děleno 2
-- TODO PAMILT update popisků po úpravě early stoppingu 
+- TODO PAMILT update popisků metod a kódu po úpravě early stoppingu 
 
 
 #### Done
@@ -20,7 +19,8 @@ Done list byl flushnutý pro přehlednost
 - DONE: popisky všude přidat extra pro začátečníka (vysvětlení ze standardní domény)
 - DONE: markdown eval-comparison (+ přejmenovat ETEX-final-runs, vyhnout se slovu srovnání)
 - DONE: PAMILT walkthrough
-- 
+- DONE: Claude prompt na check PAMILT_source + PAMILT_correction s matlabem - je to exact match ( https://claude.ai/artifact/WYvZsRVSetp7NzVzWLH3Cy )
+- DONE: sběhnout ať bilineár ETEX běží na děleno 2
 
 
 
