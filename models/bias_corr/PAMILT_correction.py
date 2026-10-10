@@ -113,11 +113,12 @@ class PAMILT_correction(BilinearModelUserInterface):
             Scale factor for the gradient-descent step size on h_hat.
             The default is 1e-3.
         early_stop_flag : bool, optional
-            Whether to stop the outer fit loop early, following the original MATLAB
-            implementation: stops once EITHER x_hat's relative change between
-            consecutive outer iterations drops below x_tol, OR h_hat's drops below
-            kernel_tol, OR the mean of x_hat's relative change over the last
-            x_mean_window iterations drops below x_mean_tol.
+            Whether to stop the outer fit loop early, stops once EITHER:
+                - x_hat's relative change between consecutive
+                outer iterations drops below x_tol,
+                - OR h_hat's drops below kernel_tol,
+                - OR the mean of x_hat's relative change over the last
+                x_mean_window iterations drops below x_mean_tol.
             The default is False.
         x_tol : float, optional
             Relative-change tolerance on x_hat used for early stopping.
@@ -130,7 +131,6 @@ class PAMILT_correction(BilinearModelUserInterface):
         x_mean_tol : float, optional
             Tolerance on the mean relative change of x_hat over the last
             x_mean_window iterations, used for early stopping
-            (udiff10tol in the original MATLAB implementation).
             Does nothing when early_stop_flag is False.
             The default is 1e-4.
         x_mean_window : int, optional
@@ -404,7 +404,7 @@ class PAMILT_correction(BilinearModelUserInterface):
             if self._early_stop_flag and iter_i > 1:
                 x_rel_change = np.linalg.norm(self.x_hat - x_prev) / np.linalg.norm(x_prev)
                 h_rel_change = np.linalg.norm(self.h_hat - h_prev) / np.linalg.norm(h_prev)
-                # early stop if either converges (as in the original MATLAB implementation)
+                # early stop if either converges
                 if x_rel_change <= self._x_tol or h_rel_change <= self._kernel_tol:
                     stopped_early = True
                     break
@@ -419,19 +419,8 @@ class PAMILT_correction(BilinearModelUserInterface):
         self._fitted = True
 
         if self._flag_check_convergence:
-            if self._iter_count >= self._iter_check_history and not stopped_early:
+            if not stopped_early:
                 self._convergence_check()
-            else:
-                # Either iter_count was too small to fill the check window, or
-                # early_stop_flag broke out of the loop before it filled: skip rather
-                # than compare against a not-fully-populated window.
-                warnings.simplefilter("always", ConvergenceWarning)
-                warnings.warn(
-                    f"Skipping convergence check: the last {self._iter_check_history} "
-                    f"(convergence_limit_iter) of {self._iter_count} iterations did not all run "
-                    "this fit() call (iter_count too small, or early_stop_flag broke out of the loop early).",
-                    ConvergenceWarning, stacklevel=2,
-                )
 
         return self
 

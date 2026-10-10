@@ -33,9 +33,11 @@ class Sparse(LinearBayesianModel):
             The default is 100.
         positivity : bool, optional
             Whether or not to enforce positivity.
+            Note: sigma_x_hat returned by self.getFittedValues() with positivity=True has off-diagonals always equal to 0 due to approximation of truncated normal. If you want meaningful estimates of off-diagonal values, please use with correct_positivity_sigma=True
             The default is False.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
+            Note: this utilizes a heuristic that estimates even off-diagonal terms of sigma_x_hat.
         x_0 : np.array, (n,) or None, optional
             Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
