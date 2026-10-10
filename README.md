@@ -9,7 +9,7 @@ TODO from article (vypadá to, že vše je done)
 
 ### Stylistics
 - TODO odstranit unused soubory (pokud nějaké zbydou)
-- TODO přejmenovat na run_ETEX_BiasCorr
+- TODO sběhnout walkthrough-ETEX-bilinear část BiasCorrGP
 
 
 #### Done
