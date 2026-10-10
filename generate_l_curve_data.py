@@ -53,7 +53,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
         Measurement coordinates (lon, lat, time start, time end).
     """
 
-    with h5py.File("etex1_hysplit_bilin_data/ETEX1_biasCorr_data.mat", "r") as mat_file:
+    with h5py.File("ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat", "r") as mat_file:
         M = mat_file['M'][:]
         Ms = mat_file['M_J_all'][:]
         Mn = mat_file['M_S_all'][:]
@@ -65,7 +65,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
         y_loaded = mat_file['y_loaded'][:]
 
     column_names = ["ID", "Location", "Lat", "Lon", "Number1", "Number2"]
-    stations = pd.read_csv("etex1_hysplit_bilin_data/stationlist", delimiter=",", header=None,
+    stations = pd.read_csv("ETEX1_hysplit_bilin_data/stationlist", delimiter=",", header=None,
                             names=column_names, usecols=range(6))
     lons = stations["Lon"].values.repeat(30)
     lats = stations["Lat"].values.repeat(30)

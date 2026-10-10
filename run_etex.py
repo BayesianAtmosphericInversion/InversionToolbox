@@ -9,9 +9,9 @@ import matplotlib.pyplot as plt
 from general_utils.data_prep import scaleData
 
 if __name__ == "__main__":
-    mat_file_path = "etex1_hysplit_bilin_data/ETEX1_biasCorr_data.mat"
-    csv_station_list = "etex1_hysplit_bilin_data/stationlist"
-    results_file = "results/biasCorrLSAPC_res_-05_indexL.npy"
+    mat_file_path = "ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat"
+    csv_station_list = "ETEX1_hysplit_bilin_data/stationlist"
+    results_file = "results/biasCorrLSAPC_res.npy"
     
     with h5py.File(mat_file_path, "r") as mat_file:
         M = mat_file['M'][:]

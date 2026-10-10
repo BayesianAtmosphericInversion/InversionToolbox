@@ -19,9 +19,9 @@ class PAMILTCorrection(BilinearModelUserInterface):
     For recreating PAMILT, use in tandem with PAMILTSource:
         M_PAMILT, scale_factor = data_prep.scalePAMILT(M)
         lambda_reg = data_prep.lambdaGCVPAMILT(y, M_PAMILT)
-        model_inner = models.optimization.pamilt_source(lambda_reg=lambda_reg, iter_count=1,
+        model_inner = models.optimization.PAMILTSource(lambda_reg=lambda_reg, iter_count=1,
                                                        scale_factor=1)
-        modelPAMILT = models.bias_corr.pamilt_correction(model_inner=model_inner, iter_count=50000,
+        modelPAMILT = models.bias_corr.PAMILTCorrection(model_inner=model_inner, iter_count=50000,
                                                         scale_factor=scale_factor)
 
     The scalePAMILT factor goes to PAMILTCorrection (via scale_factor).

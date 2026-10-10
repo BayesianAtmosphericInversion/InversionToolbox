@@ -7,7 +7,7 @@ import sys
 import numpy as np
 
 # general_utils lives one level up (the InversionToolbox root), which is not on
-# sys.path when this script is run from inside etex_flexpart.
+# sys.path when this script is run from inside ETEX_flexpart.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from general_utils.load_flexpart import loadFlexpartSRS

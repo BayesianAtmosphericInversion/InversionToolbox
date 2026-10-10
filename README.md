@@ -9,6 +9,7 @@ TODO from article (vypadá to, že vše je done)
 
 ### Stylistics
 - TODO odstranit unused soubory (pokud nějaké zbydou)
+- TODO přejmenovat na run_ETEX_BiasCorr
 
 
 #### Done
@@ -27,7 +28,7 @@ Done list byl flushnutý pro přehlednost
 
 
 ### Stylistic/code review TODOs
-- explicitly write all versions of run_etex.py code for clarity
+- explicitly write all versions of run_ETEX.py code for clarity
 - remove unused/test files (such as walkthrough-BIAS)
 - **At the end: package as project**
 
@@ -60,13 +61,13 @@ You may also check out our walkthrough notebooks ran on synthetic data or our wa
 
 We recommend starting with `walkthrough_starter` where are all essentials shown, as well as how to work with Vartiational Bayes (VB) models. At the end of the notebook you will also find how to utilize Gibbs models and pass in `x_0` to them.
 
-Other walkthrough-specific notebooks include `walkthrough_bilinear` (showcasing `ElasticBilinearModel` and `ElasticGPBilinearModel`) and `walkthrough_pamilt` (showcasing PAMILT with only source term - `PAMILTSource` - and full PAMILT - combination of `PAMILTSource` and `PAMILTCorrection`). We also provide `walkthrough_etex_*` notebooks (`linear`, `bilinear`, `pamilt`, `pamilt_paramsearch`).
+Other walkthrough-specific notebooks include `walkthrough_bilinear` (showcasing `ElasticBilinearModel` and `ElasticGPBilinearModel`) and `walkthrough_pamilt` (showcasing PAMILT with only source term - `PAMILTSource` - and full PAMILT - combination of `PAMILTSource` and `PAMILTCorrection`). We also provide `walkthrough_ETEX_*` notebooks (`linear`, `bilinear`, `pamilt`, `pamilt_paramsearch`).
 
-Finally, for easier showcase, we also present `etex_bilinear_final_runs` where you can see estimates produced by all 3 bilinear models (`ElasticBilinearModel`+LS-APC, `ElasticGPBilinearModel`+LS-APC, PAMILT).
+Finally, for easier showcase, we also present `ETEX_bilinear_final_runs` where you can see estimates produced by all 3 bilinear models (`ElasticBilinearModel`+LS-APC, `ElasticGPBilinearModel`+LS-APC, PAMILT).
 
 ### How to get ETEX dataset
 
-A preprocessed version of Hysplit run on the ETEX (`.mat`) is containted within this GitHub project `/etex1_hysplit_bilin_data/ETEX1_biasCorr_data.mat`.
+A preprocessed version of Hysplit run on the ETEX (`.mat`) is containted within this GitHub project `/ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat`.
 
 The files for FLEXPART run on the ETEX are to be downloaded from following Zenodo dataset: TODO
 
