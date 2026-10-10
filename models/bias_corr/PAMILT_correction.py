@@ -1,4 +1,5 @@
 import warnings
+from collections import deque
 from typing import Self
 
 import numpy as np
@@ -40,7 +41,8 @@ class PAMILT_correction(BilinearModelUserInterface):
                  step_scale_kernel: float = 1e-3,
                  reduced_warmup_IM: int | None = None,
                  early_stop_flag: bool = False,
-                 x_tol: float = 1e-4, kernel_tol: float = 1e-10) -> None:
+                 x_tol: float = 1e-4, kernel_tol: float = 1e-10,
+                 x_mean_tol: float = 1e-4, x_mean_window: int = 10) -> None:
         """
         Initialization of the model. Mainly prior/regularization params are saved and
         modifications to fit.
@@ -111,8 +113,11 @@ class PAMILT_correction(BilinearModelUserInterface):
             Scale factor for the gradient-descent step size on h_hat.
             The default is 1e-3.
         early_stop_flag : bool, optional
-            Whether to stop the outer fit loop early once x_hat's and h_hat's
-            relative change between consecutive outer iterations drops below tolerance.
+            Whether to stop the outer fit loop early, following the original MATLAB
+            implementation: stops once EITHER x_hat's relative change between
+            consecutive outer iterations drops below x_tol, OR h_hat's drops below
+            kernel_tol, OR the mean of x_hat's relative change over the last
+            x_mean_window iterations drops below x_mean_tol.
             The default is False.
         x_tol : float, optional
             Relative-change tolerance on x_hat used for early stopping.
@@ -122,6 +127,16 @@ class PAMILT_correction(BilinearModelUserInterface):
             Relative-change tolerance on h_hat used for early stopping.
             Does nothing when early_stop_flag is False.
             The default is 1e-10.
+        x_mean_tol : float, optional
+            Tolerance on the mean relative change of x_hat over the last
+            x_mean_window iterations, used for early stopping
+            (udiff10tol in the original MATLAB implementation).
+            Does nothing when early_stop_flag is False.
+            The default is 1e-4.
+        x_mean_window : int, optional
+            Number of last iterations the mean relative change of x_hat is taken over.
+            Does nothing when early_stop_flag is False.
+            The default is 10.
         """
 
         super().__init__(model_inner, iter_count=iter_count, reduced_iter_count_IM=reduced_iter_count_IM,
@@ -150,6 +165,8 @@ class PAMILT_correction(BilinearModelUserInterface):
         self._early_stop_flag = early_stop_flag
         self._x_tol = x_tol
         self._kernel_tol = kernel_tol
+        self._x_mean_tol = x_mean_tol
+        self._x_mean_window = x_mean_window
 
         self.h_hat = None
 
@@ -358,6 +375,8 @@ class PAMILT_correction(BilinearModelUserInterface):
             self._init_history()
 
         skip_init = False
+        stopped_early = False
+        x_rel_change_window = deque(maxlen=self._x_mean_window)
 
         for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Bias correction fit"):
             x_prev, h_prev = self.x_hat, self.h_hat
@@ -385,8 +404,14 @@ class PAMILT_correction(BilinearModelUserInterface):
             if self._early_stop_flag and iter_i > 1:
                 x_rel_change = np.linalg.norm(self.x_hat - x_prev) / np.linalg.norm(x_prev)
                 h_rel_change = np.linalg.norm(self.h_hat - h_prev) / np.linalg.norm(h_prev)
-                # early stop if both converge
-                if x_rel_change <= self._x_tol and h_rel_change <= self._kernel_tol:
+                # early stop if either converges (as in the original MATLAB implementation)
+                if x_rel_change <= self._x_tol or h_rel_change <= self._kernel_tol:
+                    stopped_early = True
+                    break
+                # early stop if x_hat's mean relative change over the last window is small
+                x_rel_change_window.append(x_rel_change)
+                if len(x_rel_change_window) == self._x_mean_window and np.mean(x_rel_change_window) <= self._x_mean_tol:
+                    stopped_early = True
                     break
 
         if self._generate_history:
@@ -394,14 +419,17 @@ class PAMILT_correction(BilinearModelUserInterface):
         self._fitted = True
 
         if self._flag_check_convergence:
-            if self._iter_count >= self._iter_check_history:
+            if self._iter_count >= self._iter_check_history and not stopped_early:
                 self._convergence_check()
             else:
+                # Either iter_count was too small to fill the check window, or
+                # early_stop_flag broke out of the loop before it filled: skip rather
+                # than compare against a not-fully-populated window.
                 warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
-                    f"Skipping convergence check: iter_count ({self._iter_count}) is smaller than "
-                    f"convergence_limit_iter ({self._iter_check_history}), so the check window "
-                    "could not be filled this fit() call.",
+                    f"Skipping convergence check: the last {self._iter_check_history} "
+                    f"(convergence_limit_iter) of {self._iter_count} iterations did not all run "
+                    "this fit() call (iter_count too small, or early_stop_flag broke out of the loop early).",
                     ConvergenceWarning, stacklevel=2,
                 )
 

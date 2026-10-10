@@ -4,41 +4,24 @@ Standard methods of atmopsheric inverse modelling
 ## List of TODOs
 ### Implementation TODOs
 TODO from article
-- TODO center_c ladění - DONE: ne o moc lepší
-- TODO zkusit naladit lambda/step_size/alpha na PAMILT_source bez korekce - zjistit přenosnost - toto jsem ještě nezkoušel - DONE: záleží na datech, obecně to neplatí (vygeneroval jsem v průběhu vytváření walkthrough-pamilt data kde to odpovídalo a kde vůbec)
-- TODO zkusit znova sběhnout PAM_corr + Bayes model - DONE: stejně špatné (otázka: změnit PAM+ILT na 1 model PAMILT? když to spolu nefunguje, tak proč to zkoušet dohromady?)
-- TODO PAMILT změnit na PAMILT_source walkthrough pokud se PAMILT ukáže nefunkční (PAMILT s korekcí na syntetice nefunguje)
 - TODO Claude prompt na check PAMILT_source + PAMILT_correction s matlabem - DONE: je to exact match ( https://claude.ai/artifact/WYvZsRVSetp7NzVzWLH3Cy )
-- TODO specificky začít: proč PAMILT_corr rozhodí source (1 iter corr) - nalezeno: *INICIALIZACE JE STRAŠNÁ* - efektivně M se vynásobí y_i/suma i-tého řádku, tedy x které je konstantní dá okamžitě exact fit
-	- dodatek: zakomentovaná je i verze kde se dělí i-tou složkou M*x (verze odkomentovaná má M*1, kde 1 je jednotkový vektor - neboli suma i-tého řádku)
-
 
 ### Stylistics
 - TODO změnit notace souborů na lowercase - je to velký refaktor, rád bych počkal až bude vše komplet odkývnuté a pak to aplikoval naráz (stoprocentně vzniknou chybky během toho)
-- TODO PAMILT walkthrough (ať je to férové) - problém: nemohu zprovoznit PAMILT v efektivní podobě, nezdá se mi to - poznámka výše
 - TODO odstranit unused soubory (pokud nějaké zbydou)
 - TODO sběhnout ať bilineár ETEX běží na děleno 2
-- TODO markdown eval-comparison (+ přejmenovat ETEX-final-runs, vyhnout se slovu srovnání)
-- TODO popisky všude přidat extra pro začátečníka (vysvětlení ze standardní domény)
+- TODO PAMILT update popisků po úpravě early stoppingu 
 
 
 #### Done
-- DONE: plot boundary u všech plotů scatter tam nastavit [1.1*min(y,yPredict,0); 1.1*max(y,yPredict)]
-- DONE: from vb_lin.Sparse import Sparse -> from vb_lin import Sparse (pozn: změna __init__.py) 
-- DONE: PAMILT_source změnit defaultní iterace
-- DONE: u np.ones() v x0 změnit vizualizaci/přidat vizualizaci ať tam je vidět kontrast
-- DONE: přidat plt.show() u grafů
-- DONE: show-progress bar Gibbs True v rámci walkthrough (trvá déle než VB ať to člověka nezastraší)
-	- změna: přidán progress bar do ETEXů
-- DONE: walkthrough-ETEX rozdělit a přejmenovat
-- DONE: popisky ve walkthrough (non-PAMILT)
-- DONE: walkthrough ETEX biascorr check pokud soubor neexistuje, spustí ten skript a varování, že to bude trvat dlouho (+ odhad běhu)
-- DONE: PAMILT_source by měl být jako klasický algoritmus -> přidat tento článek: https://www.sciencedirect.com/science/article/pii/S0269749122020292 - tj PAMILT bez korekce
-- DONE: přidat ETEX.mat file (ETEX1_biasCorr_data.mat) je dost malý na to aby nedělal trable
-- DONE: odstranit y_std tam kde zbylo
-- DONE: walkthrough-bilinear
-- DONE: popisky ve walkthrough (PAMILT)
-- DONE: convergence_limit_iter aktualizováno na počet, nikoliv +1.
+Done list byl flushnutý pro přehlednost
+- DONE: struktura walkthrough PAMILT aby tam fungoval PAMILT (sparse SRS matice M)
+- DONE: walkthrough popisky syntetika
+- DONE: popisky všude přidat extra pro začátečníka (vysvětlení ze standardní domény)
+- DONE: markdown eval-comparison (+ přejmenovat ETEX-final-runs, vyhnout se slovu srovnání)
+- DONE: PAMILT walkthrough
+- 
+
 
 
 ### Stylistic/code review TODOs
