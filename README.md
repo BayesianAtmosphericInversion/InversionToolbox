@@ -62,7 +62,7 @@ We recommend starting with `walkthrough-starter` where are all essentials shown,
 
 Other walkthrough-specific notebooks include `walkthrough-bilinear` (showcasing BiasCorr/BiasCorrGP) and `walkthrough-pamilt` (showcasing PAMILT with only source term - PAMILT source - and full PAMILT - combination of PAMILT source and correction). We also provide `walkthrough-ETEX` notebooks.
 
-Finally, for easier showcase, we also present `ETEX-eval-comparison` where you can see estimates produced by all 3 bilinear models (BiasCorr+LS-APC, BiasCorrGP+LS-APC, PAMILT).
+Finally, for easier showcase, we also present `ETEX-bilinear-final-runs` where you can see estimates produced by all 3 bilinear models (BiasCorr+LS-APC, BiasCorrGP+LS-APC, PAMILT).
 
 ### How to get ETEX dataset
 
