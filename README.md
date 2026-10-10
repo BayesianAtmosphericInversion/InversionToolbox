@@ -10,6 +10,7 @@ TODO from article
 - TODO změnit notace souborů na lowercase - je to velký refaktor, rád bych počkal až bude vše komplet odkývnuté a pak to aplikoval naráz (stoprocentně vzniknou chybky během toho)
 - TODO odstranit unused soubory (pokud nějaké zbydou)
 - TODO PAMILT update popisků metod a kódu po úpravě early stoppingu 
+- TODO poznamenat kolem návratových hodnot validitu rozptylu pozitivity
 
 
 #### Done
