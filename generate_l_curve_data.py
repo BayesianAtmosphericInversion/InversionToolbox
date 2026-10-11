@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Regenerate l_curve_data.h5 for walkthrough-ETEX-BiasCorrGP.ipynb.
+Regenerate fresh_l_curve_data.h5 for walkthrough_ETEX_bilinear.ipynb.
 
 The original file (a grid search over GP length-scale / output-scale for
 ElasticGPBilinearModel, used to build the multi-L-curve plot) was produced
@@ -42,7 +42,7 @@ INNER_ITER_COUNT = 52
 def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Load and pre-process the ETEX1 bias-correction dataset exactly as done in
-    walkthrough-ETEX-BiasCorrGP.ipynb (data loading + scaling cells).
+    walkthrough_ETEX_bilinear.ipynb (data loading + scaling cells).
 
     Returns
     -------

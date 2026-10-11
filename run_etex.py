@@ -72,8 +72,8 @@ if __name__ == "__main__":
     Mv = np.delete(Mv, indRem, axis=0)
     Mt = np.delete(Mt, indRem, axis=0)
     x_true = x_true.reshape(-1)
-    index_L = np.delete(index_L, indRem, axis=0)  # Remove rows from `indLx`
-    index_L = np.delete(index_L, indRem, axis=1)  # Remove columns from `indLx`
+    index_L = np.delete(index_L, indRem, axis=0)  # Remove rows from `index_L`
+    index_L = np.delete(index_L, indRem, axis=1)  # Remove columns from `index_L`
     lons = np.delete(lons, indRem)  # Remove elements from `lons`
     lats = np.delete(lats, indRem)
     print("Data loaded")

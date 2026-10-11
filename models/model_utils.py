@@ -397,7 +397,7 @@ def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf) -> 
 
 def precomputeActiveIndexes(index_L: np.ndarray) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
     """
-    Precomputes active indexes used for more efficient calculations inside BiasCorr.
+    Precomputes active indexes used for more efficient calculations inside ElasticBilinearModel.
 
     Parameters
     ----------

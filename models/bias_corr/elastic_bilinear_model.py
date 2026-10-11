@@ -358,12 +358,12 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
 
 
     def _update_h(self, M_matching: np.ndarray, HM1: np.ndarray, HM2: np.ndarray,
-                 LWLTHat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+                 LWLT_hat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         # calculate multivariate normal moments
         MxxT = M_matching @ self.xxT_hat
 
         # # Original, unoptimised
-        # sigma_H = np.linalg.inv(self.omega_hat * np.diag(np.diagonal(MxxT @ M_matching.T)) + LWLTHat)
+        # sigma_H = np.linalg.inv(self.omega_hat * np.diag(np.diagonal(MxxT @ M_matching.T)) + LWLT_hat)
         # sigma_H = model_utils.clipCovarianceDiag(sigma_H, self._covariance_clip_mode)
         #
         # mu_H = self.omega_hat * sigma_H @ (\
@@ -375,7 +375,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
 
         # Optimised to use sum instead of matmul
         diag_MxxT_Mmatching = np.sum(MxxT * M_matching, axis=1)
-        sigma_H = np.linalg.inv(self.omega_hat * np.diag(diag_MxxT_Mmatching) + LWLTHat)
+        sigma_H = np.linalg.inv(self.omega_hat * np.diag(diag_MxxT_Mmatching) + LWLT_hat)
         sigma_H = model_utils.clipCovarianceDiag(sigma_H, self._covariance_clip_mode)
 
         mu_H = self.omega_hat * sigma_H @ (\
@@ -386,57 +386,57 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             )
         
         # take tN(mu, sigma, -range, +range)
-        hmuHat, hmuSMPrepHat = model_utils.translateMomentsNormalToTruncatedNormalVector(mu_H.reshape(-1), np.diag(sigma_H),
+        h_mu_hat, h_mu_SM_prep_hat = model_utils.translateMomentsNormalToTruncatedNormalVector(mu_H.reshape(-1), np.diag(sigma_H),
                                                                              -self.range_interval_constant, self.range_interval_constant)
         # make dimension match
-        hmuHat = hmuHat.reshape(-1,1)
-        hvarHat = hmuSMPrepHat.reshape(-1,1) - hmuHat**2
-        h_S_M_hat = hmuHat @ hmuHat.T + np.diag(hvarHat.reshape(-1))
+        h_mu_hat = h_mu_hat.reshape(-1,1)
+        h_var_hat = h_mu_SM_prep_hat.reshape(-1,1) - h_mu_hat**2
+        h_SM_hat = h_mu_hat @ h_mu_hat.T + np.diag(h_var_hat.reshape(-1))
         
         # Correct for sigma
         if self._correct_positivity_sigma:
-            h_S_M_hat = model_utils.positivitySigmaCorrection(hmuHat, hvarHat, sigma_H)
+            h_SM_hat = model_utils.positivitySigmaCorrection(h_mu_hat, h_var_hat, sigma_H)
         
-        return hmuHat, hvarHat, h_S_M_hat
+        return h_mu_hat, h_var_hat, h_SM_hat
 
 
-    def _update_W(self, kappa_0: float, nu_0: float, h_S_M_hat: np.ndarray, L_hat: np.ndarray,
+    def _update_W(self, kappa_0: float, nu_0: float, h_SM_hat: np.ndarray, L_hat: np.ndarray,
                  arr_sigma_L_j_hat: list[np.ndarray]) -> np.ndarray:
         kappa = kappa_0 + 0.5 * np.ones(self.p)
         nu = np.ones(self.p)
         
         for j in range(self.p - 1):
             # # Unoptimized more readable version
-            # nu_j = L_hat[j:, j] @ h_S_M_hat[j:, j:] @ L_hat[j:, j]
+            # nu_j = L_hat[j:, j] @ h_SM_hat[j:, j:] @ L_hat[j:, j]
             
             # off_rows  = self.active_rows_indexes[j]
             # if len(off_rows) > 0:
                 # local_off = off_rows - j # local in [0, p-j)
-                # nu_j += np.sum(arr_sigma_L_j_hat[j][1:,1:] * h_S_M_hat[j:, j:][np.ix_(local_off, local_off)])
+                # nu_j += np.sum(arr_sigma_L_j_hat[j][1:,1:] * h_SM_hat[j:, j:][np.ix_(local_off, local_off)])
             # nu[j] = nu_j
             
             # Optimized used version
             rows = self.active_rows_indexes_with_diag[j]
             L_j_active  = L_hat[rows, j]
-            hSM_active  = h_S_M_hat[np.ix_(rows, rows)]
-            nu_j = L_j_active @ hSM_active @ L_j_active
+            h_SM_active  = h_SM_hat[np.ix_(rows, rows)]
+            nu_j = L_j_active @ h_SM_active @ L_j_active
 
             off_rows = self.active_rows_indexes[j]
             if len(off_rows) > 0:
-                nu_j += np.sum(arr_sigma_L_j_hat[j][1:, 1:] * hSM_active[1:, 1:])
+                nu_j += np.sum(arr_sigma_L_j_hat[j][1:, 1:] * h_SM_active[1:, 1:])
             
             nu[j] = nu_j
         
         # Last element: no sigma uncertainty
         j = self.p - 1
-        nu[j] = L_hat[j, j] ** 2 * h_S_M_hat[j, j]
+        nu[j] = L_hat[j, j] ** 2 * h_SM_hat[j, j]
         
         nu = nu_0 + 0.5 * nu
         W_hat = np.diag(kappa / nu)
         return W_hat
 
 
-    def _update_LPsi(self, zeta_0: float, eta_0: float, h_S_M_hat: np.ndarray, W_hat: np.ndarray,
+    def _update_LPsi(self, zeta_0: float, eta_0: float, h_SM_hat: np.ndarray, W_hat: np.ndarray,
                     L_hat: np.ndarray, arr_sigma_L_j: list[np.ndarray],
                     psi_hat: np.ndarray) -> tuple[np.ndarray, list[np.ndarray], np.ndarray, np.ndarray]:
         for col in range(self.p - 1):
@@ -449,20 +449,20 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                 continue
             
             # prep tmp values
-            hSM_active = h_S_M_hat[np.ix_(rows, rows)][1:, 1:]
+            h_SM_active = h_SM_hat[np.ix_(rows, rows)][1:, 1:]
             psi_diag = np.diag(psi_hat[rows[1:], col])
             
             # update L
             # update sigma_L
             L_sigma_j_hat = np.zeros((k, k))
-            L_sigma_sub = np.linalg.inv(psi_diag + hSM_active * W_hat[col, col])
+            L_sigma_sub = np.linalg.inv(psi_diag + h_SM_active * W_hat[col, col])
             L_sigma_j_hat[1:, 1:] = model_utils.clipCovarianceDiag(L_sigma_sub, self._covariance_clip_mode)
             # save to arr_sigma_L_j
             arr_sigma_L_j[col] = L_sigma_j_hat
 
             # update L_hat
             posPartMu_active = self.l_0 * psi_hat[off_rows, col]
-            negPartMu_active = W_hat[col, col] * h_S_M_hat[off_rows, col] * self.index_L[off_rows, col]
+            negPartMu_active = W_hat[col, col] * h_SM_hat[off_rows, col] * self.index_L[off_rows, col]
             L_hat[off_rows, col] = (L_sigma_j_hat[1:, 1:] @ ((posPartMu_active - negPartMu_active).reshape(-1, 1))).reshape(-1)
 
             # update psi_hat
@@ -482,17 +482,17 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                 zetaj[off_rows - col] / etaj[off_rows - col]
             ) * self.index_L[off_rows, col]
         
-        # Calculate temporary matrix tmpLWLTHat
-        tmpLWLTHat = np.zeros((self.p, self.p))
+        # Calculate temporary matrix tmp_LWLT_hat
+        tmp_LWLT_hat = np.zeros((self.p, self.p))
         for j in range(self.p - 1):
             rows = self.active_rows_indexes_with_diag[j]
             if len(rows) < 2:
                 continue
-            tmpLWLTHat[np.ix_(rows, rows)] += W_hat[j, j] * arr_sigma_L_j[j]
+            tmp_LWLT_hat[np.ix_(rows, rows)] += W_hat[j, j] * arr_sigma_L_j[j]
         
-        LWLTHat = L_hat @ W_hat @ L_hat.T + tmpLWLTHat
+        LWLT_hat = L_hat @ W_hat @ L_hat.T + tmp_LWLT_hat
         
-        return L_hat, arr_sigma_L_j, LWLTHat, psi_hat
+        return L_hat, arr_sigma_L_j, LWLT_hat, psi_hat
 
 
     def _update_H_generic(self, M_matching: np.ndarray, HM1: np.ndarray, HM2: np.ndarray,
@@ -502,17 +502,17 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                          eta_matching_0: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray,
                                                           list[np.ndarray], np.ndarray, np.ndarray]:
         # update h
-        hmuHat, hvarHat, h_S_M_hat = self._update_h(M_matching, HM1, HM2, LWLT_matching)
+        h_mu_hat, h_var_hat, h_SM_hat = self._update_h(M_matching, HM1, HM2, LWLT_matching)
         
         # update W
         W_hat = self._update_W(kappa_matching_0, nu_matching_0,
-                             h_S_M_hat, L_matching, arr_sigma_L_matching_j)
+                             h_SM_hat, L_matching, arr_sigma_L_matching_j)
         
         # update L+psi
-        L_hat, arr_sigma_L_j, LWLTHat, psi_hat = self._update_LPsi(zeta_matching_0, eta_matching_0,
-                                                                h_S_M_hat, W_hat, L_matching, arr_sigma_L_matching_j, psi_matching_hat)
+        L_hat, arr_sigma_L_j, LWLT_hat, psi_hat = self._update_LPsi(zeta_matching_0, eta_matching_0,
+                                                                h_SM_hat, W_hat, L_matching, arr_sigma_L_matching_j, psi_matching_hat)
         
-        return hmuHat, hvarHat, h_S_M_hat, L_hat, arr_sigma_L_j, LWLTHat, psi_hat
+        return h_mu_hat, h_var_hat, h_SM_hat, L_hat, arr_sigma_L_j, LWLT_hat, psi_hat
 
 
     def _init_history(self) -> None:

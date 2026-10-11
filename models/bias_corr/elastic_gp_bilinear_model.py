@@ -458,7 +458,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
                              self.ht_hat.reshape(-1))
 
 
-    def getRealFittedBiasCorr(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def getRealFittedBiasCorrections(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
         Get the bias correction in the real scale.
         """
