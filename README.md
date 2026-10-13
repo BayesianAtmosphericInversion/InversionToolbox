@@ -5,11 +5,12 @@ Standard methods of atmopsheric inverse modelling
 ### Implementation TODOs
 TODO from article (vypadá to, že vše je done)
 - TODO poprosit o poslední kontrolu pozitivity (na to jsem zapomněl, byla tam tehdy změna)
+- TODO early stop na ETEXu pro PAMILT (+ mrknout na 1-iter PAMILT na syntetice [jen test pro zajímavost])
 
 
 ### Stylistics
 - TODO odstranit unused soubory (pokud nějaké zbydou)
-- TODO všimnul jsem si, že GIT na Windows nevzal kapitalizaci jmen souborů při pushnutí... takže to budu muset znova přejmenovat (všiml jsem si toho až při pullu na svůj Linux)
+- TODO všimnul jsem si, že GIT na Windows nevzal kapitalizaci jmen souborů při pushnutí... takže to budu muset znova přejmenovat (všiml jsem si toho až při pullu na svůj Linux) - TODO doma zkontrolovat!!!
 
 
 #### Done
@@ -24,7 +25,9 @@ Done list byl flushnutý pro přehlednost
 - DONE: PAMILT update popisků metod a kódu po úpravě early stoppingu 
 - DONE: poznamenat kolem návratových hodnot validitu rozptylu pozitivity - nakonec řešení jen poznámka do docstringu (přijde mi, že to je dostatečné - můžeme probrat)
 - DONE: změna notace souborů na lowercase (snake_case moduly, PascalCase třídy s velkými akronymy např. `PAMILTSource`, `index_L` místo `indexL`, `noise_var` místo `noiseVar`)
-- DONE sběhnout walkthrough_ETEX_bilinear část BiasCorrGP
+- DONE: sběhnout walkthrough_ETEX_bilinear část BiasCorrGP
+- DONE: TBq není na ETEXu, tam je kg - což někde jinde mám
+- DONE: early stop na ETEXu pro PAMILT (+ mrknout na 1-iter PAMILT na syntetice [jen test pro zajímavost])
 
 
 
