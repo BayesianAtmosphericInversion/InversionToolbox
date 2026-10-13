@@ -1,16 +1,8 @@
 # InversionToolbox
 Standard methods of atmopsheric inverse modelling
 
-## List of TODOs
-### Implementation TODOs
-- TODO poprosit o poslední kontrolu pozitivity (na to jsem zapomněl, byla tam tehdy změna)
 
-
-
-### Stylistic/code review TODOs
-- explicitly write all versions of run_ETEX.py code for clarity
-- remove unused/test files (such as walkthrough-BIAS)
-- **At the end: package as project**
+### Stylistic TODO - **At the end: package as project**
 
 
 ## Content
