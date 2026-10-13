@@ -40,7 +40,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
                  adaptive_step: bool = True,
                  step_scale_kernel: float = 1e-3,
                  reduced_warmup_IM: int | None = None,
-                 early_stop_flag: bool = False,
+                 early_stop_flag: bool = True,
                  x_tol: float = 1e-4, kernel_tol: float = 1e-10,
                  x_mean_tol: float = 1e-4, x_mean_window: int = 10) -> None:
         """
@@ -119,7 +119,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
                 - OR h_hat's drops below kernel_tol,
                 - OR the mean of x_hat's relative change over the last
                 x_mean_window iterations drops below x_mean_tol.
-            The default is False.
+            The default is True.
         x_tol : float, optional
             Relative-change tolerance on x_hat used for early stopping.
             Does nothing when early_stop_flag is False.
