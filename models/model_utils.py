@@ -6,9 +6,24 @@ from scipy import special
 from scipy.stats import truncnorm
 from scipy.optimize import minimize_scalar
 
+import numpy as np
+from scipy import special
+
+def _mills_tails(alpha : float, depth : int = 60):
+    """T1 = lambda(alpha) - alpha,  T2 = 2/(alpha + 3/(alpha + ...)),
+    from the Laplace continued fraction of the inverse Mills ratio
+    lambda(alpha) = alpha + 1/(alpha + 2/(alpha + 3/(alpha + ...))).
+    Accurate to ~1e-15 for alpha >= 3*sqrt(2); no cancellation for large alpha."""
+    t = np.zeros_like(alpha)
+    for k in range(depth, 1, -1):
+        t = k / (alpha + t)
+    T2 = t
+    T1 = 1.0 / (alpha + T2)
+    return T1, T2
+
 
 def translateMomentsNormalToTruncatedNormalVector(mu_vec: np.ndarray, cov_diag: np.ndarray,
-                                                   a: float, b: float) -> tuple[np.ndarray, np.ndarray]:
+                                                   a: float, b: float, stabilityConstant :float = 3.0) -> tuple[np.ndarray, np.ndarray]:
     """
     Translation of moments of normal distribution N(mu_vec, cov), where diag(cov) = cov_diag
     To truncated normal distribution moments tN on the interval [a,b]
@@ -32,118 +47,56 @@ def translateMomentsNormalToTruncatedNormalVector(mu_vec: np.ndarray, cov_diag: 
         translated second moments of truncated normal distribution.
     """
 
-    # Threshold for stability, changes the calculation if further than threshold
-    stabilityConstant = 3
-    
-    # Calculate alpha and beta for each mu
-    alphas = np.divide((a - mu_vec),np.sqrt(2) * np.sqrt(cov_diag))
-    betas = np.divide((b - mu_vec),np.sqrt(2) * np.sqrt(cov_diag))
-    
-    # Check if stable, or unstable due to a or b
-    both_stab = np.where((alphas <= stabilityConstant) & (betas >= -stabilityConstant))[0]
-    a_unstab = np.where(alphas > stabilityConstant)[0]
-    b_unstab = np.where(betas < -stabilityConstant)[0]
-    
-    # Prep moments
-    firstMoments = mu_vec.copy()
-    secondMoments = mu_vec.copy()
-    
-    # Stable brench
-    if len(both_stab) > 0:
-        # Select the stable indexes
-        alphas_stab = alphas[both_stab]
-        betas_stab = betas[both_stab]
-        
-        # Calculate normalization factor
-        normFactor = np.sqrt(np.pi) * (special.erf(betas_stab) - special.erf(alphas_stab))
-        
-        # Check if b is +inf to use limit case
-        if b != np.inf:
-            expBetas = np.exp(-betas_stab * betas_stab)
-            scaledExpBetas = b*np.exp(-betas_stab * betas_stab)
-        else:
-            expBetas = np.zeros_like(betas_stab)
-            scaledExpBetas = np.zeros_like(betas_stab)
+    mu_vec = np.asarray(mu_vec, dtype=float)
+    cov_diag = np.asarray(cov_diag, dtype=float)
+    sd = np.sqrt(cov_diag)
+    alphas = (a - mu_vec) / (np.sqrt(2) * sd)
+    betas = (b - mu_vec) / (np.sqrt(2) * sd)
 
-        # Check if a is -inf to use limit case
-        if a != -np.inf:
-            expAlphas = np.exp(-alphas_stab * alphas_stab)
-            scaledExpAlphas = a*np.exp(-alphas_stab * alphas_stab)
-        else:
-            expAlphas = np.zeros_like(alphas_stab)
-            scaledExpAlphas = np.zeros_like(alphas_stab)
-        
-        # Temp variables
-        phis = np.sqrt(2) * (expBetas - expAlphas) / normFactor
-        kappas = np.sqrt(2) * (scaledExpBetas - scaledExpAlphas) / normFactor
-        
-        # Calculate moments of tN
-        firstMoments[both_stab] = (mu_vec[both_stab] - np.sqrt(cov_diag[both_stab]) * phis)
-        secondMoments[both_stab] = (cov_diag[both_stab] + mu_vec[both_stab]*firstMoments[both_stab] - np.sqrt(cov_diag[both_stab]) * kappas)
-    
-    # UNSTABLE brenches use Taylor Expansion for numerical stability
-    # # Unstable brench b, a not inf
-    # if len(b_unstab) > 0 and a != np.inf:
-    #     # Uses expansion for more stable results
-    #     firstMoments[b_unstab] = b - cov_diag[b_unstab] / mu_vec[b_unstab]\
-    #         - (b*cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)\
-    #         - (b**2 * cov_diag[b_unstab] - 2 * cov_diag[b_unstab]**2) / (mu_vec[b_unstab]**3)
-    #     secondMoments[b_unstab] = b**2 - (2 * b * cov_diag[b_unstab]) / mu_vec[b_unstab]\
-    #         + (2 * cov_diag[b_unstab]**2 - 2 * b**2 * cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)
-    #
-    # # Unstable brench b, a is inf
-    # if len(b_unstab) > 0 and a == np.inf:
-    #     # Uses expansion for more stable results
-    #     firstMoments[b_unstab] = b**2 - np.sqrt(cov_diag[b_unstab]) / mu_vec[b_unstab]
-    #     secondMoments[b_unstab] = b**2 - 2*b*np.sqrt(cov_diag[b_unstab]) / mu_vec[b_unstab]\
-    #         + (2 * cov_diag[b_unstab]**2 - 2 * b**2 * cov_diag[b_unstab])/(mu_vec[b_unstab]**2)
-    #
-    # # Unstable brench a, b not -inf
-    # if len(a_unstab) > 0 and b != -np.inf:
-    #     # Uses expansion for more stable results
-    #     firstMoments[a_unstab] = a - cov_diag[a_unstab] / mu_vec[a_unstab]\
-    #         - (a*cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)\
-    #         - (a**2 * cov_diag[a_unstab] - 2 * cov_diag[a_unstab]**2) / (mu_vec[a_unstab]**3)
-    #     secondMoments[a_unstab] = a**2 - (2 * a * cov_diag[a_unstab]) / mu_vec[a_unstab]\
-    #         + (2 * cov_diag[a_unstab]**2 - 2 * a**2 * cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)
-    #
-    # # Unstable brench, b is -inf
-    # if len(a_unstab) > 0 and b == -np.inf:
-    #     # Uses expansion for more stable results
-    #     firstMoments[a_unstab] = a**2 - np.sqrt(cov_diag[a_unstab]) / mu_vec[a_unstab]
-    #     secondMoments[a_unstab] = a**2 - 2*a*np.sqrt(cov_diag[a_unstab]) / mu_vec[a_unstab]\
-    #         + (2 * cov_diag[a_unstab]**2 - 2 * a**2 * cov_diag[a_unstab])/(mu_vec[a_unstab]**2)
+    both_stab = (alphas <= stabilityConstant) & (betas >= -stabilityConstant)
+    a_unstab = alphas > stabilityConstant
+    b_unstab = betas < -stabilityConstant
 
-    # TODO check updated version - not sure where does the b != -np.inf come from
-    if len(b_unstab) > 0:
-        # Uses expansion for more stable results
-        firstMoments[b_unstab] = b - cov_diag[b_unstab] / mu_vec[b_unstab]\
-            - (b*cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)\
-            - (b**2 * cov_diag[b_unstab] - 2 * cov_diag[b_unstab]**2) / (mu_vec[b_unstab]**3)
-        secondMoments[b_unstab] = b**2 - (2 * b * cov_diag[b_unstab]) / mu_vec[b_unstab]\
-            + (2 * cov_diag[b_unstab]**2 - 2 * b**2 * cov_diag[b_unstab]) / (mu_vec[b_unstab]**2)
+    firstMoments = np.empty_like(mu_vec)
+    secondMoments = np.empty_like(mu_vec)
 
-    if len(a_unstab) > 0:
-        # Uses expansion for more stable results
-        firstMoments[a_unstab] = a - cov_diag[a_unstab] / mu_vec[a_unstab]\
-            - (a*cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)\
-            - (a**2 * cov_diag[a_unstab] - 2 * cov_diag[a_unstab]**2) / (mu_vec[a_unstab]**3)
-        secondMoments[a_unstab] = a**2 - (2 * a * cov_diag[a_unstab]) / mu_vec[a_unstab]\
-            + (2 * cov_diag[a_unstab]**2 - 2 * a**2 * cov_diag[a_unstab]) / (mu_vec[a_unstab]**2)
-    
-    # Last correction - set values outside of [a,b] to a or b
-    # Correct b outside of bounds
-    b_wrong = firstMoments > b
-    if np.any(b_wrong):
-        firstMoments[b_wrong] = b
-        secondMoments[b_wrong] = np.abs(b)
-    
-    # Correct a outside of bounds
-    a_wrong = firstMoments < a
-    if np.any(a_wrong):
-        firstMoments[a_wrong] = a
-        secondMoments[a_wrong] = np.abs(a)
-    
+    # --- stable branch: unchanged algebra (it is exact) ---
+    if np.any(both_stab):
+        al, be = alphas[both_stab], betas[both_stab]
+        normFactor = np.sqrt(np.pi) * (special.erf(be) - special.erf(al))
+        eB = np.exp(-be * be) if np.isfinite(b) else np.zeros_like(be)
+        eA = np.exp(-al * al) if np.isfinite(a) else np.zeros_like(al)
+        bEB = b * eB if np.isfinite(b) else np.zeros_like(be)
+        aEA = a * eA if np.isfinite(a) else np.zeros_like(al)
+        phis = np.sqrt(2) * (eB - eA) / normFactor
+        kappas = np.sqrt(2) * (bEB - aEA) / normFactor
+        m, s = mu_vec[both_stab], sd[both_stab]
+        firstMoments[both_stab] = m - s * phis
+        secondMoments[both_stab] = s * s + m * firstMoments[both_stab] - s * kappas
+
+    # --- limit branches: one-sided tail, exact to machine precision ---
+    # lower tail [a, inf):  E = a + s*T1,  Var = s^2 * T1*(T2 - T1)
+    if np.any(a_unstab):
+        s = sd[a_unstab]
+        T1, T2 = _mills_tails(np.sqrt(2) * alphas[a_unstab])
+        E1 = a + s * T1
+        firstMoments[a_unstab] = E1
+        secondMoments[a_unstab] = E1 * E1 + s * s * T1 * (T2 - T1)
+    # upper tail (-inf, b]: mirror x -> -x
+    if np.any(b_unstab):
+        s = sd[b_unstab]
+        T1, T2 = _mills_tails(-np.sqrt(2) * betas[b_unstab])
+        E1 = b - s * T1
+        firstMoments[b_unstab] = E1
+        secondMoments[b_unstab] = E1 * E1 + s * s * T1 * (T2 - T1)
+    # NOTE: the tail branches ignore the opposite bound (as the original does);
+    # valid when it lies many tail-scales s^2/|bound-mu| away.
+
+    # safety clamp: point mass at the bound -> second moment is bound^2
+    lo = firstMoments < a
+    firstMoments[lo], secondMoments[lo] = a, a * a
+    hi = firstMoments > b
+    firstMoments[hi], secondMoments[hi] = b, b * b
     return firstMoments, secondMoments
 
 
