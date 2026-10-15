@@ -102,7 +102,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
             Whether the gradient-descent step size on h_hat is renormalized each
             iteration by the current gradient's magnitude, plus an extra
             order-of-magnitude snap: step is first computed as
-            step_scale_kernel*max(k)/max(|grad|), then rescaled by a power of 10
+            step_scale_kernel*max(h_hat)/max(|grad|), then rescaled by a power of 10
             so the result always lies in [0.1, 1) - i.e. only the mantissa of
             that quotient (not its order of magnitude) determines the step size
             actually taken.
