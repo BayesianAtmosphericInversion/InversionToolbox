@@ -333,18 +333,18 @@ class PAMILTCorrection(BilinearModelUserInterface):
 
         y_flat = self.y.reshape(-1)
         Mx = self.M @ self.x_hat
-        grad_k = Mx * (Mx * self.h_hat - y_flat)
+        grad_h = Mx * (Mx * self.h_hat - y_flat)
         if self.kernel_regu:
-            grad_k = grad_k + self.kernel_regu * self.h_hat * 2
+            grad_h = grad_h + self.kernel_regu * self.h_hat * 2
 
         if self._adaptive_step:
-            step = self._step_scale_kernel * np.max(self.h_hat) / max(1e-31, np.max(np.abs(grad_k)))
+            step = self._step_scale_kernel * np.max(self.h_hat) / max(1e-31, np.max(np.abs(grad_h)))
             order = np.floor(np.log10(step))
             step = step / 10 ** (order + 1)
         else:
             step = self._step_scale_kernel
 
-        self.h_hat = self.h_hat - step * grad_k
+        self.h_hat = self.h_hat - step * grad_h
         self.h_hat[self.h_hat <= 1e-15] = 0.0
         self.h_hat = np.nan_to_num(self.h_hat, nan=0.0, posinf=0.0, neginf=0.0)
         self.h_hat = self._normalize_kernel(self.h_hat, self.center_c)

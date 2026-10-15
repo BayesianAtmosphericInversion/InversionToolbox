@@ -20,7 +20,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
     models/optimization/general_optimization_x.py (and its PAMILTSource subclass) for
     the x-update half of this interface, ported from
     blinddeconv_mex/ETEX_PAMILT_clean.m -> projected_am/blind_pam_test_dxw_v6.m.
-    The kernel/correction half (k_hat) is not part of this interface at all --
+    The kernel/correction half (h_hat) is not part of this interface at all --
     see models/bias_corr/pamilt_correction.py, which wraps an
     OptimizationModelUserInterface inner model the same way
     BayesianBilinearModelUserInterface wraps a BayesianModelUserInterface one.

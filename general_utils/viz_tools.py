@@ -335,7 +335,7 @@ def plot_pamilt(x_hat: np.ndarray,
                 x_hat_history: list[np.ndarray],
                 y_observed: np.ndarray,
                 y_predict: np.ndarray,
-                k_hat: np.ndarray | None = None,
+                h_hat: np.ndarray | None = None,
                 title_plot: str = "Estimate of x",
                 x_true: np.ndarray | None = None,
                 data_fit_low_lim: float | None = None,
@@ -349,7 +349,7 @@ def plot_pamilt(x_hat: np.ndarray,
     (top-left) estimate of x_hat, as in plot_extended but without an uncertainty band.
     (top-right) development of ||x_hat||_1 over fit iterations.
     (bottom-left) scatter plot of data fit, same as plot_extended.
-    (bottom-right) k_hat (correction coefficients); subplot hidden if k_hat is None.
+    (bottom-right) h_hat (correction coefficients); subplot hidden if h_hat is None.
 
     Parameters
     ----------
@@ -362,7 +362,7 @@ def plot_pamilt(x_hat: np.ndarray,
         Observed measurements.
     y_predict : np.array (p,)
         Predicted measurements from fitted model.
-    k_hat : np.array (p,), optional
+    h_hat : np.array (p,), optional
         Estimated correction coefficients; if None the subplot is hidden.
         The default is None.
     title_plot : string, optional
@@ -455,16 +455,16 @@ def plot_pamilt(x_hat: np.ndarray,
     axs[1,0].legend()
     axs[1,0].set_title("Data fit - scatter plot")
 
-    if k_hat is None:
+    if h_hat is None:
         fig.delaxes(axs[1,1])
     else:
-        k_index = range(1, len(k_hat)+1)
-        axs[1,1].plot(k_index, k_hat)
-        axs[1,1].set_title("k_hat (correction coefficients)")
+        h_index = range(1, len(h_hat)+1)
+        axs[1,1].plot(h_index, h_hat)
+        axs[1,1].set_title("h_hat (correction coefficients)")
         axs[1,1].set_xlabel("Measurement index")
-        axs[1,1].set_ylabel("value (k_hat)")
+        axs[1,1].set_ylabel("value (h_hat)")
         axs[1,1].set_xticks([t if t > 0 else 1 for t in axs[1,1].get_xticks()])
-        axs[1,1].set_xlim(right=len(k_hat)+1)
+        axs[1,1].set_xlim(right=len(h_hat)+1)
 
     print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
     print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
@@ -473,9 +473,9 @@ def plot_pamilt(x_hat: np.ndarray,
         print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
     print(f"MAE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed, 1)/y_predict.shape[0]}")
     print(f"RMSE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed)/np.sqrt(y_predict.shape[0])}")
-    if k_hat is not None:
-        print(f"Min k_hat = {np.min(k_hat)}")
-        print(f"Max k_hat = {np.max(k_hat)}")
+    if h_hat is not None:
+        print(f"Min h_hat = {np.min(h_hat)}")
+        print(f"Max h_hat = {np.max(h_hat)}")
 
     return fig, axs
 
