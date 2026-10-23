@@ -468,7 +468,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         Accumulates the L1 movement of x_hat, omega_hat and the Hh/Hv/Ht bias-correction
         vectors between consecutive iterations of the check window, instead of storing
-        every snapshot -- see LinearBayesianModel._convergence_hist (models/general_model.py)
+        every snapshot -- see VBLinearBayesian._convergence_hist (models/vb_lin/vb_linear_bayesian.py)
         for why this matters: an aggregate sum/norm can stay constant while the correction
         keeps shifting between measurements, which would hide real non-convergence.
         """

@@ -2,10 +2,10 @@ from typing import Literal
 
 import numpy as np
 import models.model_utils as model_utils
-from models.general_model import LinearBayesianModel
+from models.vb_lin.vb_linear_bayesian import VBLinearBayesian
 
 
-class Sparse(LinearBayesianModel):
+class Sparse(VBLinearBayesian):
     """
     Bayesian Sparse Regression Model
     Presented in (link): https://jmlr.csail.mit.edu/papers/v1/tipping01a.html
@@ -70,7 +70,7 @@ class Sparse(LinearBayesianModel):
             The default is 1.0.
         covariance_clip_mode : {"warn", "silent", "off"}, optional
             How to handle sigma_x_hat's diagonal coming back negative from an
-            ill-conditioned _update_x inversion. See LinearBayesianModel.
+            ill-conditioned _update_x inversion. See VBLinearBayesian.
             The default is "warn".
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.

@@ -14,8 +14,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
     Main changes:
         - order of updates inside fit(),
         - prep for online mean for omega,
-        - removal of correct_positivity_sigma,
-        - _update_x is responsible for positivity enforcement (changes distribution to sample from).
+        - _update_x is responsible for positivity enforcement unlike VB.
 
     Serves as a guide for use in custom models and provides basic updates.
     Also provides functions for calculating moments of truncated normal for x.
@@ -75,7 +74,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         # Init the basic structure of a model
         super().__init__(iter_count=iter_count,
-                     positivity=positivity, correct_positivity_sigma=False,
+                     positivity=positivity,
                      x_0=x_0,
                      generate_history = generate_history,
                      flag_check_convergence = flag_check_convergence,
@@ -341,7 +340,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Accumulates the L1 movement of x_hat, omega_hat and the online V_hat estimate
         between consecutive iterations of the check window, rather than storing every
-        snapshot -- see LinearBayesianModel._convergence_hist for why.
+        snapshot -- see VBLinearBayesian._convergence_hist for why.
         """
 
         self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
@@ -358,9 +357,83 @@ class GibbsLinearBayesian(LinearBayesianModel):
         self._convergence_omega_prev = omega_hat_est
 
         # Judged on the average per-component change, not the sum -- see
-        # LinearBayesianModel._convergence_hist for why (individual V components can stay
+        # VBLinearBayesian._convergence_hist for why (individual V components can stay
         # volatile without indicating real non-convergence).
         if self._convergence_V_prev is not None:
             self._convergence_V_movement += np.mean(np.abs(self._V_est_online - self._convergence_V_prev))
         self._convergence_V_prev = self._V_est_online.copy()
 
+
+    def _update_x(self) -> None:
+        """
+        Method that updates x. Responsible for positivity enforcement.
+        """
+
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_V(self) -> None:
+        """
+        Method that updates V
+
+        Note: in articles marked as Upsilon.
+        """
+
+        # Does nothing - keeps V as initialised
+        return
+
+
+    def _update_L_psi(self) -> None:
+        """
+        Method that updates L and psi
+        """
+
+        # Does nothing - keeps L as initialised
+        return
+
+
+    def _update_omega(self) -> None:
+        """
+        Method that updates omega
+        """
+
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_x_x0(self) -> None:
+        """
+        Method that updates x, using the passed prior guess x_0.
+        Responsible for positivity enforcement.
+        """
+
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_V_x0(self) -> None:
+        """
+        Method that updates V, using the passed prior guess x_0.
+        """
+
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_L_psi_x0(self) -> None:
+        """
+        Method that updates L and psi, using the passed prior guess x_0.
+        """
+
+        # Default unimplemented - implemented in child classes
+        pass
+
+
+    def _update_custom(self) -> None:
+        """
+        Additional custom updates can be inserted here.
+        This method can be used by custom models for custom updates.
+        """
+
+        return

@@ -1,3 +1,5 @@
+from typing import Self
+
 import numpy as np
 from models.general_model import LinearBayesianModel
 
@@ -27,15 +29,54 @@ class TrueReleaseModel(LinearBayesianModel):
         # Init the basic structure of a model
         # iter_count is set to 1 as x is known (passed via x_true)
         super().__init__(iter_count=1,
-                     positivity=False, correct_positivity_sigma=False,
+                     positivity=False,
                      flag_check_convergence = False,
                      generate_history = False, theta_0 = theta_0, rho_0 = rho_0)
         
         # Prior values
         self.x_hat = x_true.reshape(-1,1)
         self.xxT_hat = np.outer(x_true,x_true)
+        
         # As it is ground truth, it has no variance
         self.sigma_x_hat = np.zeros_like(self.xxT_hat)
+
+
+    def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
+            omega_hat: float | None = None, skip_standard_init: bool = False) -> Self:
+        """
+        Fit of the model. x is fixed, so a single pass updates only omega.
+
+        Parameters
+        ----------
+        y : np.array, (p,)
+            measurements, assumed: y = Mx + epsilon.
+        M : np.array, (p,n)
+            SRS matrix (matrix of linear system).
+        MTM : np.array, (n,n), optional
+            Second moment of M. If None, calculated by M.T @ M.
+            Used for bilinear model (second moment of M_tilde).
+            The default is None.
+        omega_hat : double, optional
+            Input omega_hat. If None, calculated as 1/max(MTM).
+            The default is None.
+        skip_standard_init : bool, optional
+            Whether or not to skip standard init. Used for bilinear model.
+            The default is False.
+        """
+
+        # Initialize model with data
+        if not skip_standard_init:
+            self._init_update(y.reshape(-1,1),M)
+        self._init_bilinear_prep(M, MTM=MTM, omega_hat = omega_hat)
+
+        # Cumulative iteration counter
+        self._fit_iter += 1
+        self._update_omega()
+
+        # Set model as fitted
+        self._fitted = True
+
+        return self
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
@@ -55,15 +96,6 @@ class TrueReleaseModel(LinearBayesianModel):
         # Check validity
         if M.shape[1] != self.x_hat.shape[0]:
             raise ValueError("Shape mismatch on x_true and M")
-
-
-    def _update_x(self) -> None:
-        """
-        Method that updates x
-        """
-
-        # Do nothing, x_hat is updated
-        return
 
 
     def _update_omega(self) -> None:

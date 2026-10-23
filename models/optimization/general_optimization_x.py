@@ -305,7 +305,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
         Accumulates the L1 movement of x_hat between consecutive iterations of the
         check window, instead of storing every snapshot -- see
-        LinearBayesianModel._convergence_hist (models/general_model.py) for why.
+        VBLinearBayesian._convergence_hist (models/vb_lin/vb_linear_bayesian.py) for why.
         """
 
         self._iter_convergence = (self._iter_convergence + 1) % self._iter_check_history
