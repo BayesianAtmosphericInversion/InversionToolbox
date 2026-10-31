@@ -440,18 +440,13 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
 
         # update omega
         self._update_omega()
-        order = [0,1,2]
-
-        for val in order:
-            if val == 0:
-                # update Hh
-                self._update_Hh()
-            if val == 1:
-                # update Hv
-                self._update_Hv()
-            if val == 2:
-                # update Ht
-                self._update_Ht()
+        
+        # update Hh
+        self._update_Hh()
+        # update Hv
+        self._update_Hv()
+        # update Ht
+        self._update_Ht()
 
         # update Mtilde
         self._update_Mtilde()
