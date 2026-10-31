@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
-from general_utils.data_prep import scaleData
+from general_utils.data_prep import scaleDataVB
 
 if __name__ == "__main__":
     mat_file_path = "ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat"
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     print("Data loaded")
 
     # scale data
-    y, M, Mh, Mv, Mt = scaleData(y, M, Mh, Mv, Mt)
+    y, M, Mh, Mv, Mt = scaleDataVB(y, M, Mh, Mv, Mt)
     
     # Use model
     from models.vb_lin.lsapc import LSAPC
