@@ -10,10 +10,30 @@ import numpy as np
 from scipy import special
 
 def _mills_tails(alpha : float, depth : int = 60):
-    """T1 = lambda(alpha) - alpha,  T2 = 2/(alpha + 3/(alpha + ...)),
+    """
+    T1 = lambda(alpha) - alpha,  T2 = 2/(alpha + 3/(alpha + ...)),
     from the Laplace continued fraction of the inverse Mills ratio
     lambda(alpha) = alpha + 1/(alpha + 2/(alpha + 3/(alpha + ...))).
-    Accurate to ~1e-15 for alpha >= 3*sqrt(2); no cancellation for large alpha."""
+    Accurate to ~1e-15 for alpha >= 3*sqrt(2); no cancellation for large alpha.
+
+    Parameters
+    ----------
+    alpha : float or np.array
+        Argument of the inverse Mills ratio (scalar or array, evaluated elementwise).
+        Should be large and positive (see accuracy above); the continued fraction
+        is not meant for small or negative alpha.
+    depth : int, optional
+        Number of terms of the continued fraction kept (it is truncated at k = depth).
+        The default is 60.
+
+    Returns
+    -------
+    T1 : float or np.array, same shape as alpha
+        lambda(alpha) - alpha = 1/(alpha + T2).
+    T2 : float or np.array, same shape as alpha
+        Tail 2/(alpha + 3/(alpha + ...)) of the continued fraction.
+    """
+
     t = np.zeros_like(alpha)
     for k in range(depth, 1, -1):
         t = k / (alpha + t)
@@ -287,7 +307,6 @@ def expandTrimmedMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
     return outMat
 
 # ---
-# TODO hodit vejš
 
 def calculateBounds(a: float, b: float, loc: float, scale: float) -> tuple[float, float]:
     """
@@ -527,10 +546,13 @@ def csvd(A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     s (k,) descending, k = min(p,m). V is not returned since gcv() (the only
     caller in this toolbox) never needs it.
 
-    Ported from: blinddeconv_mex/regu/csvd.m (P.C. Hansen, IMM, 06/22/93) --
-    reimplemented directly via np.linalg.svd's economy-size decomposition rather
-    than porting Hansen's m>=n / m<n branching by hand, since full_matrices=False
-    already handles both cases.
+    Ported from: P.C. Hansen's Regularization Tools.
+    DOI: 10.1007/s11075-007-9136-9
+
+    Original: blinddeconv_mex/regu/csvd.m (IMM, 06/22/93) -- reimplemented
+    directly via np.linalg.svd's economy-size decomposition rather than porting
+    Hansen's m>=n / m<n branching by hand, since full_matrices=False already
+    handles both cases.
 
     Parameters
     ----------
@@ -553,8 +575,11 @@ def gcvfun(lam: float, s2: np.ndarray, beta: np.ndarray, delta0: float, mn: int)
     """
     GCV function value at a given Tikhonov regularization parameter.
 
-    Ported from: blinddeconv_mex/regu/gcvfun.m (P.C. Hansen), the 5-argument
-    (non-dsvd) branch: f = lam^2/(s2+lam^2), G = (||f*beta||^2+delta0)/(mn+sum(f))^2.
+    Ported from: P.C. Hansen's Regularization Tools.
+    DOI: 10.1007/s11075-007-9136-9
+
+    Original: blinddeconv_mex/regu/gcvfun.m, the 5-argument (non-dsvd) branch:
+    f = lam^2/(s2+lam^2), G = (||f*beta||^2+delta0)/(mn+sum(f))^2.
 
     Parameters
     ----------
@@ -585,8 +610,8 @@ def _gcv_curve(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> tuple[np.ndarray,
     geometric grid of candidate regularization parameters, the GCV function
     value at each, and the grid minimum refined via a bounded 1D search.
 
-    Ported from: blinddeconv_mex/regu/gcv.m (P.C. Hansen, DTU Compute), 'Tikh'
-    method (the only one used by ETEX_PAMILT_clean.m).
+    Ported from: P.C. Hansen's Regularization Tools.
+    DOI: 10.1007/s11075-007-9136-9
     Reference: G. Wahba, "Spline Models for Observational Data", SIAM, 1990.
 
     Parameters
@@ -648,6 +673,9 @@ def gcv(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> float:
             (trace(I - A*A_I))^2
     over a geometric grid of candidates spanning the singular value range, then
     refines the grid minimum with a bounded 1D search.
+
+    Ported from: P.C. Hansen's Regularization Tools (via _gcv_curve).
+    DOI: 10.1007/s11075-007-9136-9
 
     Parameters
     ----------

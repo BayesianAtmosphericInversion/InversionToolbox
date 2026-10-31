@@ -18,7 +18,7 @@ import h5py
 import numpy as np
 import pandas as pd
 
-from general_utils.data_prep import scaleData
+from general_utils.data_prep import scaleDataVB
 from models.vb_lin.lsapc import LSAPC
 from models.bias_corr.elastic_gp_bilinear_model import ElasticGPBilinearModel
 
@@ -88,7 +88,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
     Mt = np.delete(Mt, indRem, axis=0)
     coords = np.delete(coords, indRem, axis=0)
 
-    y, M, Mh, Mv, Mt = scaleData(y, M, Mh, Mv, Mt)
+    y, M, Mh, Mv, Mt = scaleDataVB(y, M, Mh, Mv, Mt)
 
     return y, M, Mh, Mv, Mt, coords
 

@@ -5,7 +5,7 @@ import models.model_utils as model_utils
 
 # ---
 
-def scaleData(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
+def scaleDataVB(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
     """
     Scale data by maximum value of y. Default: y and M.
 
@@ -44,7 +44,7 @@ def scaleData(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np
     
     return y, M, *args
 
-def getScalingFactor(y_in: np.ndarray) -> float:
+def getScalingFactorVB(y_in: np.ndarray) -> float:
     """
     Get the scaling factor of data by maximum value of y.
 
@@ -67,7 +67,7 @@ def getScalingFactor(y_in: np.ndarray) -> float:
 
 # ---
 
-def scalarRescaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
+def scaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ...]:
     """
     Scale data in such a way, that np.dot(col, col) is 1. Default: y and M.
 
@@ -118,7 +118,7 @@ def getScalingFactorGibbs(y_in: np.ndarray, M_in: np.ndarray) -> float:
     Parameters
     ----------
     y_in : np.array, (p,)
-        Unused -- kept for signature symmetry with scalarRescaleDataGibbs.
+        Unused -- kept for signature symmetry with scaleDataGibbs.
     M_in : np.array, (p,m)
         SRS matrix the scaling factor is computed from.
 
@@ -231,58 +231,75 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
 # ---
 
-def scalePAMILT(M_in: np.ndarray) -> tuple[np.ndarray, float]:
+def scaleDataPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndarray, float, float]:
     """
-    Scale the SRS matrix M (only) by its own maximum absolute value, for use with
-    PAMILTSource. Returns the scaled matrix together with the scaling factor.
+    Scale the measurements y and the SRS matrix M for use with PAMILTSource.
 
-    PAMILTSource's lambda_reg/step defaults are calibrated against an M whose
-    largest entry is ~1. Real dispersion matrices can have entries many orders of
-    magnitude below 1, which silently starves the data-fit gradient relative to the
-    fixed-weight L1/TV regularization terms.
+    Equivalent to scaleDataVB(y_in, M_in) followed by dividing the result's M by its own
+    maximum absolute value (the scaling used by the original MATLAB PAMILT):
 
-    Unlike scaleData / scalarRescaleDataGibbs, y is deliberately NOT scaled here:
-    dividing y by the same (typically large) factor was found to hurt the optimizer.
-    Pass the scalar factor to PAMILTSource.
+        y = y_in / yScaleFactor
+        M = M_in / (yScaleFactor * xScaleFactor)
+
+    so the solver sees y/c and M/max|M_in| (c = scaleFactor_y). The first step keeps x
+    unchanged (y = Mx still holds); the second makes the largest entry of M equal to 1,
+    which PAMILTSource's lambda_reg/step defaults are calibrated for. Real dispersion
+    matrices can have entries many orders of magnitude below 1, which silently starves
+    the data-fit gradient relative to the fixed-weight L1/TV regularization terms.
+
+    Pass xScaleFactor to PAMILTSource / PAMILTCorrection (scale_factor=...), which
+    uses it to map the fitted x back to the original units.
 
     Parameters
     ----------
+    y_in : np.array, (p,)
+        Measurements to scale.
     M_in : np.array, (p,m)
         SRS matrix to scale.
 
     Returns
     -------
+    y : np.array, (p,)
+        y_in divided by scaleFactor_y.
     M : np.array, (p,m)
-        M_in divided by its own maximum absolute value.
-    scaleFactor : float
-        The divisor applied, i.e. max(|M_in|) (see getScalingFactorPAMILT).
+        M_in divided by scaleFactor_y and then by its own maximum absolute value.
+    xScaleFactor : float
+        Divisor applied to M in the second step, i.e. max(|M_in / yScaleFactor|).
         Pass this to PAMILTSource(scale_factor=...).
     """
 
-    scaleFactor = getScalingFactorPAMILT(M_in)
-    M = M_in / scaleFactor
+    yScaleFactor, xScaleFactor = getScalingFactorPAMILT(y_in, M_in)
+    y = y_in / yScaleFactor
+    M = M_in / (yScaleFactor * xScaleFactor)
 
-    return M, scaleFactor
+    return y, M, xScaleFactor
 
 
-def getScalingFactorPAMILT(M_in: np.ndarray) -> float:
+def getScalingFactorPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[float, float]:
     """
-    Scaling factor used by scalePAMILT: the maximum absolute value of M_in.
+    Scaling factors used by scaleDataPAMILT.
 
     Parameters
     ----------
+    y_in : np.array, (p,)
+        Measurements.
     M_in : np.array, (p,m)
         SRS matrix.
 
     Returns
     -------
-    scalingFactor : float
-        Maximum absolute value of M_in.
+    yScaleFactor : float
+        Maximum absolute value of y_in.
+    xScaleFactor : float
+        Maximum absolute value of M_in / yScaleFactor.
     """
 
-    scalingFactor = np.max(np.abs(M_in))
+    yScaleFactor = np.max(np.abs(y_in))
+    if yScaleFactor == 0:
+        raise ValueError("y_in passed was full of 0s")
+    xScaleFactor = np.max(np.abs(M_in / yScaleFactor))
 
-    return scalingFactor
+    return yScaleFactor, xScaleFactor
 
 
 def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:

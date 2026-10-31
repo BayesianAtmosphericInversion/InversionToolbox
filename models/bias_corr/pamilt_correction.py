@@ -17,14 +17,14 @@ class PAMILTCorrection(BilinearModelUserInterface):
     Presented at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
 
     For recreating PAMILT, use in tandem with PAMILTSource:
-        M_PAMILT, scale_factor = data_prep.scalePAMILT(M)
+        M_PAMILT, scale_factor = data_prep.scaleDataPAMILT(M)
         lambda_reg = data_prep.lambdaGCVPAMILT(y, M_PAMILT)
         model_inner = models.optimization.PAMILTSource(lambda_reg=lambda_reg, iter_count=1,
                                                        scale_factor=1)
         modelPAMILT = models.bias_corr.PAMILTCorrection(model_inner=model_inner, iter_count=50000,
                                                         scale_factor=scale_factor)
 
-    The scalePAMILT factor goes to PAMILTCorrection (via scale_factor).
+    The scaleDataPAMILT factor goes to PAMILTCorrection (via scale_factor).
     Do NOT pass it to the inner model model.
     The inner model runs entirely in scaled space.
     Passing it into this function, it only rescales at the very end.
@@ -56,8 +56,8 @@ class PAMILTCorrection(BilinearModelUserInterface):
             only the first element, x_hat, is used here).
         scale_factor : float, optional
             Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
-            This is to be used with when using general_utils.data_prep.scalePAMILT.
-            Pass the factor returned by scalePAMILT.
+            This is to be used with when using general_utils.data_prep.scaleDataPAMILT.
+            Pass the factor returned by scaleDataPAMILT.
             Or set this to 1.0 to show that no scaling was done
             and that x_hat doesn't need post processing.
             Left at None (the default), a warning is emitted that PAMILTSource is

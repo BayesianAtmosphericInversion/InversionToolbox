@@ -17,9 +17,9 @@ Structure of the code:
 
 ## How to run
 All models follow scikit-like structure. Supposing measurements are `y` and SRS-matrix is `M` (`y ~ Mx`).
-- Preprocess data, for example scale `y, M = scaleData(y,M)` (optional)
+- Preprocess data, for example scale `y, M = scaleDataVB(y,M)` (optional)
 	- We provide tools for whiteing, subtracting background and scaling data in `general_utils.data_prep` 
-	- For scaling, we provide a generic `scaleData` and variants specific for Gibbs and PAMILT
+	- For scaling, we provide a generic `scaleDataVB` or variants specific for Gibbs and PAMILT
 - Construct a model `my_model = Sparse()` (or any other model)
 	- Optionally with parameters, check docstring for their description
 - Fit the model `my_model.fit(y,M)`

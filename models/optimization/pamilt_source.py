@@ -21,7 +21,7 @@ class PAMILTSource(GeneralOptimizationX):
     This serves as the inner model for PAMILTCorrection.
     This allows experiments of mixing different bias correction types with different update_x forms.
 
-    When fit() is given a matrix scaled by general_utils.data_prep.scalePAMILT, pass that
+    When fit() is given a matrix scaled by general_utils.data_prep.scaleDataPAMILT, pass that
     function's returned scale factor as scale_factor= so getFittedValues()/getHistory()
     report x_hat directly in physical release units, with no manual post-fit rescaling.
     """
@@ -54,7 +54,7 @@ class PAMILTSource(GeneralOptimizationX):
             The default is None.
         scale_factor : float, optional
             Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
-            Pass the factor returned by general_utils.data_prep.scalePAMILT.
+            Pass the factor returned by general_utils.data_prep.scaleDataPAMILT.
             Or set this to 1.0 to show that no scaling was done
             and that x_hat doesn't need post processing.
             Left at None (the default), a warning is emitted that PAMILTSource is

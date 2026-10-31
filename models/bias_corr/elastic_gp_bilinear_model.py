@@ -28,9 +28,6 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
 
-        **kwargs are then passed into the innerModel after first iter
-        As such, they must be compatible with the init of the
-
         Parameters
         ----------
         model_inner : child of BayesianModelUserInterface
@@ -151,14 +148,21 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         Init before update. Sets up variables before optimization starts.
         Split from init as this requires y and all M matrices.
 
-        For ElasticBilinearModel:
-            initializes M_tilde to M, bias correction coefficient vectors (Hh, Hv, Ht) to zero,
-            lower triangular L matrices (Lh, Lv, Lt) with prior l_0 on off-diagonal,
-            per-column covariance arrays of L, and precomputes active index structures.
+        For ElasticGPBilinearModel:
+            initializes the posterior mean corrections and bias corrections
+            rescales measurement coordinates with MinMaxScaler
+            converts the real length scales to normalised ones
+            computes the distance matrix to compute kernels Kh, Kv, Kt
 
         Reads train_coordinates/shvt from self._train_coordinates/self._shvt,
         stashed by fit() just before this is called.
 
+        Raises
+        ------
+        ValueError
+            Raised if _train_coordinates does not have 4 columns.
+            
+            
         Parameters
         ----------
         y : np.array, (p,)
