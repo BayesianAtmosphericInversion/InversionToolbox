@@ -4,6 +4,7 @@ from typing import Self
 
 import numpy as np
 from scipy.stats import chi2
+import math
 from tqdm import tqdm
 
 from models.general_model import ConvergenceWarning

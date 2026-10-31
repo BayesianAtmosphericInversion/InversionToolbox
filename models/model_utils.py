@@ -3,7 +3,7 @@ import warnings
 
 import numpy as np
 from scipy import special
-from scipy.stats import truncnorm
+from scipy.stats import truncnorm, chi2
 from scipy.optimize import minimize_scalar
 
 import numpy as np
@@ -864,4 +864,3 @@ class MinMaxScaler:
 
         X = np.asarray(X, dtype=float)
         return X * self.data_range_ + self.data_min_
-
