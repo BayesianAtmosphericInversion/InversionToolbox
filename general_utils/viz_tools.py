@@ -136,8 +136,6 @@ def plot_basic(x_hat: np.ndarray,
     unc_1 = x_hat + np.sqrt(np.diag(sigma_x_hat))
     unc_2 = x_hat - np.sqrt(np.diag(sigma_x_hat))
 
-    # axs[0].plot(unc_1,color = 'grey',linestyle='dashed')
-    # axs[0].plot(unc_2,color = 'grey',linestyle='dashed')
     axs[0].fill_between(
         x_index,
         unc_2,
@@ -517,7 +515,6 @@ def plot_gcv(M: np.ndarray, y: np.ndarray,
     fig, ax = plt.subplots(1, 1, figsize=(8, 5))
     ax.plot(reg_param, G, '-')
     ax.plot(reg_min, min_g, '*', color='red', markersize=10)
-    # ax.plot([reg_min, reg_min], [min_g / 1000, min_g], ':', color='red')
 
     ax.set_xscale("log")
     ax.set_xlabel(r"$\lambda$")
@@ -568,7 +565,8 @@ def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.nda
 
         if bias_corrections_gt is not None:
             h_gt = bias_corrections_gt[i]
-            ax.plot(x_index, h_gt, color='orange', label="h_true", linestyle='dashed')
+            ax.plot(x_index, h_gt, color='orange',
+                    label="h_true", linestyle='dashed')
 
         ax.set_title(title)
         ax.set_xlabel("Source index")
@@ -654,7 +652,9 @@ def plot_predicted_shifts(longitudes: np.ndarray,
 
     #find the active stations
     alllonlats = np.stack((longitudes, latitudes), axis=1)
-    valid_lonlats = alllonlats[(y_observed > 0) & (times[:, 0] == tm_int[0]) & (times[:, 1] == tm_int[1])]
+    valid_lonlats = alllonlats[(y_observed > 0) &\
+                                (times[:, 0] == tm_int[0]) &\
+                                     (times[:, 1] == tm_int[1])]
     stations = np.unique(valid_lonlats, axis=0)
     tm_max = np.max([np.abs(hs[2]).max(), np.abs(ht).max()])
 
@@ -663,7 +663,11 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     hs_i = hs_array[tmind, :]*scale
     xcords = np.unique(xstar[:, 0])
     stepsize = xcords[1] - xcords[0]
-    _map_plot(ax, hs_i, tm_max, lon_min, lon_max, lat_min, lat_max, xstar[tmind,0], xstar[tmind,1], stations, stepsize)
+    _map_plot(ax, hs_i, tm_max,
+              lon_min, lon_max,
+              lat_min, lat_max,
+              xstar[tmind,0], xstar[tmind,1],
+              stations, stepsize)
 
     #create the legend
     N = 256
