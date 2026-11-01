@@ -3,7 +3,7 @@ import warnings
 
 import numpy as np
 from scipy import special
-from scipy.stats import truncnorm, chi2
+from scipy.stats import truncnorm
 from scipy.optimize import minimize_scalar
 
 import numpy as np
