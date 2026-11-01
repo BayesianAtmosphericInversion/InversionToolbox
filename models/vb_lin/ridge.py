@@ -11,7 +11,7 @@ class Ridge(VBLinearBayesian):
     Presented in (DOI): https://doi.org/10.1007/978-94-017-2219-3_3
     
     Uses scalar v to create v*I matrix.
-    This is corresponds to the ARD prior, creating ridge regression.
+    This corresponds to the ARD prior, creating ridge regression.
     """
     
     def __init__(self, iter_count: int = 100,
