@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 from typing import Self
 
 import numpy as np
@@ -6,7 +7,7 @@ from tqdm import tqdm
 from models.general_model import ConvergenceWarning
 from models.model_user_interface import ModelUserInterface
 
-class BilinearModelUserInterface(ModelUserInterface):
+class BilinearModelUserInterface(ModelUserInterface, ABC):
     """
     Abstract class that contains a general programmer-interface for models that
     wrap an inner model with an outer, alternating-loop correction step.
@@ -90,13 +91,14 @@ class BilinearModelUserInterface(ModelUserInterface):
         self._iter_convergence = -1
 
 
+    @abstractmethod
     def _fit_bias_corr(self) -> None:
         """
         Main function of fit. Does the outer-loop correction update itself.
-        Default unimplemented, implemented in child class.
+        Implemented in child class.
         """
 
-        pass
+        raise NotImplementedError
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
@@ -124,9 +126,10 @@ class BilinearModelUserInterface(ModelUserInterface):
         self.y = np.array(y).reshape(-1,1)
 
 
+    @abstractmethod
     def fit(self, y: np.ndarray, M: np.ndarray, *args, **init_kwargs) -> Self:
         """
-        Fit model on data. Default unimplemented -- implemented in child
+        Fit model on data. Implemented in child
         classes, since how model_inner should be called each outer iteration
         (inner-model fit() kwarg contracts differ by model) and what
         "correction" means differs by model.
@@ -146,22 +149,24 @@ class BilinearModelUserInterface(ModelUserInterface):
         self
         """
 
-        pass
+        raise NotImplementedError
 
 
+    @abstractmethod
     def _fitted_values(self) -> tuple:
         """
-        Getter for fitted values. Default unimplemented -- implemented in child
+        Getter for fitted values. Implemented in child
         classes, since the shape/contents differ by family.
         """
 
-        pass
+        raise NotImplementedError
 
 
+    @abstractmethod
     def predict(self, M: np.ndarray, *args, **predict_kwargs) -> np.ndarray | tuple[np.ndarray, ...]:
         """
-        Method used to predict using the fitted model. Default unimplemented --
-        implemented in child classes, since the required arguments (e.g.
+        Method used to predict using the fitted model. Implemented
+        in child classes, since the required arguments (e.g.
         Mh/Mv/Mt) and return shape (e.g. with/without a std-dev band) differ by
         model.
 
@@ -179,7 +184,7 @@ class BilinearModelUserInterface(ModelUserInterface):
             If model was not fitted.
         """
 
-        pass
+        raise NotImplementedError
 
 
     def _convergence_hist(self) -> None:
@@ -221,6 +226,8 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
         ----------
         model_inner : child of BayesianModelUserInterface
             model used in fit method.
+            For Gibbs inner model, please do not forget to change defaults appropriately
+            (reduced_iter_count_IM must stay larger than reduced_warmup_IM).
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 100.
@@ -411,14 +418,14 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
 
         Returns
         -------
-        mu_x : np.array, (p,)
+        mu_x : np.array, (n,)
             expected value of vector x.
-        sigma_x : np.array, (p,p)
+        sigma_x : np.array, (n,n)
             expected value of sigma_x.
         omega_hat : double
             scalar representing accuracy of model (Inverse variance of noise).
-        bias_corr : tuple (np.array, (p,))
-            touple of 3 bias correction coefficient vectors (Hh, Hv, Ht).
+        bias_corr : tuple of 3 np.array, each (p,)
+            tuple of 3 bias correction coefficient vectors (Hh, Hv, Ht).
         """
 
         return self.x_hat.reshape(-1), self.sigma_x_hat, self.omega_hat, self.bias_corr

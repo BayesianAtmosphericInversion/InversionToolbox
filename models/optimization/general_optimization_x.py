@@ -161,7 +161,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
             The default is None.
         """
 
-        self.M = M
+        self.M = M.copy()
         self.p, self.n = self.M.shape
 
         self.MTM = MTM

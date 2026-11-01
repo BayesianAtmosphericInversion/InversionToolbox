@@ -314,8 +314,8 @@ class LinearBayesianModel(BayesianModelUserInterface):
             Input omega_hat. If None, calculated as inverse of max of second moment of M.
             The default is None.
         """
-        
-        self.M = M
+
+        self.M = M.copy()
         self.MTM = MTM
         if self.MTM is None:
             self.MTM = self.M.T @ self.M

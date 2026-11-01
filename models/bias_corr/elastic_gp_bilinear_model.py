@@ -32,6 +32,8 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         ----------
         model_inner : child of BayesianModelUserInterface
             model used in fit method.
+            For Gibbs inner model, please do not forget to change defaults appropriately
+            (reduced_iter_count_IM must stay larger than reduced_warmup_IM).
         l_h : float, must be positive
             Horizontal length-scale
         l_v : float, must be positive
@@ -66,7 +68,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
-            The default is None.
+            The default is 50.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is False.
@@ -595,9 +597,9 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         ----------
         pred_exp_half_neg_distmat : np.array(p, p_star)
             Matrix of exp(-distance/2) between training (coordinates of measurements) and prediction points (new coordinates).
-        mu_posterior : np.array(n, 1)
-            Prior mean at training points.
-        prior_cov_mat : np.array, (n, n)
+        mu_posterior : np.array(p, 1)
+            Posterior mean at training points.
+        prior_cov_mat : np.array, (p, p)
             Prior covariance matrix.
         l : float
             Length scale of the GP prior.
@@ -606,7 +608,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
 
         Returns
         -------
-        pred_mean : np.array, (p, 1)
+        pred_mean : np.array, (p_star, 1)
             Predicted mean at prediction points.
         """
 
@@ -629,7 +631,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
 
         Returns
         -------
-        normalized : tuple of np.array(p_star,)
+        normalized : tuple of np.array(p_star, 1)
             Predicted bias corrections in normalized scale.
         real_scale : tuple of np.array(p_star, 1)
             Predicted bias corrections in real scale.

@@ -231,18 +231,19 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
 # ---
 
-def scaleDataPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndarray, float, float]:
+def scaleDataPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """
     Scale the measurements y and the SRS matrix M for use with PAMILTSource.
 
-    Equivalent to scaleDataVB(y_in, M_in) followed by dividing the result's M by its own
-    maximum absolute value (the scaling used by the original MATLAB PAMILT):
+    Two steps (the scaling used by the original MATLAB PAMILT): y_in and M_in are divided
+    by yScaleFactor = max|y_in| (unlike scaleDataVB, which uses max(y_in)), then M is
+    divided by its own maximum absolute value xScaleFactor:
 
         y = y_in / yScaleFactor
         M = M_in / (yScaleFactor * xScaleFactor)
 
-    so the solver sees y/c and M/max|M_in| (c = scaleFactor_y). The first step keeps x
-    unchanged (y = Mx still holds); the second makes the largest entry of M equal to 1,
+    The first step keeps x unchanged (y = Mx still holds); the second makes the largest
+    absolute entry of M equal to 1 (the fitted x is then xScaleFactor * x),
     which PAMILTSource's lambda_reg/step defaults are calibrated for. Real dispersion
     matrices can have entries many orders of magnitude below 1, which silently starves
     the data-fit gradient relative to the fixed-weight L1/TV regularization terms.
@@ -260,9 +261,9 @@ def scaleDataPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.
     Returns
     -------
     y : np.array, (p,)
-        y_in divided by scaleFactor_y.
+        y_in divided by yScaleFactor.
     M : np.array, (p,m)
-        M_in divided by scaleFactor_y and then by its own maximum absolute value.
+        M_in divided by yScaleFactor and then by its own maximum absolute value.
     xScaleFactor : float
         Divisor applied to M in the second step, i.e. max(|M_in / yScaleFactor|).
         Pass this to PAMILTSource(scale_factor=...).

@@ -1,9 +1,10 @@
+from abc import ABC, abstractmethod
 from typing import Self
 
 import numpy as np
 
 
-class ModelUserInterface:
+class ModelUserInterface(ABC):
     """
     Abstract class that contains the minimal general programmer-interface shared
     by every model family in the toolbox (e.g. Bayesian VB/Gibbs models and
@@ -43,6 +44,7 @@ class ModelUserInterface:
         self._history = None
 
 
+    @abstractmethod
     def fit(self, y: np.ndarray, M: np.ndarray, **kwargs) -> Self:
         """
         Main loop of the algorithm. To be implemented in child classes.
@@ -57,10 +59,10 @@ class ModelUserInterface:
             Additional model-family-specific fit parameters.
         """
 
-        # Default unimplemented - implemented in child classes
-        pass
+        raise NotImplementedError
 
 
+    @abstractmethod
     def predict(self, M: np.ndarray) -> np.ndarray:
         """
         Method used to predict using the fitted model. To be implemented in child classes.
@@ -72,8 +74,21 @@ class ModelUserInterface:
             Matrix must match at least with n to the matrix model was fitted upon.
         """
 
-        # Default unimplemented - implemented in child classes
-        pass
+        raise NotImplementedError
+
+
+    @abstractmethod
+    def _fitted_values(self) -> tuple:
+        """
+        Getter for fitted values, used by getFittedValues(). To be implemented in child classes.
+
+        Returns
+        -------
+        tuple
+            Fitted quantities, contents/shape are model-family-specific.
+        """
+
+        raise NotImplementedError
 
 
     def getFittedValues(self) -> tuple:

@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 from typing import Self
 
 import numpy as np
@@ -5,7 +6,7 @@ import numpy as np
 from models.model_user_interface import ModelUserInterface
 
 
-class OptimizationModelUserInterface(ModelUserInterface):
+class OptimizationModelUserInterface(ModelUserInterface, ABC):
     """
     Abstract class for point-estimate models fitted via iterative optimization
     (e.g. gradient descent on a regularized loss), as opposed to Bayesian inference.
@@ -25,9 +26,8 @@ class OptimizationModelUserInterface(ModelUserInterface):
     OptimizationModelUserInterface inner model the same way
     BayesianBilinearModelUserInterface wraps a BayesianModelUserInterface one.
 
-    This class is currently a structural placeholder: the update hooks below are
-    unimplemented and only sketch the intended fit loop (see TODO notes).
-    Implementation of updates during fit() is done in the models.
+    fit(), predict() and _fitted_values() are abstract; the update hooks
+    (_init_update, _update_x) are implemented in the models.
     """
 
     def __init__(self, iter_count: int = 100,
@@ -105,6 +105,7 @@ class OptimizationModelUserInterface(ModelUserInterface):
         pass
 
 
+    @abstractmethod
     def _fitted_values(self) -> tuple:
         """
         Getter for fitted values. To be implemented in child classes.
@@ -113,10 +114,10 @@ class OptimizationModelUserInterface(ModelUserInterface):
         covariance or noise-precision term is available.
         """
 
-        # Default unimplemented - implemented in child classes
-        pass
+        raise NotImplementedError
 
 
+    @abstractmethod
     def fit(self, y: np.ndarray, M: np.ndarray) -> Self:
         """
         Main loop of the algorithm. To be implemented in child classes.
@@ -129,10 +130,10 @@ class OptimizationModelUserInterface(ModelUserInterface):
             SRS matrix (matrix of linear system).
         """
 
-        # Default unimplemented - implemented in child classes
-        pass
+        raise NotImplementedError
 
 
+    @abstractmethod
     def predict(self, M: np.ndarray) -> np.ndarray:
         """
         Method used to predict using the fitted point estimate of x.
@@ -151,5 +152,4 @@ class OptimizationModelUserInterface(ModelUserInterface):
             Prediction of y.
         """
 
-        # Default unimplemented - implemented in child classes
-        pass
+        raise NotImplementedError

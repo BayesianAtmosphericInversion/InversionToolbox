@@ -157,11 +157,10 @@ class PAMILTSource(GeneralOptimizationX):
         call, so a previous fit's decay (see varying_ratio) doesn't carry over.
 
         Also validates n > 1: the TV term (model_utils.gradFwd/gradAdj) takes
-        differences between adjacent elements of x_hat, which is undefined for
-        a single-element x_hat -- model_utils.gradAdj would otherwise raise an
-        IndexError deep inside _update_x. Checked once here rather than on
-        every _update_x()/gradAdj() call, since n is fixed for the lifetime of
-        a fit() call and gradAdj is only ever used by this class.
+        differences between adjacent elements of x_hat, so for a single-element
+        x_hat it is identically zero and PAMILT's L1+TV mix is degenerate.
+        Checked once here rather than on every _update_x() call, since n is
+        fixed for the lifetime of a fit() call.
 
         Parameters
         ----------

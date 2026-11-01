@@ -87,7 +87,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         self.seed = seed
 
         if iter_count <= warmup:
-            raise ValueError("iter_count must be >= warmup")
+            raise ValueError("iter_count must be strictly larger than warmup")
 
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count - self.warmup:
@@ -313,7 +313,8 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
         
         mu_x = np.mean(np.array(self.x_samples), axis=0)
-        sigma_x = np.cov(np.array(self.x_samples), ddof=1, rowvar=False)
+        # atleast_2d: np.cov returns a 0-d array for n=1, keep (n,n) shape
+        sigma_x = np.atleast_2d(np.cov(np.array(self.x_samples), ddof=1, rowvar=False))
         omega = np.mean(self.omega_samples)
 
         return mu_x, sigma_x, omega

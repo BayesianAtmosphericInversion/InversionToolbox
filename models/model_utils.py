@@ -6,8 +6,6 @@ from scipy import special
 from scipy.stats import truncnorm
 from scipy.optimize import minimize_scalar
 
-import numpy as np
-from scipy import special
 
 def _mills_tails(alpha : float, depth : int = 60):
     """
@@ -300,7 +298,8 @@ def expandTrimmedMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
         matrix with zero rows and cols present again.
     """
     
-    outMat = np.zeros_like(index_mat)
+    # dtype follows mat_in (the values), not index_mat (possibly an integer 0/1 matrix)
+    outMat = np.zeros(index_mat.shape, dtype=mat_in.dtype)
     nonZeroRows = np.any(index_mat != 0, axis=1)
     nonZeroCols = np.any(index_mat != 0, axis=0)
     outMat[np.ix_(nonZeroRows,nonZeroCols)] = mat_in
@@ -374,12 +373,14 @@ def precomputeActiveIndexes(index_L: np.ndarray) -> tuple[list[np.ndarray], list
     Parameters
     ----------
     index_L : np.array (p,p)
-        square lower diagonal matrix (with 0s on diagonal).
+        square lower diagonal matrix with non-zero diagonal
+        (ElasticBilinearModel passes index_L + I).
 
     Returns
     -------
     active_rows_indexes_with_diag : list
         indexes of active rows + diagonal element.
+        The diagonal element comes first: active_rows_indexes_with_diag[col][0] == col.
     active_rows_indexes : list
         indexes of active rows.
     active_rows_indexes_relative : list
@@ -436,8 +437,9 @@ def intDistanceBroad(a1: float, b1: float, a2: np.ndarray, b2: np.ndarray) -> np
     case2_overlap    = case2 & ~(b2 <= a1)
 
     # Initialize outputs
-    iou_dist = np.zeros_like(a2)
-    euc_dist = np.zeros_like(a2)
+    # dtype=float: integer interval bounds would otherwise truncate IoU to 0
+    iou_dist = np.zeros(a2.shape, dtype=float)
+    euc_dist = np.zeros(a2.shape, dtype=float)
 
     # Fill per case
     iou_dist[case1_overlap] = (np.minimum(b1, b2[case1_overlap]) - a2[case1_overlap]) / \
@@ -463,6 +465,11 @@ def intervalDistanceMatrix(intervals1: np.ndarray, intervals2: np.ndarray) -> np
     intervals2 : np.array, (M, 2)
         Second set of intervals.
 
+    Raises
+    ------
+    ValueError
+        If intervals1 or intervals2 is not of shape (N, 2).
+
     Returns
     -------
     np.array, (N, M)
@@ -472,20 +479,14 @@ def intervalDistanceMatrix(intervals1: np.ndarray, intervals2: np.ndarray) -> np
     if (intervals1.ndim != 2) or (intervals2.ndim != 2):
         raise ValueError("Intervals array needs to be two-dimensional.")
 
-    if intervals1.shape[1] != 2:
-        _intervals1 = intervals1.reshape(-1, 1)
-    else:
-        _intervals1 = intervals1.copy()
-    if intervals2.shape[1] != 2:
-        _intervals2 = intervals2.reshape(-1, 1)
-    else:
-        _intervals2 = intervals2.copy()
-    
-    N1 = _intervals1.shape[0]
-    N2 = _intervals2.shape[0]
+    if (intervals1.shape[1] != 2) or (intervals2.shape[1] != 2):
+        raise ValueError("Intervals array needs to be of shape (N, 2).")
+
+    N1 = intervals1.shape[0]
+    N2 = intervals2.shape[0]
     dist_matrix = np.zeros((N1, N2))
     for i in range(N1):
-        dist_matrix[i, :] = intDistanceBroad(_intervals1[i, 0], _intervals1[i, 1], _intervals2[:, 0], _intervals2[:, 1])
+        dist_matrix[i, :] = intDistanceBroad(intervals1[i, 0], intervals1[i, 1], intervals2[:, 0], intervals2[:, 1])
 
     return dist_matrix
 
@@ -519,6 +520,7 @@ def gradAdj(y: np.ndarray) -> np.ndarray:
     Adjoint of gradFwd, D^T.
 
     Ported from: blinddeconv_mex/@TVOP/private/adjD.m (adjDx branch, column-vector case).
+    For n=1, D is the zero operator (gradFwd returns [0]), so D^T y = 0.
 
     Parameters
     ----------
@@ -530,6 +532,9 @@ def gradAdj(y: np.ndarray) -> np.ndarray:
     np.array, (n,)
         D^T y.
     """
+
+    if y.shape[0] == 1:
+        return np.zeros_like(y)
 
     d = np.empty_like(y)
     d[0] = -y[0]
