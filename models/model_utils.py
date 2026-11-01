@@ -408,7 +408,8 @@ def precomputeActiveIndexes(index_L: np.ndarray) -> tuple[list[np.ndarray], list
 def intDistanceBroad(a1: float, b1: float, a2: np.ndarray, b2: np.ndarray) -> np.ndarray:
     """
     Function for ElasticGPBilinear.
-    Distance between intervals <a1, b1> and <a2, b2>. For definition see Appendix A of the paper.
+    Distance between intervals <a1, b1> and <a2, b2>.
+    For definition see Appendix A of the paper (ElasticGPBilinearModel).
 
     Parameters
     ----------

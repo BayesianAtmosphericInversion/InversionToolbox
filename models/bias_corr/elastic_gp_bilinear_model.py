@@ -682,11 +682,17 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
             If False, the coordinate range is expected in real units and will be normalized internally.
             If True, the coordinate range is expected in normalized units. The default is False.
 
+        Raises
+        ------
+        ValueError
+            If the filters leave fewer than n candidate corrections (3 per remaining measurement).
+
         Returns
         -------
         np.array, (n)
              Array of the n measurements with the largest bias corrections. Columns are:
-             Measurement index, Correction axis, Longitude, Latitude, Time start, Time end.
+             Measurement index (into the original, unfiltered measurements), Correction axis,
+             Longitude, Latitude, Time start, Time end.
         """
 
         dtype = [
@@ -727,16 +733,32 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
 
         mask = time_start_mask & time_end_mask & lon_min_mask & lon_max_mask & lat_min_mask & lat_max_mask
 
+        # Each measurement left after filtering gives 3 candidate corrections (one per axis)
+        n_candidates = 3 * np.count_nonzero(mask)
+        if n_candidates < n:
+            raise ValueError(f"Filters left only {np.count_nonzero(mask)} measurements ({n_candidates} candidate corrections), "
+                             f"fewer than the n={n} requested. Relax the filters or lower n.")
+
+        # Indexes of the filtered measurements in the original (unfiltered) measurement vector
+        measurement_indexes = np.flatnonzero(mask)
+
         bias_corr_mat = np.stack(self.bias_corr).T
         bias_corr_mat = bias_corr_mat[mask,:]
 
         flat_idx = np.argpartition(np.abs(bias_corr_mat).ravel(), -n)[-n:]
+        # as np.argpartition does not guarantee order matches -> sort indexes by values
+        flat_idx = flat_idx[np.argsort(np.abs(bias_corr_mat).ravel()[flat_idx])[::-1]]
+
+        
         rows, cols = np.unravel_index(flat_idx, bias_corr_mat.shape)
 
         coords_original = self.hv_scaler.inverse_transform(self.train_X[mask, 0:2])
         time_original = self.time_scaler.inverse_transform(self.train_X[mask, 2:4].reshape(-1,1)).reshape(-1,2)
 
         for i in range(n):
-            arr[i] = (rows[i], np.abs(bias_corr_mat)[rows[i], cols[i]], ["Horizontal", "Vertical", "Temporal"][cols[i]], coords_original[rows[i], 0], coords_original[rows[i], 1], time_original[rows[i], 0], time_original[rows[i], 1])
+            arr[i] = (measurement_indexes[rows[i]], np.abs(bias_corr_mat)[rows[i], cols[i]],\
+                      ["Horizontal", "Vertical", "Temporal"][cols[i]],\
+                        coords_original[rows[i], 0], coords_original[rows[i], 1],\
+                            time_original[rows[i], 0], time_original[rows[i], 1])
 
         return arr
