@@ -22,7 +22,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 1,
                  generate_history: bool = True, theta_0: float = 1e-10, rho_0: float = 1e-10,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 show_progress: bool = False,
+                 show_progress: bool = True,
                  reduced_warmup_IM: int | None = 50) -> None:
         """
         Initialization of the model.
@@ -71,7 +71,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
             The default is 50.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         """
 
         # Init the basic structure of a model
@@ -163,6 +163,7 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         ------
         ValueError
             Raised if _train_coordinates does not have 4 columns.
+            Raised if any time interval in _train_coordinates is a point interval (end <= start).
             
             
         Parameters
@@ -194,6 +195,8 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         train_coordinates = self._train_coordinates
         if train_coordinates.shape[1] != 4:
             raise ValueError("Wrong shape of coordinates!")
+        if np.any(train_coordinates[:,3] <= train_coordinates[:,2]):
+            raise ValueError("Time intervals of measurements must be non-point intervals [a, b] with b > a!")
 
         # Normalize input to [0, 1]
         self.hv_scaler = MinMaxScaler() # scalar of longitude and latitude
@@ -558,6 +561,11 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         stepsize : float
             stepsize on the spatial grid in degrees.
 
+        Raises
+        ------
+        ValueError
+            Raised if any interval in time_int is a point interval (end <= start).
+
         Returns
         -------
         x_star : np.array, (n, 4)
@@ -565,6 +573,9 @@ class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
         test_X : np.array, (n, 4)
             Normalized coordinates of the prediction grid.
         """
+
+        if np.any(time_int[:,1] <= time_int[:,0]):
+            raise ValueError("Time intervals must be non-point intervals [a, b] with b > a!")
 
         len_times = time_int.shape[0]
         span_lat = end_lat - start_lat

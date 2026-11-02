@@ -19,7 +19,7 @@ class ModelUserInterface(ABC):
 
     def __init__(self, iter_count: int = 100,
                  generate_history: bool = True,
-                 show_progress: bool = False) -> None:
+                 show_progress: bool = True) -> None:
         """
         Initialization of interface. Parameters influence fit.
 
@@ -33,7 +33,7 @@ class ModelUserInterface(ABC):
             The default is True.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         """
 
         self._fitted = False

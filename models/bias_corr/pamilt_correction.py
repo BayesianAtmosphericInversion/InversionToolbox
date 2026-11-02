@@ -37,7 +37,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
                  iter_count: int = 50000, reduced_iter_count_IM: int | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 show_progress: bool = False,
+                 show_progress: bool = True,
                  center_c: float = 1e-3, kernel_regu: float = 0.0,
                  adaptive_step: bool = True,
                  step_scale_kernel: float = 1e-3,
@@ -92,7 +92,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
             The default is 20.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         center_c : float, optional
             Target center of the correction coefficients h_hat after each normalization step.
             In the original article, 1e-3 was chosen empirically.
@@ -379,6 +379,9 @@ class PAMILTCorrection(BilinearModelUserInterface):
         skip_init = False
         stopped_early = False
         x_rel_change_window = deque(maxlen=self._x_mean_window)
+
+        # Only the outer loop reports progress; silence the inner model's own bar
+        self.model_inner._show_progress = False
 
         for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Bias correction fit"):
             x_prev, h_prev = self.x_hat, self.h_hat

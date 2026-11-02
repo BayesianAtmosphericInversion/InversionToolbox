@@ -19,159 +19,93 @@ try:
 except ImportError:
     _HAS_CARTOPY = False
 
+# Prints
 
-def plot_minimalistic(x_hat: np.ndarray,
-                      sigma_x_hat: np.ndarray,
-                      omega_hat: float,
-                      title_plot: str = "Estimate of x",
-                      x_true: np.ndarray | None = None
-) -> tuple[Figure, Axes]:
+def calculate_metrics(x_hat: np.ndarray,
+                  y_observed: np.ndarray,
+                  y_predict: np.ndarray,
+                  x_true: np.ndarray | None = None) -> dict[str, float]:
     """
-    Plot x_hat with 1 std as estimated as diagonal of sigma_x_hat.
-    Optionally: compare with x_true
+    Calculates the general metrics.
 
     Parameters
     ----------
     x_hat : np.array (p,)
         Estimation of x.
-    sigma_x_hat : np.array (p,p)
-        Estimation of sigma_x to plot uncertainty.
-    omega_hat : double
-        Estimation of omega.
-    title_plot : string, optional
-        Title of the main plot.
-        The default is "Estimate of x".
+    y_observed : np.array (n,)
+        Observed measurements.
+    y_predict : np.array (n,)
+        Predicted measurements from fitted model.
     x_true : np.array (p,), optional
-        x_true to plot for comparison with x_hat if passed.
+        True x; if passed, MAE and RMSE of x_hat against it are included.
         The default is None.
 
     Returns
     -------
-    fig : Figure
-    ax : Axes
+    metrics : dict
+        Metric name -> value. Keys: "||x_hat||_1", "||x_hat||_2", "MAE(x_hat, x_true)" and
+        "RMSE(x_hat, x_true)" (only if x_true was passed), "MAE(y_predict, y_observed)",
+        "RMSE(y_predict, y_observed)", "R^2(y_predict, y_observed)".
     """
 
-    plt.rc("font", size=12)
-    plt.rc("axes", titlesize=16)
-    plt.rc("axes", labelsize=16)
-
-    fig, ax = plt.subplots(1, 1, figsize=(10, 5))
-
-
-    x_index = range(1, len(x_hat)+1)
-    ax.plot(x_index, x_hat, color='blue', label="x_hat")
-    unc_1 = x_hat + np.sqrt(np.diag(sigma_x_hat))
-    unc_2 = x_hat - np.sqrt(np.diag(sigma_x_hat))
-
-    # ax.plot(unc_1,color = 'grey',linestyle='dashed')
-    # ax.plot(unc_2,color = 'grey',linestyle='dashed')
-    ax.fill_between(
-        x_index,
-        unc_2,
-        unc_1,
-        color='grey',
-        alpha=0.3,
-        label="1 std x_hat"
-    )
-    ax.set_title(title_plot)
-    ax.set_xlabel("Source index")
-    ax.set_ylabel("value (source term)")
-    ax.set_xticks([t if t > 0 else 1 for t in ax.get_xticks()])
-    ax.set_xlim(right=len(x_hat)+1)
-
+    metrics = {
+        "||x_hat||_1": np.linalg.norm(x_hat, 1),
+        "||x_hat||_2": np.linalg.norm(x_hat),
+    }
     if x_true is not None:
-        ax.plot(x_index, x_true, color='orange', label="x_true", linestyle='dashed')
-    ax.legend()
+        metrics["MAE(x_hat, x_true)"] = np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]
+        metrics["RMSE(x_hat, x_true)"] = np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])
+    metrics["MAE(y_predict, y_observed)"] = np.linalg.norm(y_predict-y_observed, 1)/y_predict.shape[0]
+    metrics["RMSE(y_predict, y_observed)"] = np.linalg.norm(y_predict-y_observed)/np.sqrt(y_predict.shape[0])
 
-    print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
-    print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
-    if x_true is not None:
-        print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]}")
-        print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
-    print(f"omega_hat = {omega_hat}")
-
-    return fig, ax
+    #  coefficient of determination: 1 - SS_res / SS_tot
+    metrics["R^2(y_predict, y_observed)"] = 1.0 - np.sum((y_observed-y_predict)**2)/np.sum((y_observed-np.mean(y_observed))**2)
+    return metrics
 
 
-def plot_basic(x_hat: np.ndarray,
-                sigma_x_hat: np.ndarray,
-                omega_hat: float,
-                  hist_omega: list[float],
-               title_plot: str = "Estimate of x",
-                 x_true: np.ndarray | None = None
-    ) -> tuple[Figure, np.ndarray]:
+def print_metrics(metrics_dict: dict[str, float]) -> None:
     """
-    Same as plot_minimalistic + second plot of development of omega (as passed in hist_omega).
+    Prints all metrics, one per line, in the format "name = value" (scientific notation).
 
+    Parameters
+    ----------
+    metrics_dict : dict
+        Metric name -> value, as returned by calculate_metrics.
+    """
+
+    for name, value in metrics_dict.items():
+        print(f"{name} = {value:.3E}")
+
+
+def print_and_calculate_metrics(x_hat: np.ndarray,
+                  y_observed: np.ndarray,
+                  y_predict: np.ndarray,
+                  x_true: np.ndarray | None = None) -> dict[str, float]:
+    """
+    Calculates the metrics (see calculate_metrics)
+    and then prints them (see print_metrics).
+    
     Parameters
     ----------
     x_hat : np.array (p,)
         Estimation of x.
-    sigma_x_hat : np.array (p,p)
-        Estimation of sigma_x to plot uncertainty.
-    omega_hat : double
-        Estimation of omega.
-    hist_omega : list
-        Historic values of omega_hat.
-    title_plot : string, optional
-        Title of the main plot.
-        The default is "Estimate of x".
+    y_observed : np.array (n,)
+        Observed measurements.
+    y_predict : np.array (n,)
+        Predicted measurements from fitted model.
     x_true : np.array (p,), optional
-        x_true to plot for comparison with x_hat if passed.
+        True x; if passed, MAE and RMSE of x_hat against it are included.
         The default is None.
-
-    Returns
-    -------
-    fig : Figure
-    axs : np.array of Axes
     """
 
-    plt.rc("font", size=12)
-    plt.rc("axes", titlesize=16)
-    plt.rc("axes", labelsize=16)
-    fig, axs = plt.subplots(1, 2, figsize=(15, 5))
+    metrics = calculate_metrics(x_hat, y_observed, y_predict, x_true)
+    print_metrics(metrics)
 
-    x_index = range(1, len(x_hat)+1)
-    axs[0].plot(x_index, x_hat, color='blue', label="x_hat")
-    unc_1 = x_hat + np.sqrt(np.diag(sigma_x_hat))
-    unc_2 = x_hat - np.sqrt(np.diag(sigma_x_hat))
+# ---
 
-    axs[0].fill_between(
-        x_index,
-        unc_2,
-        unc_1,
-        color='grey',
-        alpha=0.3,
-        label="1 std x_hat"
-    )
-    axs[0].set_title(title_plot)
-    axs[0].set_xlabel("Source index")
-    axs[0].set_ylabel("value (source term)")
-    axs[0].set_xticks([t if t > 0 else 1 for t in axs[0].get_xticks()])
-    axs[0].set_xlim(right=len(x_hat)+1)
+# Plots
 
-    if x_true is not None:
-        axs[0].plot(x_index, x_true, color='orange', label="x_true", linestyle='dashed')
-    axs[0].legend()
-
-    axs[1].plot(range(1, len(hist_omega)+1), hist_omega)
-    axs[1].set_title("omega_hat development")
-    axs[1].set_xlabel("Iteration")
-    axs[1].set_xticks([t if t > 0 else 1 for t in axs[1].get_xticks()])
-    axs[1].set_xlim(right=len(hist_omega)+1)
-    axs[1].set_ylabel("value (precision estimation)")
-
-    print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
-    print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
-    if x_true is not None:
-        print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]}")
-        print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
-    print(f"omega_hat = {omega_hat}")
-
-    return fig, axs
-
-
-def plot_extended(x_hat: np.ndarray,
+def plot_bayesian(x_hat: np.ndarray,
                   sigma_x_hat: np.ndarray,
                   omega_hat: float,
                   hist_omega: list[float],
@@ -186,7 +120,12 @@ def plot_extended(x_hat: np.ndarray,
                   min_value: float | None = None
 ) -> tuple[Figure, np.ndarray]:
     """
-    Same as plot_basic + scatter plot of data fit and diagonal of V_hat.
+    Plots a 2x2 multiplot + additional text values:
+        - estimate of x (vs x_true if passed) - top left
+        - development of omega - top right
+        - scatter plot of y_obs vs y_pred - bot left
+        - plot of V_hat (if not None) - bot right
+        - Text prints: ||x||_1, R^2, MAE(x,x_true) (MAE if x_true was passed) 
 
     Parameters
     ----------
@@ -314,17 +253,12 @@ def plot_extended(x_hat: np.ndarray,
         axs[1,1].set_xticks([t if t > 0 else 1 for t in axs[1,1].get_xticks()])
         axs[1,1].set_xlim(right=len(np.diag(V_hat))+1)
 
-    print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
-    print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
+    print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1):.3E}")
     if x_true is not None:
-        print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]}")
-        print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
-    print(f"MAE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed, 1)/y_predict.shape[0]}")
-    print(f"RMSE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed)/np.sqrt(y_predict.shape[0])}")
-    print(f"omega_hat = {omega_hat}")
-    if V_hat is not None:
-        print(f"Min diag(V_hat) = {min(np.diag(V_hat))}")
-        print(f"Max diag(V_hat) = {max(np.diag(V_hat))}")
+        print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]:.3E}")
+    print(f"R^2(y_predict, y_observed) = {1.0 - np.sum((y_observed-y_predict)**2)/np.sum((y_observed-np.mean(y_observed))**2):.3E}")
+
+    print(f"omega_hat = {omega_hat:.3E}")
 
     return fig, axs
 
@@ -344,9 +278,9 @@ def plot_pamilt(x_hat: np.ndarray,
     """
     2x2 diagnostic plot for PAMILT-style point-estimate models (no covariance/omega_hat).
 
-    (top-left) estimate of x_hat, as in plot_extended but without an uncertainty band.
+    (top-left) estimate of x_hat, as in plot_bayesian but without an uncertainty band.
     (top-right) development of ||x_hat||_1 over fit iterations.
-    (bottom-left) scatter plot of data fit, same as plot_extended.
+    (bottom-left) scatter plot of data fit, same as plot_bayesian.
     (bottom-right) h_hat (correction coefficients); subplot hidden if h_hat is None.
 
     Parameters
@@ -464,16 +398,14 @@ def plot_pamilt(x_hat: np.ndarray,
         axs[1,1].set_xticks([t if t > 0 else 1 for t in axs[1,1].get_xticks()])
         axs[1,1].set_xlim(right=len(h_hat)+1)
 
-    print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1)}")
-    print(f"||x_hat||_2 = {np.linalg.norm(x_hat)}")
+    print(f"||x_hat||_1 = {np.linalg.norm(x_hat, 1):.3E}")
     if x_true is not None:
-        print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]}")
-        print(f"RMSE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true)/np.sqrt(x_hat.shape[0])}")
-    print(f"MAE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed, 1)/y_predict.shape[0]}")
-    print(f"RMSE(y_predict, y_observed) = {np.linalg.norm(y_predict-y_observed)/np.sqrt(y_predict.shape[0])}")
+        print(f"MAE(x_hat, x_true) = {np.linalg.norm(x_hat-x_true, 1)/x_hat.shape[0]:.3E}")
+    print(f"R^2(y_predict, y_observed) = {1.0 - np.sum((y_observed-y_predict)**2)/np.sum((y_observed-np.mean(y_observed))**2):.3E}")
+
     if h_hat is not None:
-        print(f"Min h_hat = {np.min(h_hat)}")
-        print(f"Max h_hat = {np.max(h_hat)}")
+        print(f"Min h_hat = {np.min(h_hat):.3E}")
+        print(f"Max h_hat = {np.max(h_hat):.3E}")
 
     return fig, axs
 

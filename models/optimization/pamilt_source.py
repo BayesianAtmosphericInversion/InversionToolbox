@@ -32,7 +32,7 @@ class PAMILTSource(GeneralOptimizationX):
                  positivity: bool = False,
                  generate_history: bool = True,
                  early_stop_flag: bool = False,
-                 show_progress: bool = False,
+                 show_progress: bool = True,
                  adaptive_step: bool = True,
                  x_tol: float = 1e-4,
                  step_scale_x: float = 1e-3,
@@ -74,7 +74,7 @@ class PAMILTSource(GeneralOptimizationX):
             The default is False.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         adaptive_step : bool, optional
             Whether the gradient-descent step size is renormalized each
             iteration by the current gradient's magnitude

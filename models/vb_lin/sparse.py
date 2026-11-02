@@ -21,7 +21,7 @@ class Sparse(VBLinearBayesian):
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
                  alpha_0: float = 1e-10, beta_0: float = 1e-10, v_0: float = 1.0,
                  covariance_clip_mode: Literal["warn", "silent", "off"] = "warn",
-                 show_progress: bool = False) -> None:
+                 show_progress: bool = True) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -74,7 +74,7 @@ class Sparse(VBLinearBayesian):
             The default is "warn".
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         """
 
         # Init the basic structure of a model

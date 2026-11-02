@@ -26,7 +26,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
                  kappa_h_0: float = 1e-10, nu_h_0: float = 1e-10, zeta_h_0: float = 1e-2, eta_h_0: float = 1e-2,
                  kappa_v_0: float = 1e-10, nu_v_0: float = 1e-10, zeta_v_0: float = 1e-2, eta_v_0: float = 1e-2,
                  kappa_t_0: float = 1e-10, nu_t_0: float = 1e-10, zeta_t_0: float = 1e-2, eta_t_0: float = 1e-2,
-                 show_progress: bool = False,
+                 show_progress: bool = True,
                  reduced_warmup_IM: int | None = None,
                  covariance_clip_mode: Literal["warn", "silent", "off"] = "warn") -> None:
         """
@@ -99,7 +99,7 @@ class ElasticBilinearModel(BayesianBilinearModelUserInterface):
             The default is 1e-2.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         reduced_warmup_IM : None/int, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).

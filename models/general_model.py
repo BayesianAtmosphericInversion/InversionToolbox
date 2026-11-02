@@ -30,7 +30,7 @@ class BayesianModelUserInterface(ModelUserInterface, ABC):
                  x_0: np.ndarray | None = None,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 show_progress: bool = False) -> None:
+                 show_progress: bool = True) -> None:
         """
         Initialization of interface. Parameters influence fit.
 
@@ -59,7 +59,7 @@ class BayesianModelUserInterface(ModelUserInterface, ABC):
             The default is 20.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         """
 
         super().__init__(iter_count=iter_count,
@@ -205,7 +205,7 @@ class LinearBayesianModel(BayesianModelUserInterface):
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  theta_0: float = 1e-10, rho_0: float = 1e-10,
-                 show_progress: bool = False) -> None:
+                 show_progress: bool = True) -> None:
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
@@ -241,7 +241,7 @@ class LinearBayesianModel(BayesianModelUserInterface):
             The default is 1e-10.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         """
 
         # Init the interface

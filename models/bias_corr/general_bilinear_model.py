@@ -25,7 +25,7 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 10,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 show_progress: bool = False,
+                 show_progress: bool = True,
                  reduced_warmup_IM: int | None = None) -> None:
         """
         Initialization of interface. Parameters influence fit.
@@ -54,7 +54,7 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
             The default is 20.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         reduced_warmup_IM : None/int, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
@@ -217,7 +217,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
     def __init__(self, model_inner, iter_count: int = 100, reduced_iter_count_IM: int | None = 10,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 correct_positivity_sigma: bool = False, show_progress: bool = False,
+                 correct_positivity_sigma: bool = False, show_progress: bool = True,
                  reduced_warmup_IM: int | None = None) -> None:
         """
         Initialization of interface. Parameters influence fit.
@@ -251,7 +251,7 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
             The default is False.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         reduced_warmup_IM : None/int, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
@@ -362,6 +362,9 @@ class BayesianBilinearModelUserInterface(BilinearModelUserInterface):
             self._init_history()
 
         skip_init = False
+
+        # Only the outer loop reports progress; silence the inner model's own bar
+        self.model_inner._show_progress = False
 
         for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Bias correction fit"):
             # Fit inner model for one outer iteration, passing the bilinear-specific

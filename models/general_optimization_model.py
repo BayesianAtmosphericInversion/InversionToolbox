@@ -34,7 +34,7 @@ class OptimizationModelUserInterface(ModelUserInterface, ABC):
                  positivity: bool = False,
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
-                 show_progress: bool = False) -> None:
+                 show_progress: bool = True) -> None:
         """
         Initialization of interface. Parameters influence fit.
 
@@ -61,7 +61,7 @@ class OptimizationModelUserInterface(ModelUserInterface, ABC):
             The default is 20.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
-            The default is False.
+            The default is True.
         """
 
         super().__init__(iter_count=iter_count,

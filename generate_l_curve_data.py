@@ -124,7 +124,7 @@ def fitOnePoint(y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt
     """
 
     model_inner = LSAPC(iter_count=INNER_ITER_COUNT, generate_history=True, positivity=True,
-                        l_0=-1.0, flag_check_convergence=False)
+                        l_0=-1.0, flag_check_convergence=False, show_progress=False)
     model = ElasticGPBilinearModel(model_inner, l_h=l, l_v=l, l_t=l * DEG2HOUR_FACTOR / SHVT[2],
                                    sig_h=s, sig_v=s, sig_t=s,
                                    iter_count=ITER_COUNT, generate_history=True,
