@@ -3,12 +3,12 @@ from typing import Literal
 import numpy as np
 import models.model_utils as model_utils
 from models.general_model import BayesianModelUserInterface
-from models.bias_corr.general_bilinear_model import BayesianBilinearModelUserInterface
+from models.bias_corr.bayesian_bias_corr.bayesian_bilinear import BayesianBilinear
 
 import warnings
 
 
-class ElasticBilinearModel(BayesianBilinearModelUserInterface):
+class ElasticBilinearModel(BayesianBilinear):
     """
     Implementation of a bilinear model utilizing bias correction
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2021.127776

@@ -23,7 +23,6 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
                  generate_history: bool = True,
                  early_stop_flag: bool = False,
                  show_progress: bool = True,
-                 adaptive_step: bool = True,
                  x_tol: float = 1e-4,
                  step_scale_x: float = 1e-3,
                  flag_check_convergence: bool = False,
@@ -55,12 +54,6 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is True.
-        adaptive_step : bool, optional
-            Whether the gradient-descent step size is renormalized each
-            iteration by the current gradient's magnitude
-            (step = step_scale_x/max(|grad|)).
-            If False, a fixed step size (unnormalized step_scale_x) is used.
-            The default is True.
         x_tol : float, optional
             Relative-change tolerance on x_hat used for early stopping.
             The default is 1e-4.
@@ -88,7 +81,6 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         self.lambda_reg = lambda_reg
         self._lambda_reg_requested = lambda_reg
 
-        self._adaptive_step = adaptive_step
         self._x_tol = x_tol
         self._step_scale_x = step_scale_x
         self._early_stop_flag = early_stop_flag

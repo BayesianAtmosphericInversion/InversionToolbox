@@ -20,7 +20,7 @@ import pandas as pd
 
 from general_utils.data_prep import scaleDataVB
 from models.vb_lin.lsapc import LSAPC
-from models.bias_corr.elastic_gp_bilinear_model import ElasticGPBilinearModel
+from models.bias_corr.bayesian_bias_corr.elastic_gp_bilinear_model import ElasticGPBilinearModel
 
 
 OUTPUT_PATH = "fresh_l_curve_data.h5"

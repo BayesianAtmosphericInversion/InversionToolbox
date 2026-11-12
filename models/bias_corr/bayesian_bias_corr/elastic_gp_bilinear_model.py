@@ -5,11 +5,11 @@ import warnings
 from models.general_model import BayesianModelUserInterface, ConvergenceWarning
 
 
-from models.bias_corr.general_bilinear_model import BayesianBilinearModelUserInterface
+from models.bias_corr.bayesian_bias_corr.bayesian_bilinear import BayesianBilinear
 from models.model_utils import distanceMatrix, MinMaxScaler
 
 
-class ElasticGPBilinearModel(BayesianBilinearModelUserInterface):
+class ElasticGPBilinearModel(BayesianBilinear):
     """
     Implementation of a bilinear model utilizing Gaussian Process prior bias correction
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2026.141523

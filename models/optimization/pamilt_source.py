@@ -33,13 +33,9 @@ class PAMILTSource(GeneralOptimizationX):
                  generate_history: bool = True,
                  early_stop_flag: bool = False,
                  show_progress: bool = True,
-                 adaptive_step: bool = True,
                  x_tol: float = 1e-4,
                  step_scale_x: float = 1e-3,
                  alpha: float = 0.1,
-                 varying_ratio: bool = False,
-                 varying_ratio_iter: int = 100,
-                 varying_ratio_ratio: float = 0.999,
                  flag_check_convergence: bool = False,
                  convergence_limit_iter: int = 20) -> None:
         """
@@ -75,39 +71,19 @@ class PAMILTSource(GeneralOptimizationX):
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is True.
-        adaptive_step : bool, optional
-            Whether the gradient-descent step size is renormalized each
-            iteration by the current gradient's magnitude
-            (step = step_scale_x/max(|grad|)).
-            If False, a fixed step size (unnormalized step_scale_x) is used.
-            The default is True.
         x_tol : float, optional
             Relative-change tolerance on x_hat used for early stopping.
             The default is 1e-4.
         step_scale_x : float, optional
             Scale factor for the gradient-descent step size on x_hat.
+            The step is renormalized each iteration by the current gradient's
+            magnitude (step = step_scale_x/max(|grad|)).
             The default is 1e-3.
         alpha : float, optional
             Weight of the L1-norm (sparsity) term relative to the TV (piecewise-
             constant) term.
             Default is taken from the original article, can be found empirically.
             The default is 0.1.
-        varying_ratio : bool, optional
-            Whether alpha (or 1-alpha) decays by a factor of varying_ratio_ratio every
-            varying_ratio_iter iterations, shifting the L1/TV balance over the
-            course of the fit.
-            If the starting alpha > 0, then alpha decays.
-            If the starting alpha <= 0, then (1-alpha) decays instead.
-            Following implementation provided by PAMILT's author.
-            The default is False.
-        varying_ratio_iter : int, optional
-            Number of iterations between each decay step of varying_ratio.
-            Does nothing when varying_ratio is False.
-            The default is 100.
-        varying_ratio_ratio : float, optional
-            Multiplicative decay factor applied every decay by varying_ratio.
-            Does nothing when varying_ratio is False.
-            The default is 0.999.
         flag_check_convergence : bool, optional
             Whether to check, at the end of fit(), whether x_hat has converged over
             the last convergence_limit_iter iterations, warning (not stopping) if not.
@@ -126,7 +102,6 @@ class PAMILTSource(GeneralOptimizationX):
                           generate_history=generate_history,
                           early_stop_flag=early_stop_flag,
                           show_progress=show_progress,
-                          adaptive_step=adaptive_step,
                           x_tol=x_tol,
                           step_scale_x=step_scale_x,
                           flag_check_convergence=flag_check_convergence,
@@ -144,19 +119,11 @@ class PAMILTSource(GeneralOptimizationX):
         self.scale_factor = scale_factor
 
         self.alpha = alpha
-        self._varying_ratio = varying_ratio
-        self._varying_ratio_iter = varying_ratio_iter
-        self._varying_ratio_ratio = varying_ratio_ratio
-        self._current_alpha = alpha
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Same as GeneralOptimizationX._init_update, plus resetting the L1/TV mix
-        ratio (self._current_alpha) to self.alpha at the start of each fit()
-        call, so a previous fit's decay (see varying_ratio) doesn't carry over.
-
-        Also validates n > 1: the TV term (model_utils.gradFwd/gradAdj) takes
+        Same as GeneralOptimizationX._init_update, plus validating n > 1: the TV term (model_utils.gradFwd/gradAdj) takes
         differences between adjacent elements of x_hat, so for a single-element
         x_hat it is identically zero and PAMILT's L1+TV mix is degenerate.
         Checked once here rather than on every _update_x() call, since n is
@@ -176,32 +143,21 @@ class PAMILTSource(GeneralOptimizationX):
                 f"PAMILTSource requires n > 1 (the TV term needs at least 2 "
                 f"source-grid elements to take a difference between); got n={self.n}."
             )
-        self._current_alpha = self.alpha
 
 
     def _update_x(self) -> None:
         """
         Gradient step on x_hat (source estimate) combining L1 and TV penalties,
         followed by a positivity projection when self._positivity is set.
-
-        Also updates alpha (or 1-alpha) decay when self._varying_ratio is set.
         """
 
-        if self._varying_ratio and (self._fit_iter + 1) % self._varying_ratio_iter == 0:
-            if self.alpha > 0:
-                self._current_alpha *= self._varying_ratio_ratio
-            else:
-                self._current_alpha = 1 - (1 - self._current_alpha) * self._varying_ratio_ratio
-
         grad_data = self.MTM @ self.x_hat - self.M.T @ self.y
-        grad_regu = (self._current_alpha * np.sign(self.x_hat)
-                     + (1 - self._current_alpha) * model_utils.gradAdj(np.sign(model_utils.gradFwd(self.x_hat))))
+        grad_regu = (self.alpha * np.sign(self.x_hat)
+                     + (1 - self.alpha) * model_utils.gradAdj(np.sign(model_utils.gradFwd(self.x_hat))))
         grad_x = grad_data + self.lambda_reg * grad_regu
 
-        if self._adaptive_step:
-            step = self._step_scale_x / max(1e-31, np.max(np.abs(grad_x)))
-        else:
-            step = self._step_scale_x
+        # Adaptive step: renormalized by gradient magnitude
+        step = self._step_scale_x / max(1e-31, np.max(np.abs(grad_x)))
         self.x_hat = self.x_hat - step * grad_x
 
         if self._positivity:
@@ -211,10 +167,8 @@ class PAMILTSource(GeneralOptimizationX):
     def _regularization_value(self) -> float:
         """
         Value of the L1+TV regularization term at the current x_hat:
-        lambda_reg * (current_alpha*||x_hat||_1 + (1-current_alpha)*||gradFwd(x_hat)||_1),
-        the same penalty _update_x takes a gradient step on. Uses
-        self._current_alpha, so a varying_ratio-decayed alpha is reflected in
-        the value returned after fit() completes.
+        lambda_reg * (alpha*||x_hat||_1 + (1-alpha)*||gradFwd(x_hat)||_1),
+        the same penalty _update_x takes a gradient step on.
 
         Returns
         -------
@@ -224,7 +178,7 @@ class PAMILTSource(GeneralOptimizationX):
 
         l1_term = np.sum(np.abs(self.x_hat))
         tv_term = np.sum(np.abs(model_utils.gradFwd(self.x_hat)))
-        return float(self.lambda_reg * (self._current_alpha * l1_term + (1 - self._current_alpha) * tv_term))
+        return float(self.lambda_reg * (self.alpha * l1_term + (1 - self.alpha) * tv_term))
 
 
     def _fitted_values(self) -> tuple[np.ndarray, np.ndarray, float]:

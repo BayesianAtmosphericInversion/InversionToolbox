@@ -1,20 +1,25 @@
-"""Bias-correction meta-estimators: ElasticBilinear, ElasticGPBilinear, PAMILTCorrection.
+"""Bias-correction meta-estimators.
+
+Layout:
+    general_bilinear_model.py  -- BilinearModelUserInterface (root interface of the family)
+    bayesian_bias_corr/        -- BayesianBilinear, ElasticBilinearModel, ElasticGPBilinearModel
+    optimisation_bias_corr/    -- PAMILTCorrection
 
 Re-exported here so callers can write ``from models.bias_corr import PAMILTCorrection``
-instead of ``from models.bias_corr.pamilt_correction import PAMILTCorrection``.
+instead of ``from models.bias_corr.optimisation_bias_corr.pamilt_correction import PAMILTCorrection``.
 """
 
-from models.bias_corr.general_bilinear_model import (
-    BilinearModelUserInterface,
-    BayesianBilinearModelUserInterface,
+from models.bias_corr.general_bilinear_model import BilinearModelUserInterface
+from models.bias_corr.bayesian_bias_corr import (
+    BayesianBilinear,
+    ElasticBilinearModel,
+    ElasticGPBilinearModel,
 )
-from models.bias_corr.elastic_bilinear_model import ElasticBilinearModel
-from models.bias_corr.elastic_gp_bilinear_model import ElasticGPBilinearModel
-from models.bias_corr.pamilt_correction import PAMILTCorrection
+from models.bias_corr.optimisation_bias_corr import PAMILTCorrection
 
 __all__ = [
     "BilinearModelUserInterface",
-    "BayesianBilinearModelUserInterface",
+    "BayesianBilinear",
     "ElasticBilinearModel",
     "ElasticGPBilinearModel",
     "PAMILTCorrection",

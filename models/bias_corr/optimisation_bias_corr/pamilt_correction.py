@@ -38,8 +38,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
                  generate_history: bool = True,
                  flag_check_convergence: bool = True, convergence_limit_iter: int = 20,
                  show_progress: bool = True,
-                 center_c: float = 1e-3, kernel_regu: float = 0.0,
-                 adaptive_step: bool = True,
+                 center_c: float = 1e-3,
                  step_scale_kernel: float = 1e-3,
                  reduced_warmup_IM: int | None = None,
                  early_stop_flag: bool = True,
@@ -97,22 +96,14 @@ class PAMILTCorrection(BilinearModelUserInterface):
             Target center of the correction coefficients h_hat after each normalization step.
             In the original article, 1e-3 was chosen empirically.
             The default is 1e-3.
-        kernel_regu : float, optional
-            Optional Tikhonov weight on the kernel/correction-coefficient gradient
-            The default is 0.0.
-        adaptive_step : bool, optional
-            Whether the gradient-descent step size on h_hat is renormalized each
-            iteration by the current gradient's magnitude, plus an extra
-            order-of-magnitude snap: step is first computed as
+        step_scale_kernel : float, optional
+            Scale factor for the gradient-descent step size on h_hat.
+            The step is renormalized each iteration by the current gradient's
+            magnitude, plus an extra order-of-magnitude snap: step is first computed as
             step_scale_kernel*max(h_hat)/max(|grad|), then rescaled by a power of 10
             so the result always lies in [0.1, 1) - i.e. only the mantissa of
             that quotient (not its order of magnitude) determines the step size
             actually taken.
-            If False, a fixed step size (step_scale_kernel, used directly) is
-            taken every iteration instead.
-            The default is True.
-        step_scale_kernel : float, optional
-            Scale factor for the gradient-descent step size on h_hat.
             The default is 1e-3.
         early_stop_flag : bool, optional
             Whether to stop the outer fit loop early, stops once EITHER:
@@ -159,9 +150,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
         self.scale_factor = scale_factor
 
         self.center_c = center_c
-        self.kernel_regu = kernel_regu
 
-        self._adaptive_step = adaptive_step
         self._step_scale_kernel = step_scale_kernel
 
         self._early_stop_flag = early_stop_flag
@@ -336,15 +325,11 @@ class PAMILTCorrection(BilinearModelUserInterface):
         y_flat = self.y.reshape(-1)
         Mx = self.M @ self.x_hat
         grad_h = Mx * (Mx * self.h_hat - y_flat)
-        if self.kernel_regu:
-            grad_h = grad_h + self.kernel_regu * self.h_hat * 2
 
-        if self._adaptive_step:
-            step = self._step_scale_kernel * np.max(self.h_hat) / max(1e-31, np.max(np.abs(grad_h)))
-            order = np.floor(np.log10(step))
-            step = step / 10 ** (order + 1)
-        else:
-            step = self._step_scale_kernel
+        # Adaptive step: renormalized by gradient magnitude, then snapped into [0.1, 1)
+        step = self._step_scale_kernel * np.max(self.h_hat) / max(1e-31, np.max(np.abs(grad_h)))
+        order = np.floor(np.log10(step))
+        step = step / 10 ** (order + 1)
 
         self.h_hat = self.h_hat - step * grad_h
         self.h_hat[self.h_hat <= 1e-15] = 0.0
@@ -454,7 +439,7 @@ class PAMILTCorrection(BilinearModelUserInterface):
         """
         Predict y using the fitted point estimate of x_hat and the fitted
         correction coefficients h_hat (article Eq. 14: W @ M @ x, the corrected
-        simulation), mirroring BayesianBilinearModelUserInterface.predict()'s
+        simulation), mirroring BayesianBilinear.predict()'s
         Mtilde @ mu_x pattern.
 
         Note: h_hat is a per-measurement correction, so M must match the

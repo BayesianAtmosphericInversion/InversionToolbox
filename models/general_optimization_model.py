@@ -22,9 +22,9 @@ class OptimizationModelUserInterface(ModelUserInterface, ABC):
     the x-update half of this interface, ported from
     blinddeconv_mex/ETEX_PAMILT_clean.m -> projected_am/blind_pam_test_dxw_v6.m.
     The kernel/correction half (h_hat) is not part of this interface at all --
-    see models/bias_corr/pamilt_correction.py, which wraps an
+    see models/bias_corr/optimisation_bias_corr/pamilt_correction.py, which wraps an
     OptimizationModelUserInterface inner model the same way
-    BayesianBilinearModelUserInterface wraps a BayesianModelUserInterface one.
+    BayesianBilinear wraps a BayesianModelUserInterface one.
 
     fit(), predict() and _fitted_values() are abstract; the update hooks
     (_init_update, _update_x) are implemented in the models.
