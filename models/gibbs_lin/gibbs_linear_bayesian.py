@@ -224,7 +224,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Init before update. Sets up variables before optimization starts.
+        Init before update. Sets up variables before optimisation starts.
         Split from init as this requires y and M.
 
         Parameters

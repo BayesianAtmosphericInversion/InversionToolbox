@@ -11,7 +11,7 @@ Structure of the code:
 	-    vb_lin -> 3 models Sparse/Ridge/LSAPC
 	- gibbs_lin -> 3 models Sparse/Ridge/LSAPC
 	- bias_corr -> 3 models ElasticBilinear/ElasticGPBilinear/PAMILTCorrection
-	- optimization -> 1 model PAMILTSource
+	- optimisation -> 1 model PAMILTSource
 - general_utils -> contains data preparation/basic synth data generation/vizualization tools/load structured FLEXPART data as SRS matrix
 
 

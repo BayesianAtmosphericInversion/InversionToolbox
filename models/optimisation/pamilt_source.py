@@ -3,10 +3,10 @@ import warnings
 import numpy as np
 
 import models.model_utils as model_utils
-from models.optimization.general_optimization_x import GeneralOptimizationX
+from models.optimisation.general_optimisation_x import GeneralOptimisationX
 
 
-class PAMILTSource(GeneralOptimizationX):
+class PAMILTSource(GeneralOptimisationX):
     """
     Update of x from PAMILT (Projected Alternating MInimization) model.
     Updates x by utilizaing L1-norm and uses total variation (TV) regularized x-update.
@@ -123,7 +123,7 @@ class PAMILTSource(GeneralOptimizationX):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Same as GeneralOptimizationX._init_update, plus validating n > 1: the TV term (model_utils.gradFwd/gradAdj) takes
+        Same as GeneralOptimisationX._init_update, plus validating n > 1: the TV term (model_utils.gradFwd/gradAdj) takes
         differences between adjacent elements of x_hat, so for a single-element
         x_hat it is identically zero and PAMILT's L1+TV mix is degenerate.
         Checked once here rather than on every _update_x() call, since n is
@@ -183,7 +183,7 @@ class PAMILTSource(GeneralOptimizationX):
 
     def _fitted_values(self) -> tuple[np.ndarray, np.ndarray, float]:
         """
-        Same as GeneralOptimizationX._fitted_values, but x_hat is divided by
+        Same as GeneralOptimisationX._fitted_values, but x_hat is divided by
         self.scale_factor first, so the released-mass estimate is reported in
         physical units (see scale_factor in __init__). With the default
         scale_factor=1.0 this is a no-op. sigma_x_hat stays a zero placeholder;
@@ -206,7 +206,7 @@ class PAMILTSource(GeneralOptimizationX):
 
     def _update_history(self) -> None:
         """
-        Same as GeneralOptimizationX._update_history, but stores x_hat divided by
+        Same as GeneralOptimisationX._update_history, but stores x_hat divided by
         self.scale_factor so getHistory()["x_hat"] is on the same (physical)
         scale as getFittedValues() (see scale_factor in __init__). With the
         default scale_factor=1.0 this matches the base behaviour.

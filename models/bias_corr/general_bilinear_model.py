@@ -85,7 +85,7 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
         iteration history, not on leftover values from a previous fit() call on this instance.
 
         Only resets the generic counter here; family-specific tracked quantities
-        (e.g. Hh/Hv/Ht for BayesianBilinear) are reset by the
+        (e.g. Hh/Hv/Ht for BayesianBilinear, h_hat for OptimisationBilinear) are reset by the
         subclass override, which should call super()._reset_convergence_state() first.
         """
 
@@ -104,7 +104,7 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Init before update. Sets up variables before optimization starts.
+        Init before update. Sets up variables before optimisation starts.
 
         Parameters
         ----------

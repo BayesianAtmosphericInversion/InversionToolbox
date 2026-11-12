@@ -6,9 +6,9 @@ import numpy as np
 from models.model_user_interface import ModelUserInterface
 
 
-class OptimizationModelUserInterface(ModelUserInterface, ABC):
+class OptimisationModelUserInterface(ModelUserInterface, ABC):
     """
-    Abstract class for point-estimate models fitted via iterative optimization
+    Abstract class for point-estimate models fitted via iterative optimisation
     (e.g. gradient descent on a regularized loss), as opposed to Bayesian inference.
 
     Unlike BayesianModelUserInterface, these models produce a single point estimate
@@ -18,13 +18,13 @@ class OptimizationModelUserInterface(ModelUserInterface, ABC):
     should return only point estimates.
 
     Example use case: blind deconvolution -- see
-    models/optimization/general_optimization_x.py (and its PAMILTSource subclass) for
+    models/optimisation/general_optimisation_x.py (and its PAMILTSource subclass) for
     the x-update half of this interface, ported from
     blinddeconv_mex/ETEX_PAMILT_clean.m -> projected_am/blind_pam_test_dxw_v6.m.
     The kernel/correction half (h_hat) is not part of this interface at all --
-    see models/bias_corr/optimisation_bias_corr/pamilt_correction.py, which wraps an
-    OptimizationModelUserInterface inner model the same way
-    BayesianBilinear wraps a BayesianModelUserInterface one.
+    see models/bias_corr/optimisation_bias_corr/optimisation_bilinear.py, whose
+    OptimisationBilinear family wraps an OptimisationModelUserInterface inner model
+    the same way BayesianBilinear wraps a BayesianModelUserInterface one.
 
     fit(), predict() and _fitted_values() are abstract; the update hooks
     (_init_update, _update_x) are implemented in the models.
@@ -70,17 +70,17 @@ class OptimizationModelUserInterface(ModelUserInterface, ABC):
 
         self._positivity = positivity
 
-        # Wired up in GeneralOptimizationX (fit()/_convergence_hist()/_convergence_check()),
+        # Wired up in GeneralOptimisationX (fit()/_convergence_hist()/_convergence_check()),
         # reusing BayesianModelUserInterface's cumulative-L1-movement-over-a-window approach
         # for consistency. This only warns at the end of fit() -- it never stops the loop
-        # early; see GeneralOptimizationX's separate early_stop_flag for that.
+        # early; see GeneralOptimisationX's separate early_stop_flag for that.
         self._flag_check_convergence = flag_check_convergence
         self._iter_check_history = convergence_limit_iter
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Init before update. Sets up variables before optimization starts.
+        Init before update. Sets up variables before optimisation starts.
         Split from init as this requires y and M.
 
         Parameters
@@ -97,7 +97,7 @@ class OptimizationModelUserInterface(ModelUserInterface, ABC):
 
     def _update_x(self) -> None:
         """
-        Optimization step on x (e.g. a gradient step on a regularized loss),
+        Optimisation step on x (e.g. a gradient step on a regularized loss),
         followed by a positivity projection when self._positivity is set.
         """
 

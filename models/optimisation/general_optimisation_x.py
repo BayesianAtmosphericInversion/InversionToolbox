@@ -5,13 +5,13 @@ import numpy as np
 from tqdm import tqdm
 
 import models.model_utils as model_utils
-from models.general_optimization_model import OptimizationModelUserInterface
+from models.general_optimisation_model import OptimisationModelUserInterface
 from models.general_model import ConvergenceWarning
 
 
-class GeneralOptimizationX(OptimizationModelUserInterface):
+class GeneralOptimisationX(OptimisationModelUserInterface):
     """
-    General base for point-estimate x-only optimization models: iterative
+    General base for point-estimate x-only optimisation models: iterative
     gradient descent on x given a fixed system matrix M.
 
     This, unlike Bayesian models, return only a point-estimate x_hat.
@@ -107,7 +107,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Init before update. Sets up x_hat (zero vector) before optimization
+        Init before update. Sets up x_hat (zero vector) before optimisation
         starts, and (re-)selects lambda_reg via GCV if it was requested as None.
 
         Parameters
@@ -139,7 +139,7 @@ class GeneralOptimizationX(OptimizationModelUserInterface):
         """
         Additional init part for bilinear model.
         To be fully compatible, model needs to take in matrix M, MTM and omega_hat.
-        As optimization-based methods don't have omega_hat, it is discarded.
+        As optimisation-based methods don't have omega_hat, it is discarded.
 
         Parameters
         ----------
