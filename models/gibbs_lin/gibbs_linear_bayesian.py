@@ -18,6 +18,10 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
     Serves as a guide for use in custom models and provides basic updates.
     Also provides functions for calculating moments of truncated normal for x.
+
+    Note within Gibbs family: compared to publications cited within models,
+    we are sampling x_i and not entire vector x. This allows us to not use
+    approximative method for utilzing truncated Normal distribution. 
     """
     
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
