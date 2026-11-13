@@ -204,6 +204,36 @@ class PAMILTSource(GeneralOptimisationX):
         return x_hat_scaled / self.scale_factor, sigma_x_hat, reg_value
 
 
+    def predict(self, M: np.ndarray) -> np.ndarray:
+        """
+        Same as GeneralOptimisationX.predict, but uses x_hat divided by
+        self.scale_factor (the physical-unit estimate, same as getFittedValues()).
+
+        Note: pass the ORIGINAL (unscaled) SRS matrix M - the prediction is then in
+        the original units of y.
+
+        Parameters
+        ----------
+        M : np.array, (p, n)
+            Original (unscaled) SRS matrix to predict upon.
+            Matrix must match at least with n to the matrix model was fitted upon.
+
+        Raises
+        ------
+        ValueError
+            If model was not fitted.
+
+        Returns
+        -------
+        y_hat : np.array, (p,)
+            Prediction of y.
+        """
+
+        if not self._fitted:
+            raise ValueError("Model needs to be fitted to access fitted values")
+        return M @ (self.x_hat / self.scale_factor)
+
+
     def _update_history(self) -> None:
         """
         Same as GeneralOptimisationX._update_history, but stores x_hat divided by
