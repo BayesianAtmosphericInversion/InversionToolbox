@@ -35,11 +35,11 @@ class ElasticGPBilinearModel(BayesianBilinear):
             For Gibbs inner model, please do not forget to change defaults appropriately
             (reduced_iter_count_IM must stay larger than reduced_warmup_IM).
         l_h : float, must be positive
-            Horizontal length-scale
+            Horizontal length-scale in degrees
         l_v : float, must be positive
-            Vertical length-scale
+            Vertical length-scale in degrees
         l_t : float, must be positive
-            Time length-scale
+            Time length-scale in degrees
         sig_h : float, must be positive
             Horizontal output-scale
         sig_v : float, must be positive
