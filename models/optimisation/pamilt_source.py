@@ -231,7 +231,7 @@ class PAMILTSource(GeneralOptimisationX):
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        return M @ (self.x_hat / self.scale_factor)
+        return (M @ (self.x_hat / self.scale_factor)).reshape(-1)
 
 
     def _update_history(self) -> None:
@@ -242,4 +242,4 @@ class PAMILTSource(GeneralOptimisationX):
         default scale_factor=1.0 this matches the base behaviour.
         """
 
-        self.history["x_hat"].append(self.x_hat / self.scale_factor)
+        self.history["x_hat"].append((self.x_hat / self.scale_factor).reshape(-1))

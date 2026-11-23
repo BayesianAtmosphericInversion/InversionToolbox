@@ -107,8 +107,11 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
-        Init before update. Sets up x_hat (zero vector) before optimisation
+        Init before update. Sets up x_hat (zero column vector) before optimisation
         starts, and (re-)selects lambda_reg via GCV if it was requested as None.
+
+        y and x_hat are stored as column vectors, (p,1) and (n,1), matching the
+        Bayesian models; getFittedValues()/predict()/getHistory() return flat arrays.
 
         Parameters
         ----------
@@ -118,18 +121,18 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
             SRS matrix of system.
         """
 
-        self.y = np.array(y).reshape(-1)
+        self.y = np.array(y).reshape(-1, 1)
         self.M = np.array(M)
         self.p, self.n = M.shape
 
         if self._lambda_reg_requested is None:
             # Default GCV selection by original author
             U, s = model_utils.csvd(self.M)
-            self.lambda_reg = model_utils.gcv(U, s, self.y)
+            self.lambda_reg = model_utils.gcv(U, s, self.y.reshape(-1))
         else:
             self.lambda_reg = self._lambda_reg_requested
 
-        self.x_hat = np.zeros(self.n)
+        self.x_hat = np.zeros((self.n, 1))
         # -1 so the loop's pre-increment counts iter correctly
         self._fit_iter = -1
 
@@ -197,7 +200,7 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
             0.0 for models with no regularization term.
         """
 
-        return self.x_hat, np.zeros((self.n, self.n)), self._regularization_value()
+        return self.x_hat.reshape(-1), np.zeros((self.n, self.n)), self._regularization_value()
 
 
     def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
@@ -223,7 +226,18 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
             re-running GCV if lambda_reg was requested as None).
             Used for the inner-model role for bias_corr.
             The default is False.
+
+        Raises
+        ------
+        ValueError
+            If skip_standard_init is True but the model has not been fitted yet.
         """
+
+        # Warm start needs the state of a previous, completed fit
+        if skip_standard_init and not self._fitted:
+            raise ValueError("skip_standard_init=True requires a previously fitted model; "
+                             "call fit() with skip_standard_init=False first.")
+        self._fitted = False
 
         if not skip_standard_init:
             self._init_update(y, M)
@@ -343,7 +357,7 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        return M @ self.x_hat
+        return (M @ self.x_hat).reshape(-1)
 
 
     def _init_history(self) -> None:
@@ -359,4 +373,4 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
         Update history.
         """
 
-        self.history["x_hat"].append(self.x_hat.copy())
+        self.history["x_hat"].append(self.x_hat.reshape(-1).copy())

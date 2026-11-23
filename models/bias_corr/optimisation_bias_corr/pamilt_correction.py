@@ -228,18 +228,20 @@ class PAMILTCorrection(OptimisationBilinear):
 
         Parameters
         ----------
-        kernel : np.array, (p,)
+        kernel : np.array, (p,) or (p,1)
             Kernel/correction coefficients to rescale.
         center : float
             Target center value after rescaling.
 
         Returns
         -------
-        np.array, (p,)
+        np.array, same shape as kernel
             Rescaled kernel.
         """
 
-        kpos = kernel[kernel > 0]
+        # the location is a statistic of the coefficients, independent of the vector's orientation
+        kernel_flat = kernel.reshape(-1)
+        kpos = kernel_flat[kernel_flat > 0]
 
         if kpos.size == 0:
             raise ValueError(
@@ -248,7 +250,7 @@ class PAMILTCorrection(OptimisationBilinear):
                 "non-positive; consider reducing step_scale_kernel)."
             )
 
-        if np.sum(np.abs(np.diff(kernel))) == 0:
+        if np.sum(np.abs(np.diff(kernel_flat))) == 0:
             location = 0.5 * np.mean(kpos) + 0.5 * np.median(kpos)
         else:
             q1, q3 = np.percentile(kpos, [25, 75])
@@ -263,6 +265,7 @@ class PAMILTCorrection(OptimisationBilinear):
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
         """
         Init before update. Sets up h_hat (ratio-based initial guess) before optimisation starts.
+        h_hat is stored as a column vector (p,1), like the Elastic bias corrections (hh_hat, ...).
 
         Parameters
         ----------
@@ -290,9 +293,9 @@ class PAMILTCorrection(OptimisationBilinear):
         # initial normalization targets center=1 (a canonical)
         h0 = self._normalize_kernel(raw_kernel, center=1.0)
         h0[(h0 > 1e6) | (h0 < 1e-2)] = 0.0
-        self.h_hat = h0
+        self.h_hat = h0.reshape(-1, 1)
 
-        self.M_tilde = self.h_hat.reshape(-1, 1) * self.M
+        self.M_tilde = self.h_hat * self.M
 
 
     def _fit_bias_corr(self) -> None:
@@ -302,9 +305,9 @@ class PAMILTCorrection(OptimisationBilinear):
         recomputes M_tilde for the next outer iteration.
         """
 
-        y_flat = self.y.reshape(-1)
+        # all column vectors: y (p,1), M @ x_hat (p,1), h_hat (p,1)
         Mx = self.M @ self.x_hat
-        grad_h = Mx * (Mx * self.h_hat - y_flat)
+        grad_h = Mx * (Mx * self.h_hat - self.y)
 
         # Adaptive step: renormalized by gradient magnitude, then snapped into [0.1, 1)
         step = self._step_scale_kernel * np.max(self.h_hat) / max(1e-31, np.max(np.abs(grad_h)))
@@ -316,4 +319,4 @@ class PAMILTCorrection(OptimisationBilinear):
         self.h_hat = np.nan_to_num(self.h_hat, nan=0.0, posinf=0.0, neginf=0.0)
         self.h_hat = self._normalize_kernel(self.h_hat, self.center_c)
 
-        self.M_tilde = self.h_hat.reshape(-1, 1) * self.M
+        self.M_tilde = self.h_hat * self.M

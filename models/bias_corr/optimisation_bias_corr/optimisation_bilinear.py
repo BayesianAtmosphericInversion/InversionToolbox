@@ -22,6 +22,9 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
     The model runs in the (possibly scaled) space of the M passed to fit(); scale_factor
     maps x_hat back to physical units in getFittedValues(), getHistory() and predict().
+
+    x_hat (n,1) and h_hat (p,1) are stored as column vectors, like in BayesianBilinear;
+    getFittedValues() and getHistory() return them flattened, (n,) and (p,).
     """
 
     def __init__(self, model_inner,
@@ -189,6 +192,7 @@ class OptimisationBilinear(BilinearModelUserInterface):
         self
         """
 
+        self._fitted = False
         self._init_update(y, M)
 
         if self._flag_check_convergence:
@@ -208,7 +212,9 @@ class OptimisationBilinear(BilinearModelUserInterface):
             x_prev, h_prev = self.x_hat, self.h_hat
 
             self.model_inner = self.model_inner.fit(y.reshape(-1), self.M_tilde, skip_standard_init=skip_init)
-            self.x_hat, _, _ = self.model_inner.getFittedValues()
+            # stored as a column vector (n,1), like BayesianBilinear
+            x_hat, _, _ = self.model_inner.getFittedValues()
+            self.x_hat = x_hat.reshape(-1, 1)
 
             if self._reduced_iter_count is not None:
                 self.model_inner._iter_count = self._reduced_iter_count
@@ -268,7 +274,7 @@ class OptimisationBilinear(BilinearModelUserInterface):
             Estimated correction coefficients.
         """
 
-        return self.x_hat / self.scale_factor, self.h_hat
+        return (self.x_hat / self.scale_factor).reshape(-1), self.h_hat.reshape(-1)
 
 
     def predict(self, M: np.ndarray) -> np.ndarray:
@@ -301,8 +307,8 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
         if not self._fitted:
             raise ValueError("Model needs to be fitted to access fitted values")
-        corrected_M = self.h_hat.reshape(-1, 1) * M
-        return corrected_M @ (self.x_hat / self.scale_factor)
+        corrected_M = self.h_hat * M
+        return (corrected_M @ (self.x_hat / self.scale_factor)).reshape(-1)
 
 
     def _convergence_hist(self) -> None:
@@ -361,5 +367,5 @@ class OptimisationBilinear(BilinearModelUserInterface):
         scale_factor=1.0 this matches the base behaviour.
         """
 
-        self.history["x_hat"].append(self.x_hat / self.scale_factor)
-        self.history["h_hat"].append(self.h_hat.copy())
+        self.history["x_hat"].append((self.x_hat / self.scale_factor).reshape(-1))
+        self.history["h_hat"].append(self.h_hat.reshape(-1).copy())

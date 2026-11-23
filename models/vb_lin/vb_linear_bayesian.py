@@ -116,7 +116,18 @@ class VBLinearBayesian(LinearBayesianModel):
         skip_standard_init : bool, optional
             Whether or not to skip standard init. Used for bilinear model.
             The default is False.
+
+        Raises
+        ------
+        ValueError
+            If skip_standard_init is True but the model has not been fitted yet.
         """
+
+        # Warm start needs the state of a previous, completed fit
+        if skip_standard_init and not self._fitted:
+            raise ValueError("skip_standard_init=True requires a previously fitted model; "
+                             "call fit() with skip_standard_init=False first.")
+        self._fitted = False
 
         # Initialize model with data
         if not skip_standard_init:

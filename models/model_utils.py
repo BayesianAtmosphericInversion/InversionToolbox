@@ -499,15 +499,17 @@ def gradFwd(x: np.ndarray) -> np.ndarray:
     Ported from: blinddeconv_mex/@TVOP/private/D.m (1D branch).
     D(x)[i] = x[i+1] - x[i] for i < n-1, D(x)[n-1] = 0.
 
+    Differences are taken along axis 0, so a flat (n,) vector works the same way.
+
     Parameters
     ----------
-    x : np.array, (n,)
-        Vector to difference.
+    x : np.array, (n,1)
+        Column vector to difference (x_hat as stored by the models).
 
     Returns
     -------
-    np.array, (n,)
-        Forward difference of x.
+    np.array, (n,1)
+        Forward difference of x, same shape as x.
     """
 
     d = np.empty_like(x)
@@ -522,16 +524,17 @@ def gradAdj(y: np.ndarray) -> np.ndarray:
 
     Ported from: blinddeconv_mex/@TVOP/private/adjD.m (adjDx branch, column-vector case).
     For n=1, D is the zero operator (gradFwd returns [0]), so D^T y = 0.
+    Works along axis 0, so a flat (n,) vector works the same way.
 
     Parameters
     ----------
-    y : np.array, (n,)
-        Vector to apply the adjoint difference operator to.
+    y : np.array, (n,1)
+        Column vector to apply the adjoint difference operator to.
 
     Returns
     -------
-    np.array, (n,)
-        D^T y.
+    np.array, (n,1)
+        D^T y, same shape as y.
     """
 
     if y.shape[0] == 1:

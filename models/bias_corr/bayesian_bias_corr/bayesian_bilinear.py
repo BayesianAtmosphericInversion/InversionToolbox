@@ -155,6 +155,7 @@ class BayesianBilinear(BilinearModelUserInterface):
         self
         """
 
+        self._fitted = False
         self._init_update(y, M, Mh, Mv, Mt)
 
         if self._flag_check_convergence:
