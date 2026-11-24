@@ -210,8 +210,8 @@ __marimo__/
 
 blinddeconv_mex/
 
-ETEX1_hysplit_bilin_data/readme.txt
+data/ETEX1_hysplit_bilin_data/readme.txt
 
 results/
 
-ETEX_box/
+data/ETEX_box/
