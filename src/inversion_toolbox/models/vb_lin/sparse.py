@@ -9,10 +9,10 @@ class Sparse(VBLinearBayesian):
     """
     Bayesian Sparse Regression Model
     Presented in (link): https://jmlr.csail.mit.edu/papers/v1/tipping01a.html
-    
+
     Uses diagonal matrix V to enforce sparsity.
     """
-    
+
     def __init__(self, iter_count: int = 100,
                  positivity: bool = False, correct_positivity_sigma: bool = True,
                  x_0: np.ndarray | None = None,
@@ -87,11 +87,16 @@ class Sparse(VBLinearBayesian):
                      theta_0 = theta_0, rho_0 = rho_0,
                      covariance_clip_mode = covariance_clip_mode,
                      show_progress = show_progress)
-        
+
         # Prior values
         self.alpha_0 = alpha_0
         self.beta_0 = beta_0
         self.v_0 = v_0
+
+        # Estimates (set in _init_update, which requires M, and updated during fit)
+        self.V_hat = None
+        # E[(x - x_0)(x - x_0)^T], only used with a prior guess x_0 (set in _update_V_x0)
+        self._delta_xxT_hat = None
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:

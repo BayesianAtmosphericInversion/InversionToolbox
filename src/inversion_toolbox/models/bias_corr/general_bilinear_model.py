@@ -74,6 +74,13 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
         self._flag_check_convergence = flag_check_convergence
         self._iter_check_history = convergence_limit_iter
 
+        # Data and estimates (set in _init_update, which requires y and M, and during fit)
+        self.y = None
+        self.M = None
+        self.p, self.n = None, None
+        self.M_tilde = None
+        self.x_hat = None
+
         if self._flag_check_convergence:
             if self._iter_check_history > self._iter_count:
                 raise ValueError("convergence_limit_iter must be lower or equal than self.iter_count")

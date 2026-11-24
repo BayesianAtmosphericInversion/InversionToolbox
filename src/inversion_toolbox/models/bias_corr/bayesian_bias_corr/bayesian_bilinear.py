@@ -68,6 +68,16 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         self._correct_positivity_sigma = correct_positivity_sigma
 
+        # Moments pulled from model_inner each outer iteration (set during fit)
+        self.sigma_x_hat, self.xxT_hat, self.omega_hat = None, None, None
+        # Correction SRS matrices and second moment of M_tilde (set in _init_update, requires the M matrices)
+        self.Mh, self.Mv, self.Mt = None, None, None
+        self.MTM_tilde = None
+        # Bias corrections shared by the Elastic family (set in _init_update and the H updates)
+        self.HhMh_hat, self.HvMv_hat, self.HtMt_hat = None, None, None
+        self.hh_hat, self.hv_hat, self.ht_hat = None, None, None
+        self.bias_corr = None
+
         self._convergence_x_prev = None
         self._convergence_x_movement = 0.0
         self._convergence_Hh_prev = None

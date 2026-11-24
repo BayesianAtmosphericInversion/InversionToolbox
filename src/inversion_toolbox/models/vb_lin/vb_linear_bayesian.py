@@ -94,6 +94,10 @@ class VBLinearBayesian(LinearBayesianModel):
             )
         self._covariance_clip_mode = covariance_clip_mode
 
+        # sigma_x_hat before the positivity step (set in _enforce_positivity_x,
+        # used by _positivity_sigma_correction)
+        self.sigma_x_hat_prep = None
+
 
     def fit(self, y: np.ndarray, M: np.ndarray, MTM: np.ndarray | None = None,
             omega_hat: float | None = None, skip_standard_init: bool = False) -> Self:

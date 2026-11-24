@@ -84,7 +84,7 @@ def print_and_calculate_metrics(x_hat: np.ndarray,
     """
     Calculates the metrics (see calculate_metrics)
     and then prints them (see print_metrics).
-    
+
     Parameters
     ----------
     x_hat : np.array (p,)
@@ -125,7 +125,7 @@ def plot_bayesian(x_hat: np.ndarray,
         - development of omega - top right
         - scatter plot of y_obs vs y_pred - bot left
         - plot of V_hat (if not None) - bot right
-        - Text prints: ||x||_1, R^2, MAE(x,x_true) (MAE if x_true was passed) 
+        - Text prints: ||x||_1, R^2, MAE(x,x_true) (MAE if x_true was passed)
 
     Parameters
     ----------
@@ -556,7 +556,7 @@ def plot_predicted_shifts(longitudes: np.ndarray,
         ElasticGPBilinearModel.predictBc(xstar). hs[0] is the horizontal shift,
         hs[1] the vertical shift, hs[2] the temporal shift.
     ht : np.array(p,)
-        estimated time shift in the locations of stations 
+        estimated time shift in the locations of stations
         (ElasticGPBilinearModel.bias_corr[2]*ElasticGPBilinearModel.shvt[2]).
     scale : float
         scaling coefficient that scales the shifts to make them visible.
@@ -628,7 +628,7 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     cbar1 = fig.colorbar(sm_blue, cax = cax_blue, orientation='horizontal', label='Positive |time shift|')
     cbar2 = fig.colorbar(sm_green, cax = cax_green, orientation='horizontal', label='Negative |time shift|')
 
-    cbar1.ax.xaxis.label.set_size(13) 
+    cbar1.ax.xaxis.label.set_size(13)
     cbar2.ax.xaxis.label.set_size(13)
     cbar1.ax.xaxis.label.set_size(12)
     cbar2.ax.xaxis.label.set_size(12)
@@ -678,7 +678,7 @@ def _map_plot(ax: Axes,
     stepsize : float
         the spacing between grid points.
     """
-    
+
     colors = []
     timeshifts = hs_i[:, 2]/time_max
     for val in timeshifts.flatten():
@@ -716,11 +716,11 @@ def _map_plot(ax: Axes,
     ax.yaxis.set_major_formatter(lat_formatter)
 
     # Quivers
-    quiv = ax.quiver(longitudes, latitudes, hs_i[:, 0], hs_i[:, 1], 
+    quiv = ax.quiver(longitudes, latitudes, hs_i[:, 0], hs_i[:, 1],
                 angles='xy', scale_units='xy', scale=1, width=0.005, color=colors, transform=ccrs.PlateCarree())
-    
+
     quiv.set_path_effects([pe.Stroke(linewidth=0.1, foreground='black'), pe.Normal()])
-    
+
     ax.plot(stations[:, 0], stations[:, 1], 'o', color="black", linestyle="None", markersize=3, label="Station", transform=ccrs.PlateCarree())
 
 
@@ -736,17 +736,17 @@ def multi_L_curve(ls: np.ndarray,
 
     Parameters
     ----------
-    ls : np.array(ls_size), 
+    ls : np.array(ls_size),
         vector of lengthscales.
-    ss : np.array(ss_size), 
+    ss : np.array(ss_size),
         vector of outputscales.
-    mses : np.array(ls_size, ss_size), 
+    mses : np.array(ls_size, ss_size),
         matrix of MSE values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
-    mxhs : np.array(ls_size, ss_size), 
+    mxhs : np.array(ls_size, ss_size),
         matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
-    shvt : np.array(3), 
+    shvt : np.array(3),
         vector of scale factors for the shift values (s_h, s_v, s_t).
-        
+
     Returns
     -------
     fig : Figure
@@ -768,7 +768,7 @@ def multi_L_curve(ls: np.ndarray,
     fig, ax = plt.subplots(1,1,figsize=(12,5))
     for (iss, s) in enumerate(ss):
         line, = ax.plot(mses[:, iss], mxhs[:, iss], linestyle=':', alpha=0.4, linewidth=0.7, color = 'black')
-       
+
     for (il, l) in enumerate(ls):
         line, = ax.plot(mses[il, :], mxhs[il,:], linestyle='--', alpha=0.5, linewidth=1.0)
         ax.plot(mses[il, :], mxhs[il,:], linestyle='None', marker='x', color=line.get_color(), alpha=1.0, label = f"l={l}°/{l*6:.2f}hr", markersize = 9)
@@ -805,22 +805,22 @@ def multi_L_curve_labeled(ls: np.ndarray,
 
     Parameters
     ----------
-    ls : np.array(ls_size), 
+    ls : np.array(ls_size),
         vector of lengthscales.
-    ss : np.array(ss_size), 
+    ss : np.array(ss_size),
         vector of outputscales.
-    mses : np.array(ls_size, ss_size), 
+    mses : np.array(ls_size, ss_size),
         matrix of MSE values for the grid, lengthscale is fixed for rows, outputscale
         is fixed for columns, the order is the same as in ls and ss.
-    mxhs : np.array(ls_size, ss_size),  
+    mxhs : np.array(ls_size, ss_size),
         matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows,
         outputscale is fixed for columns, the order is the same as in ls and ss.
-    shvt : np.array(3), 
+    shvt : np.array(3),
         vector of scale factors for the shift values (s_h, s_v, s_t).
-    deg2hour_factor : float, 
+    deg2hour_factor : float,
         factor to convert degrees to hours for length-scale values.
     labeled_lengthscale : float, optional
-        lengthscale for which to label the outputscale values. 
+        lengthscale for which to label the outputscale values.
         Default is None, which means the lowest lengthscale is used for labeling.
 
     Returns
@@ -895,7 +895,7 @@ def multi_L_curve_labeled(ls: np.ndarray,
     for iss, s in enumerate(ss):
         x_pt = mses[ll_ind, iss]
         y_pt = mxhs[ll_ind, iss]
-        x_text = (n_s - 0.5 - iss ) / n_s 
+        x_text = (n_s - 0.5 - iss ) / n_s
         ax.annotate(
             f"{s:.1e}",
             xy=(x_pt, y_pt), xycoords='data',

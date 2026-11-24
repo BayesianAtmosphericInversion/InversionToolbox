@@ -42,6 +42,8 @@ class ModelUserInterface(ABC):
 
         self._generate_history = generate_history
         self._history = None
+        # Filled during fit() by _init_history()/_update_history() when generate_history=True
+        self.history = None
 
 
     @abstractmethod

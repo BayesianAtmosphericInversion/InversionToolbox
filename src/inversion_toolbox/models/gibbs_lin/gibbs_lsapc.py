@@ -8,10 +8,10 @@ class GibbsLSAPC(GibbsLinearBayesian):
     Bayesian LS-APC Regression Model - Gibbs sampling
     Presented in (DOI): https://doi.org/10.48550/arXiv.1706.06908
     Used in (DOI): https://doi.org/10.5194/gmd-13-5917-2020
-    
+
     Uses LVL decomposition to enforce smoothness and sparsity.
     """
-    
+
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
                  positivity: bool = False,
                  x_0: np.ndarray | None = None,
@@ -94,7 +94,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
                      seed=seed,
                      theta_0 = theta_0, rho_0 = rho_0,
                      show_progress = show_progress)
-        
+
         # Prior values
         self.alpha_0 = alpha_0
         self.beta_0 = beta_0
@@ -102,6 +102,11 @@ class GibbsLSAPC(GibbsLinearBayesian):
         self.l_0 = l_0
         self.zeta_0 = zeta_0
         self.nu_0 = nu_0
+
+        # Current samples of V, L and psi (set in _init_update, which requires M, and resampled during fit)
+        self.V_hat = None
+        self.L_hat = None
+        self.psi_hat = None
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
@@ -120,7 +125,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
         M : np.array, (p,n)
             SRS matrix of system.
         """
-        
+
         super()._init_update(y,M)
         self.V_hat = self.v_0 * np.eye(self.n)
         self.L_hat = np.eye(self.n) + self.l_0 * np.eye(self.n, k=-1)
@@ -154,7 +159,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
             beta_j = self.beta_0
             if LTxxTL_diag[j] > 0:
                 beta_j += 1/2 * LTxxTL_diag[j]
-            
+
             # 1/beta_j = rate into shape
             self.V_hat[j,j] = self._rng.gamma(alpha_j,1/beta_j)
 
@@ -168,10 +173,10 @@ class GibbsLSAPC(GibbsLinearBayesian):
             sigma_Lj = 1/(self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j+1,0] + self.psi_hat[j])
             mu_Lj = sigma_Lj * (-self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j,0] + self.l_0 * self.psi_hat[j])
             self.L_hat[j+1,j] = self._rng.normal(mu_Lj, np.sqrt(sigma_Lj))
-            
+
             # update psi_j
             zeta_j = self.zeta_0 + 1/2
-            
+
             nu_j = self.nu_0 + 1/2 * (self.L_hat[j+1,j] - self.l_0) * (self.L_hat[j+1,j] - self.l_0)
             self.psi_hat[j] = self._rng.gamma(zeta_j,1/nu_j)
 
@@ -182,7 +187,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
 
         As a result, updates x_hat
         """
-        
+
         # Prep vector to save results to
         mu_x = np.zeros((self.n, 1))
 

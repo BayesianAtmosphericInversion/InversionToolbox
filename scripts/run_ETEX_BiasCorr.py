@@ -57,7 +57,7 @@ if __name__ == "__main__":
     M = M.T
 
     # Spatially-temporally limited index_L
-    p, _ = M.shape 
+    p, _ = M.shape
     index_L = np.zeros((p, p), dtype=int)
     for i in range(p):
         for j in range(p):
@@ -88,11 +88,11 @@ if __name__ == "__main__":
 
     # scale data
     y, M, Mh, Mv, Mt = scaleDataVB(y, M, Mh, Mv, Mt)
-    
+
     # Use model
     from inversion_toolbox.models.vb_lin.lsapc import LSAPC
     modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-0.5, v_0=1e-3, flag_check_convergence=False, show_progress=False)
-    
+
     from inversion_toolbox.models.bias_corr.bayesian_bias_corr.elastic_bilinear_model import ElasticBilinearModel
     biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, index_L=index_L, range_interval_constant=1.3,
                  kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-5, eta_h_0 = 1e-5,
@@ -100,10 +100,10 @@ if __name__ == "__main__":
                  kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-5, eta_t_0 = 1e-5)
     biasCorrectedLSAPC.fit(y, M, Mh, Mv, Mt)
     mu_x, sigma_x, omega_hat, bias_corrections = biasCorrectedLSAPC.getFittedValues()
-    
+
     # print results
     print("Fit done with omega:", omega_hat)
-    
+
     # save results
     print("Saving results to", results_file)
     with open(results_file, "wb") as f:

@@ -202,7 +202,7 @@ def positivitySigmaCorrection(mu_hat: np.ndarray, var_hat: np.ndarray, var_hat_p
     """
     Uses heuristic estimation of the second moment of multivariate truncated normal.
     Heuristic corrects for sigma being taken from truncated normal distribution and not multivariate.
-    
+
     Introduced at: https://doi.org/10.1016/j.cviu.2015.11.010
 
     Parameters
@@ -219,7 +219,7 @@ def positivitySigmaCorrection(mu_hat: np.ndarray, var_hat: np.ndarray, var_hat_p
     sm_hat : np.array, (n, n)
         matrix corrected for sigma of the second moment.
     """
-    
+
     mult_factor = np.diag(np.sqrt(np.divide(np.diag(var_hat), np.diag(var_hat_prep))))
     new_si = mult_factor @ var_hat_prep @ mult_factor
 
@@ -246,7 +246,7 @@ def trimZerosMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
     newMat : np.array, (m-zeroRows,n-zeroCols)
         matrix with zero rows and cols cut.
     """
-    
+
     nonZeroRows = np.any(index_mat != 0, axis=1)
     nonZeroCols = np.any(index_mat != 0, axis=0)
     return mat_in[np.ix_(nonZeroRows,nonZeroCols)]
@@ -275,7 +275,7 @@ def trimZerosMatAndPsi(mat_in: np.ndarray, psi_diag_in: np.ndarray,
     newMat2 : np.array, (m-zeroRows,n-zeroCols)
         psi_diag_in with zero rows and cols cut.
     """
-    
+
     return trimZerosMat(mat_in,index_mat),trimZerosMat(psi_diag_in,index_mat)
 
 
@@ -297,7 +297,7 @@ def expandTrimmedMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
     outMat : np.array, (m,n)
         matrix with zero rows and cols present again.
     """
-    
+
     # dtype follows mat_in (the values), not index_mat (possibly an integer 0/1 matrix)
     outMat = np.zeros(index_mat.shape, dtype=mat_in.dtype)
     nonZeroRows = np.any(index_mat != 0, axis=1)
@@ -329,7 +329,7 @@ def calculateBounds(a: float, b: float, loc: float, scale: float) -> tuple[float
     bOut : double
         recalculated bount compatible with scipy.
     """
-    
+
     aOut = (a-loc)/scale
     bOut = (b-loc)/scale
     return aOut,bOut
@@ -365,7 +365,7 @@ def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf,
     a,b = calculateBounds(a,b,mu,sd)
 
     sampleTN = truncnorm.rvs(a,b,mu,sd, random_state=rng)
-    
+
     return sampleTN
 
 # ---
@@ -390,22 +390,22 @@ def precomputeActiveIndexes(index_L: np.ndarray) -> tuple[list[np.ndarray], list
     active_rows_indexes_relative : list
         indexes of relative indexes.
     """
-    
+
     active_rows_indexes_with_diag = []
     active_rows_indexes = []
     active_rows_indexes_relative   = []
-    
+
     for col in range(index_L.shape[0] - 1):
         local_active = np.where(index_L[col:, col])[0]
         global_active = local_active + col
-        
+
         off_rows  = global_active[global_active > col]
         local_off = off_rows - (col + 1)
-        
+
         active_rows_indexes_with_diag.append(global_active)
         active_rows_indexes.append(off_rows)
         active_rows_indexes_relative.append(local_off)
-    
+
     return active_rows_indexes_with_diag, active_rows_indexes, active_rows_indexes_relative
 
 

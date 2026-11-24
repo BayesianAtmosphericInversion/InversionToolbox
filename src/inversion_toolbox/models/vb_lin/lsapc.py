@@ -9,10 +9,10 @@ class LSAPC(VBLinearBayesian):
     """
     LS-APC Regression Model
     Presented at (DOI): 10.5194/gmd-9-4297-2016
-    
+
     Uses LVLT decomposition to enforce sparsity and smoothness.
     """
-    
+
     def __init__(self, iter_count: int = 100,
                  positivity: bool = False, correct_positivity_sigma: bool = True,
                  x_0: np.ndarray | None = None,
@@ -97,12 +97,21 @@ class LSAPC(VBLinearBayesian):
                      theta_0 = theta_0, rho_0 = rho_0,
                      covariance_clip_mode = covariance_clip_mode,
                      show_progress = show_progress)
-        
+
         # Prior values
         self.alpha_0,self.beta_0 = alpha_0, beta_0
         self.v_0 = v_0
         self.l_0 = l_0
         self.zeta_0, self.nu_0 = zeta_0, nu_0
+
+        # Estimates (set in _init_update, which requires M, and updated during fit)
+        self.V_hat = None
+        self.L_hat = None
+        self.sigma_lj_hat = None
+        self.psi_hat = None
+        self.LVLT_hat = None
+        # E[(x - x_0)(x - x_0)^T], only used with a prior guess x_0 (set in _update_V_x0)
+        self._delta_xxT_hat = None
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
@@ -122,18 +131,18 @@ class LSAPC(VBLinearBayesian):
         M : np.array, (p,n)
             SRS matrix of system.
         """
-        
+
         super()._init_update(y,M)
         self.V_hat = self.v_0 * np.eye(self.n)
-        
+
         # Create L matrix corresponding as describe in LS-APC
         self.L_hat = np.eye(self.n)
         self.L_hat[1:,:self.n-1] += self.l_0 * np.diag(np.ones(self.n-1))
-        
+
         # -1 for the absence of l in the last column (slight memory saving)
         self.sigma_lj_hat = np.zeros(self.n-1)
         self.psi_hat = np.ones(self.n-1)
-        
+
         self.LVLT_hat = self.L_hat @ self.V_hat @ self.L_hat.T  # + 0 (in general +2nd moment)
         # +0 as tmpLVLT is assumed 0 a priori
 
@@ -168,12 +177,12 @@ class LSAPC(VBLinearBayesian):
         """
         Method that updates V
         """
-        
+
         # Calculates LTxxTL needed for update of V
         tmpPrep = np.zeros((self.n, self.n))
         tmpPrep[:self.n-1,:self.n-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self.xxT_hat[1:,1:]))
         bPrep = (self.L_hat.T @ self.xxT_hat @ self.L_hat + tmpPrep)
-        
+
         # update V_hat itself
         for j in range(self.V_hat.shape[1]):
             alpha_j = self.alpha_0 + 1/2
@@ -185,19 +194,19 @@ class LSAPC(VBLinearBayesian):
         """
         Method that updates L and psi (parameter of variance)
         """
-        
-        for j in range(0,self.n-1): 
+
+        for j in range(0,self.n-1):
             # update l_j
             self.sigma_lj_hat[j] = 1/(self.V_hat[j,j] * self.xxT_hat[j+1,j+1] + self.psi_hat[j])
             self.L_hat[j+1,j] = self.sigma_lj_hat[j] * (-self.V_hat[j,j] * self.xxT_hat[j,j+1] + self.l_0 * self.psi_hat[j])
-            
+
             # update psi_j
             zeta_j = self.zeta_0 + 1/2
             posPart_h = self.L_hat[j+1,j] * self.L_hat[j+1,j]\
                 + self.sigma_lj_hat[j] + self.l_0**2
-            
+
             negPart_h = -2*self.l_0 * self.L_hat[j+1,j]
-            
+
             nu_j = self.nu_0 + 1/2 * (posPart_h + negPart_h)
             self.psi_hat[j] = zeta_j/nu_j
         self._calculate_LVLT_hat()

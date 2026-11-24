@@ -187,7 +187,7 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
         sigma_x_hat is a fixed zero-matrix placeholder, not a real estimate.
         Compatible with Bayesian models.
 
-        The third element represents value of regularization term instead of omega_hat. 
+        The third element represents value of regularization term instead of omega_hat.
 
         Returns
         -------

@@ -21,9 +21,9 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
     Note within Gibbs family: compared to publications cited within models,
     we are sampling x_i and not entire vector x. This allows us to not use
-    approximative method for utilzing truncated Normal distribution. 
+    approximative method for utilzing truncated Normal distribution.
     """
-    
+
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
                  positivity: bool = False,
                  x_0: np.ndarray | None = None,
@@ -85,12 +85,18 @@ class GibbsLinearBayesian(LinearBayesianModel):
                      convergence_limit_iter = convergence_limit_iter,
                      theta_0 = theta_0, rho_0 = rho_0,
                      show_progress = show_progress)
-        
+
         # Save warmup
         self.warmup = warmup
         self.seed = seed
         # Model's own random generator (created from seed in fit), keeps numpy's global RNG untouched
         self._rng = None
+
+        # Samples kept after warmup (reset at the start of every fit)
+        self.x_samples = None
+        self.omega_samples = None
+        # Running mean of diag(V_hat) over the kept samples, used by the convergence check (set in fit)
+        self._V_est_online = None
 
         if iter_count <= warmup:
             raise ValueError("iter_count must be strictly larger than warmup")
@@ -142,17 +148,17 @@ class GibbsLinearBayesian(LinearBayesianModel):
             # Reset aggregates of samples
             self.x_samples = []
             self.omega_samples = []
-            
+
             # New generator from seed (seed=None -> fresh, unpredictable state)
             # A warm start (skip_standard_init=True) keeps the generator and continues its stream
             self._rng = np.random.default_rng(self.seed)
         else:
             # Init inside bilinear model
-            
+
             # Use old estimates as new parameters
             self.x_hat, _, self.omega_hat = self._fitted_values()
             self.x_hat = self.x_hat.reshape(-1,1)
-            
+
             # Reset aggregates of samples
             self.x_samples = []
             self.omega_samples = []
@@ -166,7 +172,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         # Reset and initialize history
         if self._generate_history:
             self._init_history()
-        
+
         # General update loop
         for iter_i in tqdm(range(self._iter_count), disable=not self._show_progress, desc="Fitting"):
             # Cumulative iteration counter
@@ -194,28 +200,28 @@ class GibbsLinearBayesian(LinearBayesianModel):
                 self._update_x_x0()
             else:
                 self._update_x()
-            
+
             # Save samples for needed distributions, but skip warmup samples
             if iter_i >= self.warmup:
                 effective_iter = iter_i - self.warmup
                 self._save_values()
-                
+
                 if self._flag_check_convergence:
                     # Moving average for V (no need to save entire V)
                     self._V_est_online = (effective_iter * self._V_est_online + np.diag(self.V_hat))/(effective_iter+1)
-                    
+
                     # Check only near end (no need to waste space)
                     if iter_i >= self._iter_count - self._iter_check_history:
                         self._convergence_hist()
-            
+
             # Update history if history is set
             if self._generate_history:
                 self._update_history()
-        
+
         # For bilinear model, estimate second model
         mu_x, sigma_x, _ = self._fitted_values()
         self.xxT_hat = np.outer(mu_x, mu_x) + sigma_x
-        
+
         # Set model as fitted
         if self._generate_history:
             self._history = self.history
@@ -255,12 +261,12 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         self.M = M.copy()
         self.MTM = self.M.T @ self.M
-        
+
         self.p = self.M.shape[0]
         self.n = self.M.shape[1]
-        
+
         self.omega_hat = 1/np.ndarray.max(self.MTM)
-        
+
         # set inital solution numerically
         if self._positivity:
             # non-negative LSQ
@@ -297,7 +303,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         self.MTM = MTM
         if self.MTM is None:
             self.MTM = self.M.T @ self.M
-        
+
         self.omega_hat = omega_hat
         if self.omega_hat is None:
             self.omega_hat = 1/np.ndarray.max(self.MTM)
@@ -308,7 +314,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         Save resulting samples of current iteration of fit.
         As model returns x and omega, these values are saved.
         """
-        
+
         self.omega_samples.append(self.omega_hat)
         self.x_samples.append(np.copy(self.x_hat.reshape(-1)))
 
@@ -327,7 +333,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         omega_hat : double
             scalar representing accuracy of model (Inverse variance of noise).
         """
-        
+
         mu_x = np.mean(np.array(self.x_samples), axis=0)
         # atleast_2d: np.cov returns a 0-d array for n=1, keep (n,n) shape
         sigma_x = np.atleast_2d(np.cov(np.array(self.x_samples), ddof=1, rowvar=False))
@@ -347,7 +353,7 @@ class GibbsLinearBayesian(LinearBayesianModel):
         omega_samples : list(double)
             estimated samples of omega.
         """
-        
+
         return self.x_samples, self.omega_samples
 
 

@@ -30,7 +30,7 @@ def generateGroundTruth(rng: np.random.Generator, shape_M: tuple[int, int], posi
     V = np.eye(shape_M[1]) * 1e-1
     x_true = rng.multivariate_normal([10 for _ in range(shape_M[1])], np.linalg.inv(V))
     if positive:
-        x_true[x_true < 0] = 0 
+        x_true[x_true < 0] = 0
     return x_true, rng
 
 
@@ -83,10 +83,10 @@ def generateMeasurements(rng: np.random.Generator, x_true: np.ndarray, M: np.nda
     """
 
     yTrue = M @ x_true
-    
+
     if noise_var == 0:
         return yTrue, rng
-    
+
     output_y = (yTrue + rng.normal(loc=0, scale=np.sqrt(noise_var), size=yTrue.shape[0]).reshape(-1))
     return output_y, rng
 
@@ -126,7 +126,7 @@ def generateData(shape_M: tuple[int, int] = (200,36), seed: int = 5641891, noise
 
     # init RNG with given seed
     rng = np.random.default_rng(seed=seed)
-    
+
     # generate x_true
     x_true, rng = generateGroundTruth(rng, shape_M, positive)
 
@@ -170,7 +170,7 @@ def generateBiasedSRS(rng: np.random.Generator, shape_M: tuple[int, int]) -> tup
     M1 = 10 * rng.random(shape_M)
     M2 = 10 * rng.random(shape_M)
     M3 = 10 * rng.random(shape_M)
-    
+
     return M, M1, M2, M3, rng
 
 
@@ -224,7 +224,7 @@ def generateBiasedData(H1: np.ndarray, H2: np.ndarray, H3: np.ndarray, shape_M: 
 
     # init RNG with given seed
     rng = np.random.default_rng(seed=seed)
-    
+
     # generate x_true
     x_true, rng = generateGroundTruth(rng, shape_M, positive)
 

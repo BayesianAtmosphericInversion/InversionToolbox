@@ -12,10 +12,10 @@ class ElasticBilinearModel(BayesianBilinear):
     """
     Implementation of a bilinear model utilizing bias correction
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2021.127776
-    
+
     Uses 3 correctional matricies (h,v,t) and general lower diagonal L matricies to correct for them.
     """
-    
+
     def __init__(self, model_inner: BayesianModelUserInterface,
                  iter_count: int = 100, reduced_iter_count_IM: int | None = 10, correct_positivity_sigma: bool = False,
                  generate_history: bool = True,
@@ -32,9 +32,9 @@ class ElasticBilinearModel(BayesianBilinear):
         """
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
-        
+
         **kwargs are then passed into the innerModel after first iter
-        As such, they must be compatible with the init of the 
+        As such, they must be compatible with the init of the
 
         Parameters
         ----------
@@ -128,30 +128,46 @@ class ElasticBilinearModel(BayesianBilinear):
                 "'warn', 'silent', 'off'."
             )
         self._covariance_clip_mode = covariance_clip_mode
-        
+
         # Prior values
         self.theta_0 = theta_0
         self.rho_0 = rho_0
-        
+
         self.kappa_h_0 = kappa_h_0
         self.nu_h_0 = nu_h_0
         self.zeta_h_0 = zeta_h_0
         self.eta_h_0 = eta_h_0
-        
+
         self.kappa_v_0 = kappa_v_0
         self.nu_v_0 = nu_v_0
         self.zeta_v_0 = zeta_v_0
         self.eta_v_0 = eta_v_0
-        
+
         self.kappa_t_0 = kappa_t_0
         self.nu_t_0 = nu_t_0
         self.zeta_t_0 = zeta_t_0
         self.eta_t_0 = eta_t_0
-        
+
         self.l_0 = l_0
         self.index_L = index_L
         self.range_interval_constant = range_interval_constant
-        
+
+        # Topology used in fit (index_L, or the default) and its active-row structure
+        # (set in _init_update, requires the number of measurements p)
+        self.index_L_in = None
+        self._index_L_with_diag = None
+        self.active_rows_indexes_with_diag = None
+        self.active_rows_indexes = None
+        self.active_rows_indexes_relative = None
+
+        # Estimates per correction axis h, v, t (set in _init_update and the H updates)
+        self.sigma_h_hat, self.sigma_v_hat, self.sigma_t_hat = None, None, None
+        self.hhhh_hat, self.hvhv_hat, self.htht_hat = None, None, None
+        self.Lh_hat, self.Lv_hat, self.Lt_hat = None, None, None
+        self.arr_sigma_Lh_j_hat, self.arr_sigma_Lv_j_hat, self.arr_sigma_Lt_j_hat = None, None, None
+        self.LhWhLhT_hat, self.LvWvLvT_hat, self.LtWtLtT_hat = None, None, None
+        self.psih_hat, self.psiv_hat, self.psit_hat = None, None, None
+
 
     def _generate_default_L(self) -> np.ndarray:
         """
@@ -227,7 +243,7 @@ class ElasticBilinearModel(BayesianBilinear):
 
         # Init basic update
         super()._init_update(y, M, Mh, Mv, Mt)
-        
+
         # Init L
         if self.index_L is None:
             index_L_in = self._generate_default_L()
@@ -240,11 +256,11 @@ class ElasticBilinearModel(BayesianBilinear):
         self.HhMh_hat = np.zeros_like(Mh)
         self.HvMv_hat = np.zeros_like(Mv)
         self.HtMt_hat = np.zeros_like(Mt)
-        
+
         self.bias_corr = (np.zeros(self.p),
                           np.zeros(self.p),
                           np.zeros(self.p))
-        
+
         self.Lh_hat = np.eye(self.p) + index_L_in.copy() * self.l_0
         self.Lv_hat = np.eye(self.p) + index_L_in.copy() * self.l_0
         self.Lt_hat = np.eye(self.p) + index_L_in.copy() * self.l_0
@@ -255,11 +271,11 @@ class ElasticBilinearModel(BayesianBilinear):
         # Precompute active rows for each col of index_L
         # Used for correct calculation of Wh, LhWhLhT, etc.
         self.active_rows_indexes_with_diag, self.active_rows_indexes, self.active_rows_indexes_relative = model_utils.precomputeActiveIndexes(self._index_L_with_diag)
-        
+
         self.LhWhLhT_hat = self.Lh_hat @ self.Lh_hat.T
         self.LvWvLvT_hat = self.Lv_hat @ self.Lv_hat.T
         self.LtWtLtT_hat = self.Lt_hat @ self.Lt_hat.T
-        
+
         # arr_sigma_Lh_j[col] stores sigma of Lh[col:,col]
         self.arr_sigma_Lh_j_hat = [np.zeros((len(self.active_rows_indexes_with_diag[col]), len(self.active_rows_indexes_with_diag[col])))
                                  for col in range(self.p - 1)]
@@ -267,7 +283,7 @@ class ElasticBilinearModel(BayesianBilinear):
                                  for col in range(self.p - 1)]
         self.arr_sigma_Lt_j_hat = [np.zeros((len(self.active_rows_indexes_with_diag[col]), len(self.active_rows_indexes_with_diag[col])))
                                  for col in range(self.p - 1)]
-        
+
         self.psih_hat = 1.0 * self.index_L_in.copy()
         self.psiv_hat = 1.0 * self.index_L_in.copy()
         self.psit_hat = 1.0 * self.index_L_in.copy()
@@ -323,7 +339,7 @@ class ElasticBilinearModel(BayesianBilinear):
         # update omega
         self._update_omega()
         order = [0,1,2]
-        
+
         for val in order:
             if val == 0:
                 # update Hh
@@ -334,10 +350,10 @@ class ElasticBilinearModel(BayesianBilinear):
             if val == 2:
                 # update Ht
                 self._update_Ht()
-        
+
         # update Mtilde
         self._update_Mtilde()
-        
+
         # save used bias corrections and prep new ones
         self.bias_corr = (self.hh_hat.reshape(-1),
                              self.hv_hat.reshape(-1),
@@ -347,7 +363,7 @@ class ElasticBilinearModel(BayesianBilinear):
     def _update_Mtilde(self) -> None:
         # First moment
         self.M_tilde = self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat
-        
+
         # Second moment
         self.MTM_tilde  = self.M.T @ (self.M + self.HhMh_hat + self.HvMv_hat + self.HtMt_hat)
         self.MTM_tilde += self.HhMh_hat.T @ (self.M + self.HvMv_hat + self.HtMt_hat)
@@ -398,7 +414,7 @@ class ElasticBilinearModel(BayesianBilinear):
             - np.sum(HM1 * MxxT, axis=1)\
             - np.sum(HM2 * MxxT, axis=1)\
             )
-        
+
         # take tN(mu, sigma, -range, +range)
         h_mu_hat, h_mu_SM_prep_hat = model_utils.translateMomentsNormalToTruncatedNormalVector(mu_H.reshape(-1), np.diag(sigma_H),
                                                                              -self.range_interval_constant, self.range_interval_constant)
@@ -406,11 +422,11 @@ class ElasticBilinearModel(BayesianBilinear):
         h_mu_hat = h_mu_hat.reshape(-1,1)
         h_var_hat = h_mu_SM_prep_hat.reshape(-1,1) - h_mu_hat**2
         h_SM_hat = h_mu_hat @ h_mu_hat.T + np.diag(h_var_hat.reshape(-1))
-        
+
         # Correct for sigma
         if self._correct_positivity_sigma:
             h_SM_hat = model_utils.positivitySigmaCorrection(h_mu_hat, np.diag(h_var_hat.reshape(-1)), sigma_H)
-        
+
         return h_mu_hat, h_var_hat, h_SM_hat
 
 
@@ -418,17 +434,17 @@ class ElasticBilinearModel(BayesianBilinear):
                  arr_sigma_L_j_hat: list[np.ndarray]) -> np.ndarray:
         kappa = kappa_0 + 0.5 * np.ones(self.p)
         nu = np.ones(self.p)
-        
+
         for j in range(self.p - 1):
             # # Unoptimized more readable version
             # nu_j = L_hat[j:, j] @ h_SM_hat[j:, j:] @ L_hat[j:, j]
-            
+
             # off_rows  = self.active_rows_indexes[j]
             # if len(off_rows) > 0:
                 # local_off = off_rows - j # local in [0, p-j)
                 # nu_j += np.sum(arr_sigma_L_j_hat[j][1:,1:] * h_SM_hat[j:, j:][np.ix_(local_off, local_off)])
             # nu[j] = nu_j
-            
+
             # Optimized used version
             rows = self.active_rows_indexes_with_diag[j]
             L_j_active  = L_hat[rows, j]
@@ -438,13 +454,13 @@ class ElasticBilinearModel(BayesianBilinear):
             off_rows = self.active_rows_indexes[j]
             if len(off_rows) > 0:
                 nu_j += np.sum(arr_sigma_L_j_hat[j][1:, 1:] * h_SM_active[1:, 1:])
-            
+
             nu[j] = nu_j
-        
+
         # Last element: no sigma uncertainty
         j = self.p - 1
         nu[j] = L_hat[j, j] ** 2 * h_SM_hat[j, j]
-        
+
         nu = nu_0 + 0.5 * nu
         W_hat = np.diag(kappa / nu)
         return W_hat
@@ -457,15 +473,15 @@ class ElasticBilinearModel(BayesianBilinear):
             rows = self.active_rows_indexes_with_diag[col]
             off_rows = self.active_rows_indexes[col]
             k = len(rows)
-            
+
             # skip cols without active index in index_L
             if k == 1:
                 continue
-            
+
             # prep tmp values
             h_SM_active = h_SM_hat[np.ix_(rows, rows)][1:, 1:]
             psi_diag = np.diag(psi_hat[rows[1:], col])
-            
+
             # update L
             # update sigma_L
             L_sigma_j_hat = np.zeros((k, k))
@@ -483,19 +499,19 @@ class ElasticBilinearModel(BayesianBilinear):
             # calculate second moment of L_j efficiently
             diag_LLT = L_hat[col:, col] ** 2
             diag_LLT[off_rows - col] += np.diag(L_sigma_j_hat[1:, 1:])
-            
+
             zetaj = zeta_0 + 0.5 * np.ones(self.p - col)
             etaj  = eta_0  + 0.5 * (
                 diag_LLT
                 - 2.0 * self.l_0 * L_hat[col:, col]
                 + self.l_0 ** 2
             )
-            
+
             # save values
             psi_hat[off_rows, col] = (
                 zetaj[off_rows - col] / etaj[off_rows - col]
             ) * self._index_L_with_diag[off_rows, col]
-        
+
         # Calculate temporary matrix tmp_LWLT_hat
         tmp_LWLT_hat = np.zeros((self.p, self.p))
         for j in range(self.p - 1):
@@ -503,9 +519,9 @@ class ElasticBilinearModel(BayesianBilinear):
             if len(rows) < 2:
                 continue
             tmp_LWLT_hat[np.ix_(rows, rows)] += W_hat[j, j] * arr_sigma_L_j[j]
-        
+
         LWLT_hat = L_hat @ W_hat @ L_hat.T + tmp_LWLT_hat
-        
+
         return L_hat, arr_sigma_L_j, LWLT_hat, psi_hat
 
 
@@ -517,15 +533,15 @@ class ElasticBilinearModel(BayesianBilinear):
                                                           list[np.ndarray], np.ndarray, np.ndarray]:
         # update h
         h_mu_hat, h_var_hat, h_SM_hat = self._update_h(M_matching, HM1, HM2, LWLT_matching)
-        
+
         # update W
         W_hat = self._update_W(kappa_matching_0, nu_matching_0,
                              h_SM_hat, L_matching, arr_sigma_L_matching_j)
-        
+
         # update L+psi
         L_hat, arr_sigma_L_j, LWLT_hat, psi_hat = self._update_LPsi(zeta_matching_0, eta_matching_0,
                                                                 h_SM_hat, W_hat, L_matching, arr_sigma_L_matching_j, psi_matching_hat)
-        
+
         return h_mu_hat, h_var_hat, h_SM_hat, L_hat, arr_sigma_L_j, LWLT_hat, psi_hat
 
 
@@ -542,7 +558,7 @@ class ElasticBilinearModel(BayesianBilinear):
         """
         Update history
         """
-        
+
         # Default implementation tracks: x_hat + omega_hat
         self.history["x_hat"].append(self.x_hat.reshape(-1))
         self.history["omega_hat"].append(self.omega_hat)

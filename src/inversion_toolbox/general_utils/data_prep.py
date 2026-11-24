@@ -33,15 +33,15 @@ def scaleDataVB(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[
     scalingFactor = np.max(y_in)
     if scalingFactor == 0:
         raise ValueError("y_in passed was full of 0s")
-    
+
     y = y_in / scalingFactor
     M = M_in / scalingFactor
-    
+
     # Scale other passed args
     args = list(args)
     for i in range(len(args)):
         args[i] = args[i] / scalingFactor
-    
+
     return y, M, *args
 
 def getScalingFactorVB(y_in: np.ndarray) -> float:
@@ -62,7 +62,7 @@ def getScalingFactorVB(y_in: np.ndarray) -> float:
     scalingFactor = np.max(y_in)
     if scalingFactor == 0:
         raise ValueError("y_in passed was full of 0s")
-    
+
     return scalingFactor
 
 # ---
@@ -91,23 +91,23 @@ def scaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tup
     """
 
     scalingFactor = 0
-    
+
     for col in range(M_in.shape[1]):
         dotProduct = np.dot(M_in[:,col],M_in[:,col])
         if scalingFactor < dotProduct:
             scalingFactor = dotProduct
-    
+
     if scalingFactor == 0:
         raise ValueError("M_in passed was full of 0s")
-    
+
     y = y_in / np.sqrt(scalingFactor)
     M = M_in / np.sqrt(scalingFactor)
-    
+
     # Scale other passed args
     args = list(args)
     for i in range(len(args)):
         args[i] = args[i] / np.sqrt(scalingFactor)
-    
+
     return y, M, *args
 
 

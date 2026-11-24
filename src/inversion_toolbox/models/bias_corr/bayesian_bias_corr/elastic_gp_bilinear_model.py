@@ -100,6 +100,21 @@ class ElasticGPBilinearModel(BayesianBilinear):
         self._convergence_maxh = [None] * self._iter_check_history
         self._convergence_mse = [None] * self._iter_check_history
 
+        # Measurement coordinates and grid spacing passed to fit()
+        self._train_coordinates = None
+        self._shvt = None
+        self.shvt = None
+        # Scaled coordinates, distances and GP prior covariances (set in _init_update)
+        self.hv_scaler = None
+        self.time_scaler = None
+        self.train_X = None
+        self.dist_mat = None
+        self.expHalfNegDistmat = None
+        self.mask = None
+        self.Kh, self.Kv, self.Kt = None, None, None
+        # Diagonals of the second moments of the corrections (set in the H updates)
+        self.diag_hhhh_hat, self.diag_hvhv_hat, self.diag_htht_hat = None, None, None
+
 
     def _reset_convergence_state(self) -> None:
         """
@@ -164,8 +179,8 @@ class ElasticGPBilinearModel(BayesianBilinear):
         ValueError
             Raised if _train_coordinates does not have 4 columns.
             Raised if any time interval in _train_coordinates is a point interval (end <= start).
-            
-            
+
+
         Parameters
         ----------
         y : np.array, (p,)
@@ -445,7 +460,7 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         # update omega
         self._update_omega()
-        
+
         # update Hh
         self._update_Hh()
         # update Hv
@@ -760,7 +775,7 @@ class ElasticGPBilinearModel(BayesianBilinear):
         # as np.argpartition does not guarantee order matches -> sort indexes by values
         flat_idx = flat_idx[np.argsort(np.abs(bias_corr_mat).ravel()[flat_idx])[::-1]]
 
-        
+
         rows, cols = np.unravel_index(flat_idx, bias_corr_mat.shape)
 
         coords_original = self.hv_scaler.inverse_transform(self.train_X[mask, 0:2])

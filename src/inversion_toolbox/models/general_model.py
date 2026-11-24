@@ -204,7 +204,7 @@ class LinearBayesianModel(BayesianModelUserInterface):
     they live in the model families (VBLinearBayesian, GibbsLinearBayesian) and
     in the models that do not follow either family (TrueReleaseModel).
     """
-    
+
     def __init__(self, iter_count: int = 100,
                  positivity: bool = False,
                  x_0: np.ndarray | None = None,
@@ -266,6 +266,8 @@ class LinearBayesianModel(BayesianModelUserInterface):
         # Preparation of y,M (init in _init_update)
         self.y = None
         self.M = None
+        # Number of measurements p and of source elements n (init in _init_update)
+        self.p, self.n = None, None
         # Also prepare MTM and omega_hat for compatibility with bilinear
         self.MTM = None
         self.omega_hat = None
@@ -325,7 +327,7 @@ class LinearBayesianModel(BayesianModelUserInterface):
         self.MTM = MTM
         if self.MTM is None:
             self.MTM = self.M.T @ self.M
-        
+
         self.omega_hat = omega_hat
         if self.omega_hat is None:
             self.omega_hat = 1/np.ndarray.max(self.MTM)

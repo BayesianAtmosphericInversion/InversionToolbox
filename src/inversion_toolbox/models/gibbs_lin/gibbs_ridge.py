@@ -7,11 +7,11 @@ class GibbsRidge(GibbsLinearBayesian):
     """
     Bayesian Ridge Regression Model - Gibbs sampling
     Presented in (DOI): https://doi.org/10.48550/arXiv.1706.06908
-    
+
     Uses scalar v to create v*I matrix.
     This corresponds to the ARD prior, creating ridge regression.
     """
-    
+
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
                  positivity: bool = False,
                  x_0: np.ndarray | None = None,
@@ -84,11 +84,14 @@ class GibbsRidge(GibbsLinearBayesian):
                      seed=seed,
                      theta_0 = theta_0, rho_0 = rho_0,
                      show_progress = show_progress)
-        
+
         # Prior values
         self.alpha_0 = alpha_0
         self.beta_0 = beta_0
         self.v_0 = v_0
+
+        # Current sample of V (set in _init_update, which requires M, and resampled during fit)
+        self.V_hat = None
 
 
     def _init_update(self, y: np.ndarray, M: np.ndarray) -> None:
@@ -126,7 +129,7 @@ class GibbsRidge(GibbsLinearBayesian):
         """
         Method that updates V
         """
-        
+
         # update V
         alpha = self.alpha_0 + self.n/2
         beta = self.beta_0 + 1/2 * np.dot(self.x_hat.reshape(-1), self.x_hat.reshape(-1))
@@ -138,13 +141,13 @@ class GibbsRidge(GibbsLinearBayesian):
     def _update_x(self) -> None:
         """
         Method that updates x
-        
+
         As a result, updates x_hat
         """
-        
+
         # Prep vector to save results to
         mu_x = np.zeros((self.n, 1))
-        
+
         # Update each element of x
         for j in range(self.n):
             if j == 0:
@@ -156,25 +159,25 @@ class GibbsRidge(GibbsLinearBayesian):
                 yRemainder = yRemainder\
                     + (self.M[:,j] * (self.x_hat[j,0])).reshape(-1,1)\
                     - (self.M[:,j-1] * (mu_x[j-1,0])).reshape(-1,1)
-            
+
             # For numerical stability
             if np.dot(self.M[:,j],self.M[:,j]) <= 1e-20:
                 mu_x[j,0] = self.x_hat[j,0]
                 continue
-            
+
             # Calculate sigma for given x
             sigma_x_j = 1/(self.omega_hat * np.dot(self.M[:,j],self.M[:,j]) + self.V_hat[j,j])
             if self.omega_hat == 0:
                 sigma_x_j = 0
-            
+
             # In case sigma is 0, just return
             if sigma_x_j == 0:
                 mu_x[j,0] = self.x_hat[j,0]
                 continue
-            
+
             # Calculate mu x
             mu_x_j = sigma_x_j * (self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j]))
-                
+
             # Sample either from tN or N
             if self._positivity:
                 sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j), rng=self._rng)
