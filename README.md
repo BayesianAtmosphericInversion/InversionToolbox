@@ -26,7 +26,7 @@ All models follow scikit-like structure. Supposing measurements are `y` and SRS-
 	- Bias-corr requires additional SRS-matricies in fit, check docstring for description
 	- By-default, models check convergence by rate of change of `x_hat`, `V_hat` and `omega_hat`.
 - Get results via fitted values `mu_x, sigma_x, omega_hat = my_model.getFittedValues()`
-- Get prediction `yPredict, yStd = my_model.predict(M)`
+- Get prediction `yPredict = my_model.predict(M)`
 - Run visualisations from `general_utils.viz_tools`
 
 You may also check out our walkthrough notebooks ran on synthetic data or our walkthrough notebooks ran on ETEX dataset.

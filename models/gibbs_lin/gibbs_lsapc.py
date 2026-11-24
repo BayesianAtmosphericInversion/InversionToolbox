@@ -137,7 +137,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
             + (1/2) * np.sum(np.power((self.M @ self.x_hat)-self.y,2))
 
         # 1/rho = rate into shape
-        self.omega_hat = np.random.gamma(theta, 1/rho)
+        self.omega_hat = self._rng.gamma(theta, 1/rho)
 
 
     def _update_V(self) -> None:
@@ -156,7 +156,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
                 beta_j += 1/2 * LTxxTL_diag[j]
             
             # 1/beta_j = rate into shape
-            self.V_hat[j,j] = np.random.gamma(alpha_j,1/beta_j)
+            self.V_hat[j,j] = self._rng.gamma(alpha_j,1/beta_j)
 
 
     def _update_L_psi(self) -> None:
@@ -167,13 +167,13 @@ class GibbsLSAPC(GibbsLinearBayesian):
             # update l_j
             sigma_Lj = 1/(self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j+1,0] + self.psi_hat[j])
             mu_Lj = sigma_Lj * (-self.V_hat[j,j] * self.x_hat[j+1,0]* self.x_hat[j,0] + self.l_0 * self.psi_hat[j])
-            self.L_hat[j+1,j] = np.random.normal(mu_Lj, np.sqrt(sigma_Lj))
+            self.L_hat[j+1,j] = self._rng.normal(mu_Lj, np.sqrt(sigma_Lj))
             
             # update psi_j
             zeta_j = self.zeta_0 + 1/2
             
             nu_j = self.nu_0 + 1/2 * (self.L_hat[j+1,j] - self.l_0) * (self.L_hat[j+1,j] - self.l_0)
-            self.psi_hat[j] = np.random.gamma(zeta_j,1/nu_j)
+            self.psi_hat[j] = self._rng.gamma(zeta_j,1/nu_j)
 
 
     def _update_x(self) -> None:
@@ -232,9 +232,9 @@ class GibbsLSAPC(GibbsLinearBayesian):
 
             # Sample either from tN or N
             if self._positivity:
-                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j), rng=self._rng)
             else:
-                sampled_x = np.random.normal(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = self._rng.normal(mu_x_j, np.sqrt(sigma_x_j))
             mu_x[j,0] = sampled_x
         self.x_hat = mu_x
 
@@ -254,7 +254,7 @@ class GibbsLSAPC(GibbsLinearBayesian):
                 beta_j += 1/2 * LTdeltaXSq_diag[j]
 
             # 1/beta_j = rate into shape
-            self.V_hat[j,j] = np.random.gamma(alpha_j,1/beta_j)
+            self.V_hat[j,j] = self._rng.gamma(alpha_j,1/beta_j)
 
 
     def _update_L_psi_x0(self) -> None:
@@ -268,13 +268,13 @@ class GibbsLSAPC(GibbsLinearBayesian):
             # update l_j
             sigma_Lj = 1/(self.V_hat[j,j] * delta_x[j+1,0]* delta_x[j+1,0] + self.psi_hat[j])
             mu_Lj = sigma_Lj * (-self.V_hat[j,j] * delta_x[j+1,0] * delta_x[j,0] + self.l_0 * self.psi_hat[j])
-            self.L_hat[j+1,j] = np.random.normal(mu_Lj, np.sqrt(sigma_Lj))
+            self.L_hat[j+1,j] = self._rng.normal(mu_Lj, np.sqrt(sigma_Lj))
 
             # update psi_j
             zeta_j = self.zeta_0 + 1/2
 
             nu_j = self.nu_0 + 1/2 * (self.L_hat[j+1,j] - self.l_0) * (self.L_hat[j+1,j] - self.l_0)
-            self.psi_hat[j] = np.random.gamma(zeta_j,1/nu_j)
+            self.psi_hat[j] = self._rng.gamma(zeta_j,1/nu_j)
 
 
     def _update_x_x0(self) -> None:
@@ -337,9 +337,9 @@ class GibbsLSAPC(GibbsLinearBayesian):
 
             # Sample either from tN or N
             if self._positivity:
-                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j), rng=self._rng)
             else:
-                sampled_x = np.random.normal(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = self._rng.normal(mu_x_j, np.sqrt(sigma_x_j))
             mu_x[j,0] = sampled_x
         self.x_hat = mu_x
 

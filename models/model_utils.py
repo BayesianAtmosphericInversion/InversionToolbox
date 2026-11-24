@@ -335,7 +335,8 @@ def calculateBounds(a: float, b: float, loc: float, scale: float) -> tuple[float
     return aOut,bOut
 
 
-def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf) -> float:
+def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf,
+                      rng: np.random.Generator | None = None) -> float:
     """
     Sample from tN(mu, sd, [a,b]) using scipy.
     Takes raw bounds and recalculates to match scipy.
@@ -351,16 +352,19 @@ def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf) -> 
         lower bound of tN. Default 0.
     b : double
         upper bound of tN. Default np.inf.
+    rng : np.random.Generator or None, optional
+        Generator to draw the sample from.
+        The default is None (numpy's global RNG).
 
     Returns
     -------
     sampleTN : double
         sample from scipy's truncnorm tN(mu, sd, [a, b]).
     """
-    
+
     a,b = calculateBounds(a,b,mu,sd)
-    
-    sampleTN = truncnorm.rvs(a,b,mu,sd)
+
+    sampleTN = truncnorm.rvs(a,b,mu,sd, random_state=rng)
     
     return sampleTN
 

@@ -281,7 +281,6 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
                 # Either iter_count was too small to fill the check window, or
                 # early_stop_flag broke out of the loop before it filled: skip rather
                 # than compare against a not-fully-populated window.
-                warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
                     f"Skipping convergence check: only {self._convergence_hist_calls} of "
                     f"{self._iter_check_history} check-window iterations ran this fit() call "
@@ -332,7 +331,6 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
         converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
 
-        warnings.simplefilter("always", ConvergenceWarning)
         if not converged_x:
             warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
 

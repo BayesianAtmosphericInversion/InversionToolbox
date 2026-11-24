@@ -341,9 +341,6 @@ class OptimisationBilinear(BilinearModelUserInterface):
         converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
         converged_h = self._convergence_h_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_h_prev, 1)
 
-        # To force visibilty of warning
-        warnings.simplefilter("always", ConvergenceWarning)
-
         if not converged_x:
             warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
         if not converged_h:

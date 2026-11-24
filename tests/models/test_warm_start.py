@@ -72,8 +72,6 @@ def test_optimisation_warm_start_keeps_x_and_lambda(smooth_sparse_data):
     assert np.linalg.norm(model.x_hat) > 0.5 * np.linalg.norm(x_before)
 
 
-# NOTE: left failing on purpose (agreed): a model that was never fitted currently fails
-# with an AttributeError deep inside fit(); the desired behaviour is a clear ValueError.
 @pytest.mark.parametrize("name", ["Ridge", "GibbsSparse", "PAMILTSource"])
 def test_warm_start_on_never_fitted_model_raises_clear_error(name, request):
     y, M, _ = request.getfixturevalue(PRIOR_DATA[name])

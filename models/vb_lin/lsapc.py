@@ -230,15 +230,17 @@ class LSAPC(VBLinearBayesian):
         # save results
         self.x_hat = mu_x
         self.xxT_hat = self.sigma_x_hat + mu_x @ mu_x.T
-        # E[(x - x_0)(x - x_0)^T]
-        self._delta_xxT_hat = (self.xxT_hat - self._x_0 @ self.x_hat.T
-                        - self.x_hat @ self._x_0.T + self._x_0 @ self._x_0.T)
 
 
     def _update_V_x0(self) -> None:
         """
         Method that updates V, using the passed prior guess x_0.
         """
+
+        # E[(x - x_0)(x - x_0)^T] -- computed here (not in _update_x_x0) so that it uses
+        # the moments of x after the positivity truncation; also used by _update_L_psi_x0
+        self._delta_xxT_hat = (self.xxT_hat - self._x_0 @ self.x_hat.T
+                        - self.x_hat @ self._x_0.T + self._x_0 @ self._x_0.T)
 
         tmpPrep = np.zeros((self.n, self.n))
         tmpPrep[:self.n-1,:self.n-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self._delta_xxT_hat[1:,1:]))

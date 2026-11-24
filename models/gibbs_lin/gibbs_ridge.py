@@ -119,7 +119,7 @@ class GibbsRidge(GibbsLinearBayesian):
             + (1/2) * np.sum(np.power((self.M @ self.x_hat)-self.y,2))
 
         # 1/rho = rate into shape
-        self.omega_hat = np.random.gamma(theta, 1/rho)
+        self.omega_hat = self._rng.gamma(theta, 1/rho)
 
 
     def _update_V(self) -> None:
@@ -132,7 +132,7 @@ class GibbsRidge(GibbsLinearBayesian):
         beta = self.beta_0 + 1/2 * np.dot(self.x_hat.reshape(-1), self.x_hat.reshape(-1))
 
         # 1/beta = rate into shape
-        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.n)
+        self.V_hat = self._rng.gamma(alpha,1/beta) * np.eye(self.n)
 
 
     def _update_x(self) -> None:
@@ -173,13 +173,13 @@ class GibbsRidge(GibbsLinearBayesian):
                 continue
             
             # Calculate mu x
-            mu_x_j = sigma_x_j * self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j])
+            mu_x_j = sigma_x_j * (self.omega_hat * np.dot(yRemainder[:,0], self.M[:,j]))
                 
             # Sample either from tN or N
             if self._positivity:
-                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j), rng=self._rng)
             else:
-                sampled_x = np.random.normal(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = self._rng.normal(mu_x_j, np.sqrt(sigma_x_j))
             mu_x[j,0] = sampled_x
         self.x_hat = mu_x
 
@@ -194,7 +194,7 @@ class GibbsRidge(GibbsLinearBayesian):
         beta = self.beta_0 + 1/2 * np.dot((self.x_hat - self._x_0).reshape(-1), (self.x_hat - self._x_0).reshape(-1))
 
         # 1/beta = rate into shape
-        self.V_hat = np.random.gamma(alpha,1/beta) * np.eye(self.n)
+        self.V_hat = self._rng.gamma(alpha,1/beta) * np.eye(self.n)
 
 
     def _update_x_x0(self) -> None:
@@ -239,8 +239,8 @@ class GibbsRidge(GibbsLinearBayesian):
 
             # Sample either from tN or N
             if self._positivity:
-                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = truncnormSampling(mu_x_j, np.sqrt(sigma_x_j), rng=self._rng)
             else:
-                sampled_x = np.random.normal(mu_x_j, np.sqrt(sigma_x_j))
+                sampled_x = self._rng.normal(mu_x_j, np.sqrt(sigma_x_j))
             mu_x[j,0] = sampled_x
         self.x_hat = mu_x

@@ -14,6 +14,12 @@ class ConvergenceWarning(UserWarning):
     pass
 
 
+# Show every ConvergenceWarning by default (not only once per code location).
+# Appended (append=True) to the end of the filter list, so any filter the user sets
+# (e.g. warnings.filterwarnings("ignore", category=ConvergenceWarning)) still takes precedence.
+warnings.filterwarnings("always", category=ConvergenceWarning, append=True)
+
+
 class BayesianModelUserInterface(ModelUserInterface, ABC):
     """
     Abstract class that contains the Bayesian-model programmer-interface.
@@ -370,9 +376,6 @@ class LinearBayesianModel(BayesianModelUserInterface):
         converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
         converged_omega = self._convergence_omega_movement <= self._allowed_deviance * abs(self._convergence_omega_prev)
         converged_V = self._convergence_V_movement <= self._allowed_deviance * np.mean(np.abs(self._convergence_V_prev))
-
-        # To force visibilty of warning
-        warnings.simplefilter("always", ConvergenceWarning)
 
         if not converged_x:
             warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)

@@ -89,6 +89,8 @@ class GibbsLinearBayesian(LinearBayesianModel):
         # Save warmup
         self.warmup = warmup
         self.seed = seed
+        # Model's own random generator (created from seed in fit), keeps numpy's global RNG untouched
+        self._rng = None
 
         if iter_count <= warmup:
             raise ValueError("iter_count must be strictly larger than warmup")
@@ -141,9 +143,9 @@ class GibbsLinearBayesian(LinearBayesianModel):
             self.x_samples = []
             self.omega_samples = []
             
-            # Set random seed if not None
-            if self.seed is not None:
-                np.random.seed(self.seed)
+            # New generator from seed (seed=None -> fresh, unpredictable state)
+            # A warm start (skip_standard_init=True) keeps the generator and continues its stream
+            self._rng = np.random.default_rng(self.seed)
         else:
             # Init inside bilinear model
             
@@ -226,7 +228,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
                 # Not enough post-warmup iterations this call to fill the convergence-check
                 # window: skip rather than compare against unset (None) history slots or
                 # silently report convergence with no evidence for it.
-                warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
                     f"Skipping convergence check: iter_count - warmup ({self._iter_count - self.warmup}) "
                     f"is smaller than convergence_limit_iter ({self._iter_check_history}), so the "
@@ -444,12 +445,3 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         # Default unimplemented - implemented in child classes
         pass
-
-
-    def _update_custom(self) -> None:
-        """
-        Additional custom updates can be inserted here.
-        This method can be used by custom models for custom updates.
-        """
-
-        return

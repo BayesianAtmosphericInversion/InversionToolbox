@@ -197,7 +197,6 @@ class VBLinearBayesian(LinearBayesianModel):
                 # Not enough iterations this call to fill the convergence-check window:
                 # skip rather than compare against unset (None) history slots or silently
                 # report convergence with no evidence for it.
-                warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
                     f"Skipping convergence check: iter_count ({self._iter_count}) is smaller than "
                     f"convergence_limit_iter ({self._iter_check_history}), so the check window "
@@ -329,12 +328,3 @@ class VBLinearBayesian(LinearBayesianModel):
         if self._convergence_V_prev is not None:
             self._convergence_V_movement += np.mean(np.abs(V_now - self._convergence_V_prev))
         self._convergence_V_prev = V_now.copy()
-
-
-    def _update_custom(self) -> None:
-        """
-        Additional custom updates can be inserted here.
-        This method can be used by custom models for custom updates.
-        """
-
-        return

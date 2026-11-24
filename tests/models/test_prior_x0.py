@@ -5,18 +5,23 @@ With x_0 = 0 the x_0-aware updates (_update_x_x0, _update_V_x0, _update_L_psi_x0
 reduce algebraically to the plain updates, so the fit must be identical to x_0=None.
 This checks the duplicated x_0 code paths of every Bayesian model. For Gibbs, the
 same seed gives the same random draws in the same order, so results match too.
+The same must hold with positivity=True, where the x_0-aware V/L updates have to use
+the moments of x after the positivity truncation, exactly as the plain updates do.
 """
 
 import numpy as np
 import pytest
 
 from conftest import noisy_problem
-from model_factories import VB_FACTORIES, GIBBS_FACTORIES, PRIOR_DATA
+from model_factories import VB_FACTORIES, GIBBS_FACTORIES, BAYESIAN_FACTORIES, PRIOR_DATA
 
 
 def assert_same_fit(model_a, model_b):
+    # exact equality: with x_0 = 0 every extra term of the x_0 updates is an exact +0.0 and the
+    # plain updates evaluate in the same order, so both fits must agree bit for bit
+    # (any tolerance would hide rounding differences that Gibbs sweeps can amplify)
     for a, b in zip(model_a.getFittedValues(), model_b.getFittedValues()):
-        np.testing.assert_allclose(a, b, rtol=1e-9, atol=1e-12)
+        np.testing.assert_array_equal(a, b)
 
 
 @pytest.mark.parametrize("name", VB_FACTORIES)
@@ -35,6 +40,18 @@ def test_gibbs_zero_prior_guess_matches_plain_fit(name, request):
     factory = GIBBS_FACTORIES[name]
     plain = factory(flag_check_convergence=False, seed=3).fit(y, M)
     with_x0 = factory(flag_check_convergence=False, seed=3, x_0=np.zeros(M.shape[1])).fit(y, M)
+
+    assert_same_fit(plain, with_x0)
+
+
+@pytest.mark.parametrize("name", BAYESIAN_FACTORIES)
+def test_zero_prior_guess_with_positivity_matches_plain_fit(name):
+    # source with negative entries, so the positivity truncation actually changes the moments
+    y, M, _ = noisy_problem(np.array([5.0, -3.0, 8.0, -1.0, 4.0, 2.0]), p=60)
+    factory = BAYESIAN_FACTORIES[name]
+    kw = {"positivity": True, "flag_check_convergence": False}
+    plain = factory(**kw).fit(y, M)
+    with_x0 = factory(**kw, x_0=np.zeros(M.shape[1])).fit(y, M)
 
     assert_same_fit(plain, with_x0)
 

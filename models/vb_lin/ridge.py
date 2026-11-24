@@ -138,9 +138,7 @@ class Ridge(VBLinearBayesian):
         alpha = self.alpha_0 + self.n/2
 
         # Calculate beta - it contains all beta_j from Sparse summed together
-        beta = self.beta_0
-        for j in range(self.n):
-            beta += 1/2 * self.xxT_hat[j, j]
+        beta = self.beta_0 + 1/2 * np.trace(self.xxT_hat)
 
         # Update entire V_hat
         self.V_hat = (alpha/beta) * np.eye(self.n)
@@ -172,9 +170,6 @@ class Ridge(VBLinearBayesian):
         # save results
         self.x_hat = mu_x
         self.xxT_hat = self.sigma_x_hat + mu_x @ mu_x.T
-        # E[(x - x_0)(x - x_0)^T]
-        self._delta_xxT_hat = (self.xxT_hat - self._x_0 @ self.x_hat.T
-                                - self.x_hat @ self._x_0.T + self._x_0 @ self._x_0.T)
 
 
     def _update_V_x0(self) -> None:
@@ -183,6 +178,11 @@ class Ridge(VBLinearBayesian):
 
         Note: in articles marked as Upsilon.
         """
+
+        # E[(x - x_0)(x - x_0)^T] -- computed here (not in _update_x_x0) so that it uses
+        # the moments of x after the positivity truncation
+        self._delta_xxT_hat = (self.xxT_hat - self._x_0 @ self.x_hat.T
+                                - self.x_hat @ self._x_0.T + self._x_0 @ self._x_0.T)
 
         alpha = self.alpha_0 + self.n/2
 

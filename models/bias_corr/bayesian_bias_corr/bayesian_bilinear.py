@@ -207,7 +207,6 @@ class BayesianBilinear(BilinearModelUserInterface):
                 # Not enough iterations this call to fill the convergence-check window:
                 # skip rather than compare against unset (None) history slots or silently
                 # report convergence with no evidence for it.
-                warnings.simplefilter("always", ConvergenceWarning)
                 warnings.warn(
                     f"Skipping convergence check: iter_count ({self._iter_count}) is smaller than "
                     f"convergence_limit_iter ({self._iter_check_history}), so the check window "
@@ -326,9 +325,6 @@ class BayesianBilinear(BilinearModelUserInterface):
         converged_Hh = self._convergence_Hh_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_Hh_prev, 1)
         converged_Hv = self._convergence_Hv_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_Hv_prev, 1)
         converged_Ht = self._convergence_Ht_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_Ht_prev, 1)
-
-        # To force visibilty of warning
-        warnings.simplefilter("always", ConvergenceWarning)
 
         if not converged_x:
             warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
