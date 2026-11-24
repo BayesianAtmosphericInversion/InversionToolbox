@@ -1,10 +1,14 @@
 # Tests README
 
-Run from the `InversionToolbox/` directory:
+Install the package with the test extra, then run from the repository root:
 
 ```bash
-python -m pytest tests
+pip install -e ".[test]"
+python -m pytest
 ```
+
+The tests import the installed `inversion_toolbox` package; pytest settings (`testpaths`, and `pythonpath = ["tests"]`
+so test modules can import `conftest` and `model_factories`) live in `pyproject.toml` under `[tool.pytest.ini_options]`.
 
 All synthetic data carry small Gaussian noise (1% of the signal RMS). Each model is tested on a
 source `x_true` that matches its prior: low-norm for Ridge, sparse for Sparse, and smooth + sparse
@@ -12,14 +16,13 @@ for LS-APC and PAMILT (see `PRIOR_DATA` in `model_factories.py`).
 
 ```
 tests/
-├── pytest.ini                      pytest settings
 ├── conftest.py                     shared data fixtures: prior-matched sources (low-norm, sparse,
 │                                   smooth + sparse), a generic dense problem, biased data for bias correction
 ├── model_factories.py              model constructors with small, quiet defaults; maps each model to its prior-matched data
 ├── test_shapes.py                  shape consistency of all fitted values, predictions, history and samples across
 │                                   every model and wrapper, incl. positivity, prior-guess and warm-start paths
 │
-├── utils/                          models/model_utils.py
+├── utils/                          src/inversion_toolbox/models/model_utils.py
 │   ├── test_truncated_normal.py    truncated-normal moments vs scipy, in the normal and both far-tail cases
 │   ├── test_tv_operators.py        gradFwd / gradAdj are exact adjoints; forward difference of known vectors
 │   └── test_gcv.py                 GCV function vs the textbook matrix formula; gcv() finds its minimum;
@@ -55,7 +58,7 @@ tests/
 │   └── test_pamilt_scaling.py      scale_factor maps x_hat to physical units in getFittedValues,
 │                                   history and predict (PAMILTSource and PAMILTCorrection)
 │
-└── general_utils/                  general_utils/
+└── general_utils/                  src/inversion_toolbox/general_utils/
     ├── test_data_prep.py           VB / Gibbs / PAMILT scaling, drop/restore zero columns, whitening,
     │                               lambdaGCVPAMILT
     └── test_load_flexpart.py       loadFlexpartSRS on a tiny synthetic FLEXPART file: time flip, grid snap,

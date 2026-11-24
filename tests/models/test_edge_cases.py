@@ -6,7 +6,7 @@ and underdetermined problems (p < n).
 import numpy as np
 import pytest
 
-from general_utils import data_generation_test_only as data_gen
+from inversion_toolbox.general_utils import data_generation_test_only as data_gen
 from model_factories import (make_ridge, make_sparse, make_lsapc, make_gibbs_sparse,
                              make_gibbs_lsapc, make_pamilt_source, VB_FACTORIES, PRIOR_DATA)
 

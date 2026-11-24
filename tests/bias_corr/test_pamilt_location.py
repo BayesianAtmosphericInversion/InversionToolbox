@@ -8,7 +8,7 @@ Checked through properties a robust location estimate must have.
 import numpy as np
 import pytest
 
-from models.bias_corr import PAMILTCorrection
+from inversion_toolbox.models.bias_corr import PAMILTCorrection
 
 location = PAMILTCorrection._unimcd_location
 

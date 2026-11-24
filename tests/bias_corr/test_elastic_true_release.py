@@ -8,8 +8,8 @@ end-to-end check of the outer loop, predict() and the fitted bias corrections.
 import numpy as np
 import pytest
 
-from models.bias_corr import ElasticBilinearModel
-from models.true_release_model import TrueReleaseModel
+from inversion_toolbox.models.bias_corr import ElasticBilinearModel
+from inversion_toolbox.models.true_release_model import TrueReleaseModel
 
 
 @pytest.fixture

@@ -11,7 +11,7 @@ computed directly with matrices:
 import numpy as np
 import pytest
 
-import models.model_utils as model_utils
+import inversion_toolbox.models.model_utils as model_utils
 
 
 def direct_gcv(A, b, lam):

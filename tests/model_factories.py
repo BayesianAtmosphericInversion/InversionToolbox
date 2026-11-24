@@ -5,9 +5,9 @@ Each factory takes keyword overrides, so a test can change one parameter while
 keeping small, quiet (no progress bar) defaults everywhere else.
 """
 
-from models.vb_lin import Ridge, Sparse, LSAPC
-from models.gibbs_lin import GibbsRidge, GibbsSparse, GibbsLSAPC
-from models.optimisation import PAMILTSource
+from inversion_toolbox.models.vb_lin import Ridge, Sparse, LSAPC
+from inversion_toolbox.models.gibbs_lin import GibbsRidge, GibbsSparse, GibbsLSAPC
+from inversion_toolbox.models.optimisation import PAMILTSource
 
 
 def make_ridge(**kw):

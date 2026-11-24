@@ -9,7 +9,7 @@ With M_tilde = M + diag(h_h) Mh + diag(h_v) Mv + diag(h_t) Mt:
 import numpy as np
 import pytest
 
-from models.bias_corr import ElasticBilinearModel, ElasticGPBilinearModel
+from inversion_toolbox.models.bias_corr import ElasticBilinearModel, ElasticGPBilinearModel
 
 
 P, N = 12, 5

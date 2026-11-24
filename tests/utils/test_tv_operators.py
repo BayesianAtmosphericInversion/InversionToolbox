@@ -8,7 +8,7 @@ PAMILTSource's TV gradient step relies on this.
 import numpy as np
 import pytest
 
-import models.model_utils as model_utils
+import inversion_toolbox.models.model_utils as model_utils
 
 
 @pytest.mark.parametrize("n", [1, 2, 10])

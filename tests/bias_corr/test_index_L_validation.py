@@ -6,8 +6,8 @@ lower-triangular 0/1 matrix (zeros on and above the diagonal).
 import numpy as np
 import pytest
 
-from models.bias_corr import ElasticBilinearModel
-from models.true_release_model import TrueReleaseModel
+from inversion_toolbox.models.bias_corr import ElasticBilinearModel
+from inversion_toolbox.models.true_release_model import TrueReleaseModel
 
 
 def fit_with_index_L(biased_data, index_L):

@@ -21,10 +21,10 @@ and warm start (skip_standard_init=True), and for all bias-correction wrappers.
 import numpy as np
 import pytest
 
-from general_utils import data_prep
+from inversion_toolbox.general_utils import data_prep
 from model_factories import ALL_FACTORIES, GIBBS_FACTORIES, PRIOR_DATA, make_ridge, make_pamilt_source
-from models.bias_corr import ElasticBilinearModel, ElasticGPBilinearModel, PAMILTCorrection
-from models.true_release_model import TrueReleaseModel
+from inversion_toolbox.models.bias_corr import ElasticBilinearModel, ElasticGPBilinearModel, PAMILTCorrection
+from inversion_toolbox.models.true_release_model import TrueReleaseModel
 
 
 # --- assertion helpers -----------------------------------------------------------------

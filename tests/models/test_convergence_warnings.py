@@ -10,7 +10,7 @@ import warnings
 import numpy as np
 import pytest
 
-from models.general_model import ConvergenceWarning
+from inversion_toolbox.models.general_model import ConvergenceWarning
 from model_factories import make_ridge, make_gibbs_sparse, make_pamilt_source
 
 

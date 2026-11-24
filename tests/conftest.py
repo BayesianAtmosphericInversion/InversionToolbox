@@ -1,8 +1,8 @@
 """
 Shared fixtures for the InversionToolbox test suite.
 
-Run from the InversionToolbox/ directory:
-    python -m pytest tests
+Run from the repository root, with the package installed (pip install -e ".[test]"):
+    python -m pytest
 
 All synthetic measurements carry a small amount of Gaussian noise (1% of the signal's
 RMS by default): the models are built for noisy data, and on exactly noiseless data the
@@ -15,20 +15,13 @@ Each model family is tested on a source x_true that matches its prior:
 The mapping lives in model_factories.PRIOR_DATA.
 """
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
 
-# Library code is imported as `models...` / `general_utils...` (same as the notebooks),
-# so InversionToolbox/ itself must be importable. tests/ is added as well, so test
-# modules in sub-directories can import the shared factories from model_factories.py.
-TESTS_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(TESTS_DIR.parent))
-sys.path.insert(0, str(TESTS_DIR))
-
-from general_utils import data_generation_test_only as data_gen  # noqa: E402
+# The library is imported from the installed package (inversion_toolbox). tests/ itself is
+# put on sys.path by pytest (pythonpath = ["tests"] in pyproject.toml), so test modules in
+# sub-directories can import conftest and the shared factories from model_factories.py.
+from inversion_toolbox.general_utils import data_generation_test_only as data_gen
 
 
 SEED = 5641891

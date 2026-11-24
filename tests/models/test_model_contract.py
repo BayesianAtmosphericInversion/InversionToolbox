@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from model_factories import ALL_FACTORIES, PRIOR_DATA
-from models.true_release_model import TrueReleaseModel
+from inversion_toolbox.models.true_release_model import TrueReleaseModel
 
 
 @pytest.fixture(params=list(ALL_FACTORIES))

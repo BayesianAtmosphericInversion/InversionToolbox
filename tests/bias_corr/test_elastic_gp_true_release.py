@@ -11,8 +11,8 @@ import warnings
 import numpy as np
 import pytest
 
-from models.bias_corr import ElasticGPBilinearModel
-from models.true_release_model import TrueReleaseModel
+from inversion_toolbox.models.bias_corr import ElasticGPBilinearModel
+from inversion_toolbox.models.true_release_model import TrueReleaseModel
 
 
 ITER_COUNT = 10

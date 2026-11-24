@@ -6,7 +6,7 @@ the unconstrained solution has negative entries.
 import numpy as np
 import pytest
 
-from general_utils import data_generation_test_only as data_gen
+from inversion_toolbox.general_utils import data_generation_test_only as data_gen
 from model_factories import VB_FACTORIES, GIBBS_FACTORIES, make_pamilt_source
 
 

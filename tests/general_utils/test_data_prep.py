@@ -6,9 +6,9 @@ whitening and the PAMILT GCV wrapper.
 import numpy as np
 import pytest
 
-from general_utils import data_prep
+from inversion_toolbox.general_utils import data_prep
 from conftest import noisy_problem
-import models.model_utils as model_utils
+import inversion_toolbox.models.model_utils as model_utils
 
 
 def least_squares(M, y):

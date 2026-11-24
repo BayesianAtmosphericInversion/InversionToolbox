@@ -9,8 +9,8 @@ predict() takes the ORIGINAL (unscaled) SRS matrix.
 import numpy as np
 import pytest
 
-from general_utils import data_prep
-from models.bias_corr import PAMILTCorrection
+from inversion_toolbox.general_utils import data_prep
+from inversion_toolbox.models.bias_corr import PAMILTCorrection
 from model_factories import make_pamilt_source
 
 

@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from scipy.stats import truncnorm
 
-import models.model_utils as model_utils
+import inversion_toolbox.models.model_utils as model_utils
 
 
 def scipy_moments(mu, var, a, b):

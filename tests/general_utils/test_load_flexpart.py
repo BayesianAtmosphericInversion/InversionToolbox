@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from general_utils.load_flexpart import loadFlexpartSRS
+from inversion_toolbox.general_utils.load_flexpart import loadFlexpartSRS
 
 
 LONGITUDE = np.array([10.0, 11.0, 12.0, 13.0])
