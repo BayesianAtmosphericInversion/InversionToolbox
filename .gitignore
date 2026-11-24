@@ -212,6 +212,7 @@ blinddeconv_mex/
 
 data/ETEX1_hysplit_bilin_data/readme.txt
 
-results/
+results/*
+!results/.gitkeep
 
 data/ETEX_box/
