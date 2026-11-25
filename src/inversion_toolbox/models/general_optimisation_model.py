@@ -1,3 +1,8 @@
+"""
+Optimisation model interface (OptimisationModelUserInterface) for point-estimate models.
+Check the class description for more details.
+"""
+
 from abc import ABC, abstractmethod
 from typing import Self
 

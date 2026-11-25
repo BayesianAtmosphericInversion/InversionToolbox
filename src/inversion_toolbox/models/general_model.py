@@ -1,3 +1,8 @@
+"""
+Bayesian model interface (BayesianModelUserInterface), shared linear Bayesian model state
+(LinearBayesianModel) and ConvergenceWarning. Check the class descriptions for more details.
+"""
+
 import warnings
 from abc import ABC, abstractmethod
 from typing import Self

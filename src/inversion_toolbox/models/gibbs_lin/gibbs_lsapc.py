@@ -1,3 +1,8 @@
+"""
+Bayesian LS-APC regression model with Gibbs sampling (GibbsLSAPC).
+Check the class description for more details.
+"""
+
 import numpy as np
 from inversion_toolbox.models.gibbs_lin.gibbs_linear_bayesian import GibbsLinearBayesian
 from inversion_toolbox.models.model_utils import truncnormSampling

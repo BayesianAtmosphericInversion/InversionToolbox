@@ -1,3 +1,8 @@
+"""
+Optimisation bilinear model family (OptimisationBilinear): outer loop of the optimisation bias-correction wrappers.
+Check the class description for more details.
+"""
+
 import warnings
 from collections import deque
 from typing import Self

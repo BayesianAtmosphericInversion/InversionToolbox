@@ -1,3 +1,8 @@
+"""
+Base Variational Bayes linear Bayesian model (VBLinearBayesian): fit loop, positivity and convergence check.
+Check the class description for more details.
+"""
+
 import warnings
 from typing import Literal, Self
 

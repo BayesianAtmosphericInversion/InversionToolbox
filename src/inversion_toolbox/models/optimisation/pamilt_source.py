@@ -1,3 +1,8 @@
+"""
+PAMILT source model (PAMILTSource): L1 and total-variation regularized x-update of PAMILT.
+Check the class description for more details.
+"""
+
 import warnings
 
 import numpy as np

@@ -1,3 +1,8 @@
+"""
+Model-agnostic utility math: truncated normal moments and sampling, covariance clipping,
+matrix trimming/padding, TV operators, GCV and distance utilities.
+"""
+
 # imports
 import warnings
 

@@ -1,3 +1,8 @@
+"""
+Bayesian Sparse regression model with Variational Bayes (Sparse).
+Check the class description for more details.
+"""
+
 from typing import Literal
 
 import numpy as np

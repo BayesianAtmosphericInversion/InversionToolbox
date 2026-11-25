@@ -1,7 +1,9 @@
+"""
+Simple synthetic data generation (clean and biased) used to test the functionality of the models.
+"""
+
 # imports
 import numpy as np
-
-# This file provides simple synthetic data generation functions used to provide a test of funtionality
 
 def generateGroundTruth(rng: np.random.Generator, shape_M: tuple[int, int], positive: bool) -> tuple[np.ndarray, np.random.Generator]:
     """

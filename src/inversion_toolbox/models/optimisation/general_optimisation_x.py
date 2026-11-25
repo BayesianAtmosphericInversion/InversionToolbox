@@ -1,3 +1,8 @@
+"""
+Base point-estimate gradient-descent model for x (GeneralOptimisationX), without covariance.
+Check the class description for more details.
+"""
+
 import warnings
 from typing import Self
 

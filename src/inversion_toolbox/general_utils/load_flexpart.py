@@ -1,3 +1,7 @@
+"""
+Loading of structured FLEXPART backward-run output as measurements y and SRS matrix M.
+"""
+
 import glob
 import os
 from datetime import datetime

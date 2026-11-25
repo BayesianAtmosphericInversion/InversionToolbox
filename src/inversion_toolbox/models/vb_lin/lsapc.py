@@ -1,3 +1,8 @@
+"""
+LS-APC regression model with Variational Bayes (LSAPC).
+Check the class description for more details.
+"""
+
 from typing import Literal
 
 import numpy as np

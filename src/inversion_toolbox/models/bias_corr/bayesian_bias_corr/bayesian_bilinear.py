@@ -1,3 +1,8 @@
+"""
+Bayesian bilinear model family (BayesianBilinear): outer loop of the Bayesian bias-correction wrappers.
+Check the class description for more details.
+"""
+
 import warnings
 from typing import Self
 

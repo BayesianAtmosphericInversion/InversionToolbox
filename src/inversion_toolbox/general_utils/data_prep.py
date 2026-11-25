@@ -1,3 +1,8 @@
+"""
+Data preparation: scaling for the VB, Gibbs and PAMILT models, zero-column handling,
+background subtraction and whitening of measurements.
+"""
+
 # imports
 import numpy as np
 

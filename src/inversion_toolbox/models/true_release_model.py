@@ -1,3 +1,8 @@
+"""
+True release model (TrueReleaseModel): x fixed to the ground truth, only omega is updated.
+Check the class description for more details.
+"""
+
 from typing import Self
 
 import numpy as np

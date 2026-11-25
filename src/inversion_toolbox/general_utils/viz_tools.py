@@ -1,3 +1,8 @@
+"""
+Visualization tools: metrics, plots of fitted models (Bayesian, PAMILT), GCV curves,
+bias corrections and L-curves.
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe

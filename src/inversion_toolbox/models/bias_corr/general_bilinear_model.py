@@ -1,3 +1,8 @@
+"""
+Bilinear model interface (BilinearModelUserInterface), root of all bias-correction wrappers.
+Check the class description for more details.
+"""
+
 from abc import ABC, abstractmethod
 from typing import Self
 

@@ -1,3 +1,8 @@
+"""
+PAMILT correction model (PAMILTCorrection): kernel/bias-correction part of PAMILT.
+Check the class description for more details.
+"""
+
 import math
 import warnings
 

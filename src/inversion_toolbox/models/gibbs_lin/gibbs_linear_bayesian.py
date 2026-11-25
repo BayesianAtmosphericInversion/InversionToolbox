@@ -1,3 +1,8 @@
+"""
+Base Gibbs sampling linear Bayesian model (GibbsLinearBayesian): burn-in and sampling loop.
+Check the class description for more details.
+"""
+
 import warnings
 from typing import Self
 

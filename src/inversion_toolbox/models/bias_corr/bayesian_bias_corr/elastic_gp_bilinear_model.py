@@ -1,3 +1,8 @@
+"""
+Elastic Gaussian Process bilinear model (ElasticGPBilinearModel): bias correction using Gaussian Process priors.
+Check the class description for more details.
+"""
+
 import warnings
 from typing import Self
 

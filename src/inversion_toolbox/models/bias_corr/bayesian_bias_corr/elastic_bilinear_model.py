@@ -1,3 +1,8 @@
+"""
+Elastic bilinear model (ElasticBilinearModel): bias correction with spatial (H/V) and temporal correction matrices.
+Check the class description for more details.
+"""
+
 import warnings
 from typing import Literal
 

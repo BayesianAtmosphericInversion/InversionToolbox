@@ -1,3 +1,8 @@
+"""
+Root interface (ModelUserInterface) shared by every model family.
+Check the class description for more details.
+"""
+
 from abc import ABC, abstractmethod
 from typing import Self
 
