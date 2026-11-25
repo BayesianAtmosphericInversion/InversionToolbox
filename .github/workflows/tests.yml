@@ -38,6 +38,16 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
+      - name: Install the HDF5 C library (Python 3.15 only)
+        # h5py has no ready-built wheel for Python 3.15 yet in Git CI
+        # so pip builds it from source, which needs HDF5.
+        # Note for devs: Remove this step once h5py publishes cp315 wheels.
+        if: matrix.python-version == '3.15'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhdf5-dev pkg-config
+          echo "HDF5_DIR=/usr/lib/x86_64-linux-gnu/hdf5/serial" >> "$GITHUB_ENV"
+
       - name: Install the package with the test extra
         run: |
           python -m pip install --upgrade pip
