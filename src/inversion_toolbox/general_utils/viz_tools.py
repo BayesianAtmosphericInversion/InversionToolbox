@@ -872,7 +872,7 @@ def multi_L_curve_labeled(ls: np.ndarray,
                         linestyle='--', alpha=0.5, linewidth=1.0, color = ls_col)
     ax.plot(mses[ll_ind, :], mxhs[ll_ind, :],
             linestyle='None', marker='x', color=ls_col,
-            alpha=1.0, label=f"l={ls[ll_ind]}°/{ls[ll_ind]*deg2hour_factor:.2f}hr", markersize=9)
+            alpha=1.0, label="", markersize=9)
 
     ax.set_ylabel("Maximal shift", fontsize=15)
     ax.set_xlabel("MSE", fontsize=15)
