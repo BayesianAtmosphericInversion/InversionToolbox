@@ -11,12 +11,11 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-# TODO(placeholder): authors - name(s) and e-mail(s) of the authors
 authors = [
     {name = "O. Tichý", email = "otichy@utia.cas.cz"}, {name = "S. Fang"},
 ]
-# TODO(placeholder): dependency lower bounds - currently the versions of the tested environment (utiaTB);
-# relax them once older versions are tested
+
+# Note: a project may work with lower versions, but these were fully tested by authors
 dependencies = [
     "numpy>=2.3.1",
     "scipy>=1.16.0",
