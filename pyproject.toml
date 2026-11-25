@@ -45,3 +45,68 @@ where = ["src"]
 testpaths = ["tests"]
 # tests/ on sys.path so test modules can import conftest and model_factories
 pythonpath = ["tests"]
+
+
+# --- Pylint ------------------------------------------------------------------------------
+# Run from the repository root:  pylint src/inversion_toolbox scripts tests
+# The settings encode the toolbox's coding style (see .claude/CLAUDE.md): readability of the
+# equations and consistency with the cited articles take priority over generic Python conventions.
+
+[tool.pylint.main]
+py-version = "3.11"
+# SBI experiments are kept as-is (notation intentionally untouched)
+ignore = ["sbi_experiments"]
+
+[tool.pylint.typecheck]
+# scipy.special functions live in a compiled module pylint cannot inspect
+# (extension-pkg-allow-list crashes astroid on scipy), so name them explicitly
+generated-members = ["scipy.special.erf", "special.erf"]
+# h5py is mostly compiled code; pylint's inference of its objects is unreliable (false
+# "Group has no member T", "Empty has no decode", "attrs[...] is unsubscriptable")
+ignored-modules = ["h5py"]
+
+[tool.pylint.basic]
+# Variables, arguments and attributes: snake_case, where a segment may be a mathematical
+# symbol starting with a capital letter, as written in the articles:
+#   M, Mh, MTM, M_tilde, index_L, shape_M, V_hat, LWLT_hat, h_SM_hat, sigma_x_hat, theta_0
+# camelCase such as yRemainder or scalingFactor is still reported.
+variable-rgx = '^_{0,2}(?:[a-z][a-z0-9]*|[A-Z][A-Za-z0-9]*)(?:_(?:[a-z0-9]+|[A-Z][A-Za-z0-9]*))*$'
+argument-rgx = '^_{0,2}(?:[a-z][a-z0-9]*|[A-Z][A-Za-z0-9]*)(?:_(?:[a-z0-9]+|[A-Z][A-Za-z0-9]*))*$'
+# (attributes may end with "_": scikit-learn style fitted attributes of MinMaxScaler, data_min_)
+attr-rgx = '^_{0,2}(?:[a-z][a-z0-9]*|[A-Z][A-Za-z0-9]*)(?:_(?:[a-z0-9]+|[A-Z][A-Za-z0-9]*))*_?$'
+# Functions: lowerCamelCase (scaleDataVB, loadFlexpartSRS), or snake_case for the plotting
+# functions of viz_tools, private helpers and tests (plot_bayesian, multi_L_curve, _gcv_curve,
+# test_scaleDataVB). Pylint cannot restrict snake_case to viz_tools only.
+function-rgx = '^(?:_?[a-z][a-z0-9]*(?:_(?:[a-z0-9]+|[A-Za-z][A-Za-z0-9]*))*|[a-z][a-zA-Z0-9]*)$'
+# Methods: public lowerCamelCase (getFittedValues, predictBc); private snake_case mirroring the
+# article equations (_update_x, _update_L_psi, _update_LPsi, _fit_bias_corr); dunder methods.
+method-rgx = '^(?:__[a-z][a-z0-9_]*__|_[a-z][a-z0-9]*(?:_(?:[a-z0-9]+|[A-Z][A-Za-z0-9]*))*|[a-z][a-zA-Z0-9]*)$'
+# Modules: lowercase_snake_case; a segment may be a capital letter (index_L) or an acronym (ETEX)
+module-rgx = '^[a-z][a-z0-9]*(?:_(?:[a-z0-9]+|[A-Z][A-Z0-9]*))*$'
+# Classes keep the default PascalCase, acronyms stay capitalised (LSAPC, PAMILTSource).
+# fit_transform/inverse_transform: scikit-learn style API of MinMaxScaler
+good-names = ["i", "j", "k", "_", "fit_transform", "inverse_transform"]
+# outer products in article notation: xxT = x x^T (xxT_hat, _delta_xxT_hat), mumuT = mu mu^T
+good-names-rgxs = ['^_?\w*(?:xxT|mumuT)\w*$']
+
+[tool.pylint."messages control"]
+disable = [
+    # Readability of the equations is more important than line length
+    "line-too-long",
+    # Model-specific update equations are repeated across sibling classes on purpose,
+    # so that each model file can be audited against its article on its own
+    "duplicate-code",
+    # Models are configured through constructor hyperparameters (priors *_0, algorithm
+    # knobs) and hold all fitted moments; equations keep their intermediate terms local
+    "too-many-arguments",
+    "too-many-positional-arguments",
+    "too-many-instance-attributes",
+    "too-many-locals",
+    # A leading underscore is IDE-autocomplete hygiene, not an access restriction: the
+    # bias-correction wrappers drive model_inner (_iter_count, _show_progress) and tests
+    # inspect internal state
+    "protected-access",
+    # fit()/predict() signatures differ by model family on purpose (e.g. Mh, Mv, Mt for the
+    # Bayesian bilinear models); the abstract bases declare them with *args/**kwargs
+    "arguments-differ",
+]
