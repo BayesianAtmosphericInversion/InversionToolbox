@@ -9,8 +9,7 @@ version = "0.1.0"
 description = "Bayesian (Variational Bayes, Gibbs sampling) and optimisation methods for atmospheric inverse modelling of source terms, including bias correction of systematic model errors."
 readme = "README.md"
 requires-python = ">=3.11"
-# TODO(placeholder): license - replace the text with the chosen license (e.g. an SPDX identifier) and fill LICENSE
-license = {text = "TODO(placeholder): license"}
+license = {text = "MIT"}
 # TODO(placeholder): authors - name(s) and e-mail(s) of the authors
 authors = [
     {name = "TODO(placeholder): author name", email = "todo@example.com"},
@@ -29,8 +28,8 @@ dependencies = [
 [project.optional-dependencies]
 # geographic plots (general_utils.viz_tools.plot_predicted_shifts)
 maps = ["cartopy>=0.25.0"]
-# test suite (tests/)
-test = ["pytest>=7"]
+# test suite (tests/), incl. the Pylint coding-style test (tests/test_coding_style.py)
+test = ["pytest>=7", "pylint>=3.3"]
 # running the notebooks in walkthroughs/
 notebooks = ["jupyterlab>=4.5.9", "ipykernel>=7.2.0"]
 

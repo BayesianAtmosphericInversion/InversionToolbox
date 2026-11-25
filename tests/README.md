@@ -21,6 +21,10 @@ tests/
 ├── model_factories.py              model constructors with small, quiet defaults; maps each model to its prior-matched data
 ├── test_shapes.py                  shape consistency of all fitted values, predictions, history and samples across
 │                                   every model and wrapper, incl. positivity, prior-guess and warm-start paths
+├── test_coding_style.py            Pylint score (project config in pyproject.toml) of src/inversion_toolbox,
+│                                   scripts and tests is at least 9.0; skipped if pylint is not installed
+├── test_comment_density.py         (comment + docstring lines) / (code + comment + docstring lines) of
+│                                   models + general_utils + scripts lies within 30-60%
 │
 ├── utils/                          src/inversion_toolbox/models/model_utils.py
 │   ├── test_truncated_normal.py    truncated-normal moments vs scipy, in the normal and both far-tail cases
