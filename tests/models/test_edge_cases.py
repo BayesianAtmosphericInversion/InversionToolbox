@@ -6,9 +6,10 @@ and underdetermined problems (p < n).
 import numpy as np
 import pytest
 
-from inversion_toolbox.general_utils import data_generation_test_only as data_gen
 from model_factories import (make_ridge, make_sparse, make_lsapc, make_gibbs_sparse,
                              make_gibbs_lsapc, make_pamilt_source, VB_FACTORIES, PRIOR_DATA)
+
+from inversion_toolbox.general_utils import data_generation_test_only as data_gen
 
 
 SINGLE_ELEMENT_FACTORIES = {
@@ -21,6 +22,7 @@ SINGLE_ELEMENT_FACTORIES = {
 
 @pytest.mark.parametrize("factory", SINGLE_ELEMENT_FACTORIES.values(), ids=SINGLE_ELEMENT_FACTORIES.keys())
 def test_single_source_element(factory):
+    """Models handle n = 1 and recover the single source value."""
     y, M, x_true = data_gen.generateData(shape_M=(20, 1), noise_var=0.1)
     model = factory(flag_check_convergence=False).fit(y, M)
 
@@ -33,6 +35,7 @@ def test_single_source_element(factory):
 
 
 def test_pamilt_source_rejects_single_source_element():
+    """PAMILTSource raises ValueError for n = 1."""
     y, M, _ = data_gen.generateData(shape_M=(20, 1), noise_var=0.1)
 
     with pytest.raises(ValueError):
@@ -63,6 +66,7 @@ def with_zero_column(y_M_x, column):
 
 @pytest.mark.parametrize("name, factory", ZERO_COLUMN_CASES)
 def test_all_zero_column_gives_finite_results(name, factory, request):
+    """An all-zero column in M gives finite results and still recovers the identifiable part."""
     column = 2
     y, M, x_true = with_zero_column(request.getfixturevalue(PRIOR_DATA[name]), column)
     model = factory(flag_check_convergence=False).fit(y, M)
@@ -78,6 +82,7 @@ def test_all_zero_column_gives_finite_results(name, factory, request):
 
 @pytest.mark.parametrize("factory", VB_FACTORIES.values(), ids=VB_FACTORIES.keys())
 def test_underdetermined_problem_gives_finite_results(factory):
+    """VB models give finite results for p < n."""
     y, M, _ = data_gen.generateData(shape_M=(5, 10), noise_var=0.1)
     model = factory(flag_check_convergence=False).fit(y, M)
 

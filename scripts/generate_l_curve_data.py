@@ -177,7 +177,11 @@ def openCheckpoint() -> h5py.File:
     return f
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """
+    Run (or resume) the GP L-curve grid search and store each point in the checkpoint file.
+    """
+
     y, M, Mh, Mv, Mt, coords = loadEtexData()
 
     f = openCheckpoint()
@@ -211,3 +215,7 @@ if __name__ == "__main__":
 
     f.close()
     print(f"Done. Saved {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

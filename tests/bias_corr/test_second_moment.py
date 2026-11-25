@@ -15,8 +15,9 @@ from inversion_toolbox.models.bias_corr import ElasticBilinearModel, ElasticGPBi
 P, N = 12, 5
 
 
-@pytest.fixture
-def matrices():
+@pytest.fixture(name="matrices")
+def fixture_matrices():
+    """Random SRS matrices, mean corrections and correction variances."""
     rng = np.random.default_rng(0)
     M, Mh, Mv, Mt = (rng.random((P, N)) for _ in range(4))
     hh, hv, ht = (rng.normal(scale=0.2, size=P) for _ in range(3))
@@ -25,15 +26,18 @@ def matrices():
 
 
 def expected_mean_part(M, axes, hs):
+    """M_tilde built from the mean corrections and its product M_tilde^T M_tilde."""
     M_tilde = M + sum(h.reshape(-1, 1) * M_axis for h, M_axis in zip(hs, axes))
     return M_tilde, M_tilde.T @ M_tilde
 
 
 def variance_part(axes, variances):
+    """Contribution of the correction variances to E[M_tilde^T M_tilde]."""
     return sum(M_axis.T @ np.diag(var) @ M_axis for M_axis, var in zip(axes, variances))
 
 
 def set_mean_corrections(model, M, axes, hs):
+    """Set the SRS matrices and the mean-correction products on the model."""
     model.M = M
     model.Mh, model.Mv, model.Mt = axes
     model.HhMh_hat, model.HvMv_hat, model.HtMt_hat = (h.reshape(-1, 1) * M_axis for h, M_axis in zip(hs, axes))
@@ -61,6 +65,7 @@ BUILDERS = {"Elastic": elastic_model, "ElasticGP": elastic_gp_model}
 
 @pytest.mark.parametrize("build", BUILDERS.values(), ids=BUILDERS.keys())
 def test_zero_variance_gives_plain_product(build, matrices):
+    """With zero variance, MTM_tilde equals M_tilde^T M_tilde."""
     M, axes, hs, variances = matrices
     zero_variances = tuple(np.zeros(P) for _ in variances)
     model = build(M, axes, hs, zero_variances)
@@ -74,6 +79,7 @@ def test_zero_variance_gives_plain_product(build, matrices):
 
 @pytest.mark.parametrize("build", BUILDERS.values(), ids=BUILDERS.keys())
 def test_variance_adds_weighted_gram_matrices(build, matrices):
+    """Correction variance adds sum_axis M_axis^T diag(var) M_axis."""
     M, axes, hs, variances = matrices
     model = build(M, axes, hs, variances)
 

@@ -2,7 +2,7 @@ import warnings
 
 import numpy as np
 
-import inversion_toolbox.models.model_utils as model_utils
+from inversion_toolbox.models import model_utils
 from inversion_toolbox.models.optimisation.general_optimisation_x import GeneralOptimisationX
 
 

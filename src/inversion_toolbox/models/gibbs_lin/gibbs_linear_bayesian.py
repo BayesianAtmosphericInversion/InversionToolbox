@@ -1,11 +1,11 @@
+import warnings
 from typing import Self
 
 import numpy as np
-from inversion_toolbox.models.general_model import LinearBayesianModel, ConvergenceWarning
-import warnings
+from scipy.optimize import lsq_linear, nnls
 from tqdm import tqdm
 
-from scipy.optimize import lsq_linear, nnls
+from inversion_toolbox.models.general_model import LinearBayesianModel, ConvergenceWarning
 
 
 class GibbsLinearBayesian(LinearBayesianModel):
@@ -393,7 +393,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_V(self) -> None:
@@ -422,7 +421,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_x_x0(self) -> None:
@@ -432,7 +430,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_V_x0(self) -> None:
@@ -441,7 +438,6 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_L_psi_x0(self) -> None:
@@ -450,4 +446,3 @@ class GibbsLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass

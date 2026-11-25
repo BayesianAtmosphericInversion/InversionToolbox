@@ -1,7 +1,8 @@
 from typing import Literal
 
 import numpy as np
-import inversion_toolbox.models.model_utils as model_utils
+
+from inversion_toolbox.models import model_utils
 from inversion_toolbox.models.vb_lin.vb_linear_bayesian import VBLinearBayesian
 
 

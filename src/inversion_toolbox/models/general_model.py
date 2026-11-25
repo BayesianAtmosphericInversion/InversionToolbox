@@ -1,8 +1,8 @@
+import warnings
 from abc import ABC, abstractmethod
 from typing import Self
 
 import numpy as np
-import warnings
 
 from inversion_toolbox.models.model_user_interface import ModelUserInterface
 
@@ -11,7 +11,6 @@ class ConvergenceWarning(UserWarning):
     """
     Warning that represents convergence warning.
     """
-    pass
 
 
 # Show every ConvergenceWarning by default (not only once per code location).
@@ -124,8 +123,6 @@ class BayesianModelUserInterface(ModelUserInterface, ABC):
 
         # Default unimplemented - implemented in child classes
 
-        pass
-
 
     def _convergence_check(self) -> None:
         """
@@ -133,8 +130,6 @@ class BayesianModelUserInterface(ModelUserInterface, ABC):
         """
 
         # Default unimplemented - implemented in child classes
-
-        pass
 
 
     @abstractmethod
@@ -380,8 +375,8 @@ class LinearBayesianModel(BayesianModelUserInterface):
         converged_V = self._convergence_V_movement <= self._allowed_deviance * np.mean(np.abs(self._convergence_V_prev))
 
         if not converged_x:
-            warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on sum of elements of x_hat. (Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_omega:
-            warnings.warn("Not converged on omega_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on omega_hat. (Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
         if not converged_V:
-            warnings.warn("Not converged on V_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on V_hat. (Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)

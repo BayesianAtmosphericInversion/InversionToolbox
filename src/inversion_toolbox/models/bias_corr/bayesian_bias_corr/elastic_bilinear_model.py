@@ -1,11 +1,11 @@
+import warnings
 from typing import Literal
 
 import numpy as np
-import inversion_toolbox.models.model_utils as model_utils
+
+from inversion_toolbox.models import model_utils
 from inversion_toolbox.models.general_model import BayesianModelUserInterface
 from inversion_toolbox.models.bias_corr.bayesian_bias_corr.bayesian_bilinear import BayesianBilinear
-
-import warnings
 
 
 class ElasticBilinearModel(BayesianBilinear):
@@ -543,22 +543,3 @@ class ElasticBilinearModel(BayesianBilinear):
                                                                 h_SM_hat, W_hat, L_matching, arr_sigma_L_matching_j, psi_matching_hat)
 
         return h_mu_hat, h_var_hat, h_SM_hat, L_hat, arr_sigma_L_j, LWLT_hat, psi_hat
-
-
-    def _init_history(self) -> None:
-        """
-        Init tracking of history
-        """
-
-        # Default implementation tracks: x_hat + omega_hat
-        self.history = {"x_hat": [], "omega_hat": []}
-
-
-    def _update_history(self) -> None:
-        """
-        Update history
-        """
-
-        # Default implementation tracks: x_hat + omega_hat
-        self.history["x_hat"].append(self.x_hat.reshape(-1))
-        self.history["omega_hat"].append(self.omega_hat)

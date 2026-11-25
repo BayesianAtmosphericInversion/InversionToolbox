@@ -4,7 +4,7 @@ from typing import Self
 import numpy as np
 from tqdm import tqdm
 
-import inversion_toolbox.models.model_utils as model_utils
+from inversion_toolbox.models import model_utils
 from inversion_toolbox.models.general_optimisation_model import OptimisationModelUserInterface
 from inversion_toolbox.models.general_model import ConvergenceWarning
 
@@ -332,7 +332,7 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
         converged_x = self._convergence_x_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_x_prev, 1)
 
         if not converged_x:
-            warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
+            warnings.warn("Not converged on sum of elements of x_hat. (Difference larger than 1%.)", ConvergenceWarning, stacklevel=3)
 
 
     def predict(self, M: np.ndarray) -> np.ndarray:

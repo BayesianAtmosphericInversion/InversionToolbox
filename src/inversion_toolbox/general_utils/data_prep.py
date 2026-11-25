@@ -1,7 +1,7 @@
 # imports
 import numpy as np
 
-import inversion_toolbox.models.model_utils as model_utils
+from inversion_toolbox.models import model_utils
 
 # ---
 
@@ -39,8 +39,8 @@ def scaleDataVB(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[
 
     # Scale other passed args
     args = list(args)
-    for i in range(len(args)):
-        args[i] = args[i] / scalingFactor
+    for i,arg in enumerate(args):
+        args[i] = arg / scalingFactor
 
     return y, M, *args
 
@@ -94,8 +94,7 @@ def scaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tup
 
     for col in range(M_in.shape[1]):
         dotProduct = np.dot(M_in[:,col],M_in[:,col])
-        if scalingFactor < dotProduct:
-            scalingFactor = dotProduct
+        scalingFactor = max(scalingFactor, dotProduct)
 
     if scalingFactor == 0:
         raise ValueError("M_in passed was full of 0s")
@@ -105,9 +104,9 @@ def scaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tup
 
     # Scale other passed args
     args = list(args)
-    for i in range(len(args)):
-        args[i] = args[i] / np.sqrt(scalingFactor)
-
+    for i,arg in enumerate(args):
+        args[i] = arg / np.sqrt(scalingFactor)
+    
     return y, M, *args
 
 
@@ -132,8 +131,7 @@ def getScalingFactorGibbs(y_in: np.ndarray, M_in: np.ndarray) -> float:
 
     for col in range(M_in.shape[1]):
         dotProduct = np.dot(M_in[:,col],M_in[:,col])
-        if scalingFactor < dotProduct:
-            scalingFactor = dotProduct
+        scalingFactor = max(scalingFactor, dotProduct)
 
     if scalingFactor == 0:
         raise ValueError("M_in passed was full of 0s")

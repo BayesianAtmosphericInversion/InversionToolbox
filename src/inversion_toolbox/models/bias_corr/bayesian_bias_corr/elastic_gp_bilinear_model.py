@@ -1,10 +1,9 @@
+import warnings
 from typing import Self
 
 import numpy as np
-import warnings
+
 from inversion_toolbox.models.general_model import BayesianModelUserInterface, ConvergenceWarning
-
-
 from inversion_toolbox.models.bias_corr.bayesian_bias_corr.bayesian_bilinear import BayesianBilinear
 from inversion_toolbox.models.model_utils import distanceMatrix, MinMaxScaler
 
@@ -550,9 +549,9 @@ class ElasticGPBilinearModel(BayesianBilinear):
                 converged_mse = False
 
         if not converged_maxh:
-            warnings.warn("Not converged on max of normalized shift. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on max of normalized shift. (Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_mse:
-            warnings.warn("Not converged on MSE. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on MSE. (Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
 
 
     def preparePredictionCoordinates(self, start_lon: float, start_lat: float, end_lon: float,

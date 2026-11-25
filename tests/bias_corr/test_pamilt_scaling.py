@@ -9,21 +9,24 @@ predict() takes the ORIGINAL (unscaled) SRS matrix.
 import numpy as np
 import pytest
 
-from inversion_toolbox.general_utils import data_prep
-from inversion_toolbox.models.bias_corr import PAMILTCorrection
 from model_factories import make_pamilt_source
 
+from inversion_toolbox.general_utils import data_prep
+from inversion_toolbox.models.bias_corr import PAMILTCorrection
 
-@pytest.fixture
-def scaled(smooth_sparse_data):
-    y, M, x_true = smooth_sparse_data
+
+@pytest.fixture(name="scaled")
+def fixture_scaled(smooth_sparse_data):
+    """Original and PAMILT-scaled data together with both scale factors."""
+    y, M, _ = smooth_sparse_data
     y_scaled, M_scaled, scale_factor = data_prep.scaleDataPAMILT(y, M)
     y_scale_factor, _ = data_prep.getScalingFactorPAMILT(y, M)
     return y, M, y_scaled, M_scaled, scale_factor, y_scale_factor
 
 
 def test_correction_reports_physical_units(scaled):
-    y, M, y_scaled, M_scaled, scale_factor, y_scale_factor = scaled
+    """PAMILTCorrection accessors and predict() report physical units."""
+    _, M, y_scaled, M_scaled, scale_factor, y_scale_factor = scaled
     inner = make_pamilt_source(iter_count=1)        # inner model stays in scaled space
     model = PAMILTCorrection(inner, scale_factor=scale_factor, iter_count=50, early_stop_flag=False,
                              flag_check_convergence=False, show_progress=False)
@@ -37,7 +40,8 @@ def test_correction_reports_physical_units(scaled):
 
 
 def test_source_reports_physical_units(scaled):
-    y, M, y_scaled, M_scaled, scale_factor, y_scale_factor = scaled
+    """PAMILTSource accessors report physical units."""
+    _, M, y_scaled, M_scaled, scale_factor, y_scale_factor = scaled
     model = make_pamilt_source(scale_factor=scale_factor).fit(y_scaled, M_scaled)
     x_internal = model.x_hat.reshape(-1)             # scaled-space iterate, stored as (n,1)
 
@@ -48,6 +52,7 @@ def test_source_reports_physical_units(scaled):
 
 @pytest.mark.parametrize("scale_factor", [0, -1.0])
 def test_non_positive_scale_factor_raises(scale_factor):
+    """A scale_factor <= 0 is rejected by both PAMILT classes."""
     with pytest.raises(ValueError):
         make_pamilt_source(scale_factor=scale_factor)
     with pytest.raises(ValueError):

@@ -1,10 +1,11 @@
+import warnings
 from typing import Literal, Self
 
 import numpy as np
-import inversion_toolbox.models.model_utils as model_utils
-from inversion_toolbox.models.general_model import LinearBayesianModel, ConvergenceWarning
-import warnings
 from tqdm import tqdm
+
+from inversion_toolbox.models import model_utils
+from inversion_toolbox.models.general_model import LinearBayesianModel, ConvergenceWarning
 
 
 class VBLinearBayesian(LinearBayesianModel):
@@ -217,7 +218,6 @@ class VBLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _enforce_positivity_x(self) -> None:
@@ -274,7 +274,6 @@ class VBLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_x_x0(self) -> None:
@@ -283,7 +282,6 @@ class VBLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_V_x0(self) -> None:
@@ -292,7 +290,6 @@ class VBLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_L_psi_x0(self) -> None:
@@ -301,7 +298,6 @@ class VBLinearBayesian(LinearBayesianModel):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _convergence_hist(self) -> None:

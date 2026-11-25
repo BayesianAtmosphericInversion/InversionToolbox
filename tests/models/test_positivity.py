@@ -6,12 +6,13 @@ the unconstrained solution has negative entries.
 import numpy as np
 import pytest
 
-from inversion_toolbox.general_utils import data_generation_test_only as data_gen
 from model_factories import VB_FACTORIES, GIBBS_FACTORIES, make_pamilt_source
 
+from inversion_toolbox.general_utils import data_generation_test_only as data_gen
 
-@pytest.fixture
-def data_with_negative_source():
+
+@pytest.fixture(name="data_with_negative_source")
+def fixture_data_with_negative_source():
     """y = M x_true where x_true has negative entries (unconstrained fit goes negative)."""
     rng = np.random.default_rng(11)
     M, _ = data_gen.generateSRS(rng, (60, 6))
@@ -21,6 +22,7 @@ def data_with_negative_source():
 
 @pytest.mark.parametrize("factory", VB_FACTORIES.values(), ids=VB_FACTORIES.keys())
 def test_vb_positivity(factory, data_with_negative_source):
+    """VB estimates and their history stay non-negative."""
     y, M, _ = data_with_negative_source
     model = factory(positivity=True, flag_check_convergence=False).fit(y, M)
 
@@ -30,6 +32,7 @@ def test_vb_positivity(factory, data_with_negative_source):
 
 @pytest.mark.parametrize("factory", GIBBS_FACTORIES.values(), ids=GIBBS_FACTORIES.keys())
 def test_gibbs_positivity_holds_for_every_sample(factory, data_with_negative_source):
+    """Every Gibbs sample stays non-negative."""
     y, M, _ = data_with_negative_source
     model = factory(positivity=True, flag_check_convergence=False).fit(y, M)
 
@@ -39,6 +42,7 @@ def test_gibbs_positivity_holds_for_every_sample(factory, data_with_negative_sou
 
 
 def test_pamilt_source_positivity(data_with_negative_source):
+    """The PAMILTSource estimate stays non-negative."""
     y, M, _ = data_with_negative_source
     model = make_pamilt_source(positivity=True, iter_count=500).fit(y, M)
 

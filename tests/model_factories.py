@@ -11,30 +11,37 @@ from inversion_toolbox.models.optimisation import PAMILTSource
 
 
 def make_ridge(**kw):
+    """Ridge with quiet test defaults."""
     return Ridge(**{"iter_count": 100, "show_progress": False, **kw})
 
 
 def make_sparse(**kw):
+    """Sparse with quiet test defaults."""
     return Sparse(**{"iter_count": 100, "show_progress": False, **kw})
 
 
 def make_lsapc(**kw):
+    """LSAPC with quiet test defaults."""
     return LSAPC(**{"iter_count": 100, "show_progress": False, **kw})
 
 
 def make_gibbs_ridge(**kw):
+    """GibbsRidge with quiet, seeded test defaults."""
     return GibbsRidge(**{"iter_count": 300, "warmup": 100, "seed": 1, "show_progress": False, **kw})
 
 
 def make_gibbs_sparse(**kw):
+    """GibbsSparse with quiet, seeded test defaults."""
     return GibbsSparse(**{"iter_count": 300, "warmup": 100, "seed": 1, "show_progress": False, **kw})
 
 
 def make_gibbs_lsapc(**kw):
+    """GibbsLSAPC with quiet, seeded test defaults."""
     return GibbsLSAPC(**{"iter_count": 300, "warmup": 100, "seed": 1, "show_progress": False, **kw})
 
 
 def make_pamilt_source(**kw):
+    """PAMILTSource with quiet test defaults."""
     return PAMILTSource(**{"lambda_reg": 1e-3, "scale_factor": 1, "iter_count": 200,
                            "show_progress": False, **kw})
 

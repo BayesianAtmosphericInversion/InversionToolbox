@@ -1,8 +1,8 @@
+import math
 import warnings
 
 import numpy as np
 from scipy.stats import chi2
-import math
 
 from inversion_toolbox.models.bias_corr.optimisation_bias_corr.optimisation_bilinear import OptimisationBilinear
 

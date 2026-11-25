@@ -1,8 +1,9 @@
+import warnings
 from typing import Self
 
 import numpy as np
-import warnings
 from tqdm import tqdm
+
 from inversion_toolbox.models.general_model import ConvergenceWarning
 from inversion_toolbox.models.bias_corr.general_bilinear_model import BilinearModelUserInterface
 
@@ -140,6 +141,26 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         # Init MTM_tilde (Bayesian-specific second moment)
         self.MTM_tilde = self.M_tilde.T @ self.M_tilde
+
+
+    def _init_history(self) -> None:
+        """
+        Init tracking of history.
+        Subclasses tracking additional quantities override this together with _update_history.
+        """
+
+        # Default implementation tracks: x_hat + omega_hat
+        self.history = {"x_hat": [], "omega_hat": []}
+
+
+    def _update_history(self) -> None:
+        """
+        Update history.
+        """
+
+        # Default implementation tracks: x_hat + omega_hat
+        self.history["x_hat"].append(self.x_hat.reshape(-1))
+        self.history["omega_hat"].append(self.omega_hat)
 
 
     def fit(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> Self:
@@ -337,12 +358,12 @@ class BayesianBilinear(BilinearModelUserInterface):
         converged_Ht = self._convergence_Ht_movement <= self._allowed_deviance_norm_x * np.linalg.norm(self._convergence_Ht_prev, 1)
 
         if not converged_x:
-            warnings.warn("Not converged on sum of elements of x_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on sum of elements of x_hat. (Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_omega:
-            warnings.warn("Not converged on omega_hat. " "(Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on omega_hat. (Difference larger than 5%.)", ConvergenceWarning,stacklevel=3)
         if not converged_Hh:
-            warnings.warn("Not converged on sum of elements of Hh_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on sum of elements of Hh_hat. (Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_Hv:
-            warnings.warn("Not converged on sum of elements of Hv_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on sum of elements of Hv_hat. (Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
         if not converged_Ht:
-            warnings.warn("Not converged on sum of elements of Ht_hat. " "(Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)
+            warnings.warn("Not converged on sum of elements of Ht_hat. (Difference larger than 1%.)", ConvergenceWarning,stacklevel=3)

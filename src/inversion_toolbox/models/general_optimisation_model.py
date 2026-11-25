@@ -92,7 +92,6 @@ class OptimisationModelUserInterface(ModelUserInterface, ABC):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     def _update_x(self) -> None:
@@ -102,7 +101,6 @@ class OptimisationModelUserInterface(ModelUserInterface, ABC):
         """
 
         # Default unimplemented - implemented in child classes
-        pass
 
 
     @abstractmethod

@@ -11,7 +11,7 @@ computed directly with matrices:
 import numpy as np
 import pytest
 
-import inversion_toolbox.models.model_utils as model_utils
+from inversion_toolbox.models import model_utils
 
 
 def direct_gcv(A, b, lam):
@@ -23,8 +23,8 @@ def direct_gcv(A, b, lam):
     return np.linalg.norm(b - A @ x_lam) ** 2 / np.trace(np.eye(A.shape[0]) - influence) ** 2
 
 
-@pytest.fixture
-def problem():
+@pytest.fixture(name="problem")
+def fixture_problem():
     """Overdetermined, mildly ill-conditioned problem with noisy right-hand side."""
     rng = np.random.default_rng(0)
     p, n = 40, 8
@@ -43,6 +43,7 @@ def svd_inputs(A, b):
 
 @pytest.mark.parametrize("lam", [1e-4, 1e-2, 0.3, 2.0])
 def test_gcvfun_matches_textbook_definition(problem, lam):
+    """gcvfun equals the textbook GCV function."""
     A, b = problem
     s2, beta, delta0, mn = svd_inputs(A, b)
 
@@ -50,6 +51,7 @@ def test_gcvfun_matches_textbook_definition(problem, lam):
 
 
 def test_gcv_and_recoverGCVLambdas_agree(problem):
+    """gcv and recoverGCVLambdas select the same lambda."""
     A, b = problem
     _, _, reg_min = model_utils.recoverGCVLambdas(A, b)
 
@@ -57,6 +59,7 @@ def test_gcv_and_recoverGCVLambdas_agree(problem):
 
 
 def test_recoverGCVLambdas_curve_matches_gcvfun(problem):
+    """The returned GCV curve matches the textbook definition."""
     A, b = problem
     reg_param, G, _ = model_utils.recoverGCVLambdas(A, b)
 
@@ -66,6 +69,7 @@ def test_recoverGCVLambdas_curve_matches_gcvfun(problem):
 
 
 def test_gcv_returns_minimizer_of_gcv_function(problem):
+    """gcv returns the minimizer of the GCV function on a dense grid."""
     A, b = problem
     lam_hat = model_utils.gcv(*model_utils.csvd(A), b)
     _, s = model_utils.csvd(A)
@@ -78,6 +82,7 @@ def test_gcv_returns_minimizer_of_gcv_function(problem):
 
 
 def test_csvd_returns_singular_values_and_orthonormal_U(problem):
+    """csvd returns sorted singular values and an orthonormal U spanning A's columns."""
     A, _ = problem
     U, s = model_utils.csvd(A)
 

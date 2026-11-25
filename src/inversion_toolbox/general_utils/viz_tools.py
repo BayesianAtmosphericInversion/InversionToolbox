@@ -1,13 +1,13 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
-import matplotlib.cm as cm
+from matplotlib import cm
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.colors import Normalize, ListedColormap
 from matplotlib.patches import FancyBboxPatch
 
-import inversion_toolbox.models.model_utils as model_utils
+from inversion_toolbox.models import model_utils
 
 # cartopy is a soft dependency: only plot_predicted_shifts (and related functions) need it
 # cartopy's absence doesn't block the rest of functions.
@@ -577,7 +577,7 @@ def plot_predicted_shifts(longitudes: np.ndarray,
     projection = ccrs.PlateCarree()
     lon_span, lat_span = lon_max - lon_min, lat_max - lat_min
     fig, ax = plt.subplots(1,1, figsize=(10, 10 * lat_span / lon_span),
-        subplot_kw={"projection": ccrs.PlateCarree()},)
+        subplot_kw={"projection": projection},)
 
     #indices of predictions of the desired timestep
     tmind = np.where((xstar[:, 2] == tm_int[0]) & (xstar[:, 3] == tm_int[1]))[0]
@@ -766,7 +766,7 @@ def multi_L_curve(ls: np.ndarray,
         mxhs = mxhs[:, order]
 
     fig, ax = plt.subplots(1,1,figsize=(12,5))
-    for (iss, s) in enumerate(ss):
+    for (iss, _) in enumerate(ss):
         line, = ax.plot(mses[:, iss], mxhs[:, iss], linestyle=':', alpha=0.4, linewidth=0.7, color = 'black')
 
     for (il, l) in enumerate(ls):

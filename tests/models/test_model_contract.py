@@ -13,8 +13,8 @@ from model_factories import ALL_FACTORIES, PRIOR_DATA
 from inversion_toolbox.models.true_release_model import TrueReleaseModel
 
 
-@pytest.fixture(params=list(ALL_FACTORIES))
-def case(request):
+@pytest.fixture(name="case", params=list(ALL_FACTORIES))
+def fixture_case(request):
     """(factory, (y, M, x_true)) for one model and its prior-matched data."""
     name = request.param
     factory = ALL_FACTORIES[name]
@@ -27,12 +27,14 @@ def case(request):
 
 
 def test_fit_returns_self(case):
+    """fit() returns self."""
     factory, (y, M, _) = case
     model = factory()
     assert model.fit(y, M) is model
 
 
 def test_accessors_raise_before_fit(case):
+    """Accessors raise ValueError before fit()."""
     factory, (y, M, _) = case
     model = factory()
 
@@ -47,6 +49,7 @@ def test_accessors_raise_before_fit(case):
 
 
 def test_fitted_value_shapes(case):
+    """Fitted values and predictions have the documented shapes."""
     factory, (y, M, _) = case
     p, n = M.shape
     model = factory().fit(y, M)
@@ -60,6 +63,7 @@ def test_fitted_value_shapes(case):
 
 
 def test_history_has_one_entry_per_iteration(case):
+    """History stores one x_hat per iteration."""
     factory, (y, M, _) = case
     model = factory().fit(y, M)
 
@@ -70,6 +74,7 @@ def test_history_has_one_entry_per_iteration(case):
 
 
 def test_getHistory_raises_without_history_generation(case):
+    """getHistory() raises ValueError when generate_history=False."""
     factory, (y, M, _) = case
     model = factory(generate_history=False).fit(y, M)
 
@@ -78,6 +83,7 @@ def test_getHistory_raises_without_history_generation(case):
 
 
 def test_rmse_matches_manual_computation(case):
+    """rmse() matches the RMSE computed from predict()."""
     factory, (y, M, _) = case
     model = factory().fit(y, M)
 
@@ -89,6 +95,7 @@ def test_rmse_matches_manual_computation(case):
 # --- TrueReleaseModel -------------------------------------------------------------
 
 def test_true_release_model_contract(dense_data):
+    """TrueReleaseModel follows the public contract and keeps x fixed to x_true."""
     y, M, x_true = dense_data
     model = TrueReleaseModel(x_true)
 
@@ -108,6 +115,7 @@ def test_true_release_model_contract(dense_data):
 
 
 def test_true_release_model_rejects_shape_mismatch(dense_data):
+    """A ground truth of the wrong length raises ValueError."""
     y, M, x_true = dense_data
 
     with pytest.raises(ValueError):

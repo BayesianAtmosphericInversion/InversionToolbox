@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from scipy.stats import truncnorm
 
-import inversion_toolbox.models.model_utils as model_utils
+from inversion_toolbox.models import model_utils
 
 
 def scipy_moments(mu, var, a, b):
@@ -36,6 +36,7 @@ CASES = {
 
 @pytest.mark.parametrize("mu, var, a, b", CASES.values(), ids=CASES.keys())
 def test_moments_match_scipy(mu, var, a, b):
+    """Truncated-normal moments match scipy.stats.truncnorm."""
     first, second = model_utils.translateMomentsNormalToTruncatedNormalVector(mu, var, a, b)
     ref_first, ref_second = scipy_moments(mu, var, a, b)
 
@@ -44,6 +45,7 @@ def test_moments_match_scipy(mu, var, a, b):
 
 
 def test_mixed_vector_hits_all_branches_at_once():
+    """A vector touching all three branches still matches scipy."""
     # one element per branch: stable, far below a (lower tail), far above b (upper tail)
     mu = np.array([0.2, -6.0, 6.0])
     var = np.array([0.5, 0.3, 0.3])
@@ -58,6 +60,7 @@ def test_mixed_vector_hits_all_branches_at_once():
 
 @pytest.mark.parametrize("mu, var, a, b", CASES.values(), ids=CASES.keys())
 def test_moments_are_valid_for_the_interval(mu, var, a, b):
+    """The mean lies in [a, b] and the variance is non-negative."""
     first, second = model_utils.translateMomentsNormalToTruncatedNormalVector(mu, var, a, b)
 
     assert np.all(first >= a) and np.all(first <= b)
@@ -66,6 +69,7 @@ def test_moments_are_valid_for_the_interval(mu, var, a, b):
 
 
 def test_normalToPositive_is_the_positive_halfline_case():
+    """normalToPositive equals truncation to [0, inf)."""
     mu, var = np.array([0.5, -2.0, 3.0]), np.array([1.0, 0.5, 2.0])
 
     np.testing.assert_allclose(

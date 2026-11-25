@@ -13,6 +13,7 @@ from model_factories import make_ridge, make_gibbs_sparse, make_pamilt_source, A
 
 
 def test_vb_warm_start_continues_from_fitted_state(low_norm_data):
+    """A VB warm start continues from the fitted state and resets history."""
     y, M, _ = low_norm_data
     model = make_ridge(flag_check_convergence=False).fit(y, M)
     x_converged = model.getFittedValues()[0]
@@ -33,6 +34,7 @@ def test_vb_warm_start_continues_from_fitted_state(low_norm_data):
 
 
 def test_gibbs_warm_start_starts_from_posterior_mean_and_resets_samples(sparse_data):
+    """A Gibbs warm start begins at the posterior mean and resets samples and history."""
     y, M, _ = sparse_data
     model = make_gibbs_sparse(flag_check_convergence=False).fit(y, M)
     x_mean = model.getFittedValues()[0]
@@ -56,6 +58,7 @@ def test_gibbs_warm_start_starts_from_posterior_mean_and_resets_samples(sparse_d
 
 
 def test_optimisation_warm_start_keeps_x_and_lambda(smooth_sparse_data):
+    """A PAMILTSource warm start keeps x_hat and lambda_reg."""
     y, M, _ = smooth_sparse_data
     model = make_pamilt_source(lambda_reg=None).fit(y, M)   # lambda_reg chosen by GCV
     x_before = model.x_hat.copy()
@@ -74,6 +77,7 @@ def test_optimisation_warm_start_keeps_x_and_lambda(smooth_sparse_data):
 
 @pytest.mark.parametrize("name", ["Ridge", "GibbsSparse", "PAMILTSource"])
 def test_warm_start_on_never_fitted_model_raises_clear_error(name, request):
+    """A warm start before any fit raises a ValueError naming skip_standard_init."""
     y, M, _ = request.getfixturevalue(PRIOR_DATA[name])
     factory = ALL_FACTORIES[name]
 

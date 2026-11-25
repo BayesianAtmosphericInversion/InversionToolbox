@@ -21,8 +21,9 @@ and warm start (skip_standard_init=True), and for all bias-correction wrappers.
 import numpy as np
 import pytest
 
-from inversion_toolbox.general_utils import data_prep
 from model_factories import ALL_FACTORIES, GIBBS_FACTORIES, PRIOR_DATA, make_ridge, make_pamilt_source
+
+from inversion_toolbox.general_utils import data_prep
 from inversion_toolbox.models.bias_corr import ElasticBilinearModel, ElasticGPBilinearModel, PAMILTCorrection
 from inversion_toolbox.models.true_release_model import TrueReleaseModel
 
@@ -30,16 +31,19 @@ from inversion_toolbox.models.true_release_model import TrueReleaseModel
 # --- assertion helpers -----------------------------------------------------------------
 
 def assert_vector(value, length):
+    """Assert value is a 1-D array of the given length."""
     assert isinstance(value, np.ndarray), f"expected np.ndarray, got {type(value).__name__}"
     assert value.shape == (length,), f"expected shape ({length},), got {value.shape}"
 
 
 def assert_matrix(value, rows, cols):
+    """Assert value is a 2-D array of shape (rows, cols)."""
     assert isinstance(value, np.ndarray), f"expected np.ndarray, got {type(value).__name__}"
     assert value.shape == (rows, cols), f"expected shape ({rows}, {cols}), got {value.shape}"
 
 
 def assert_scalar(value):
+    """Assert value is a finite scalar."""
     assert np.ndim(value) == 0, f"expected a scalar, got shape {np.shape(value)}"
     assert np.isfinite(value)
 
@@ -73,6 +77,7 @@ def fit_variant(name, variant, y, M, x_true):
 
 
 def linear_cases():
+    """Yield a pytest.param for every (model, fit variant) combination."""
     variants_for = {name: ["default", "positivity", "prior_guess", "warm_start"] for name in ALL_FACTORIES}
     variants_for["PAMILTSource"] = ["default", "positivity", "warm_start"]   # no prior guess x_0
     variants_for["TrueReleaseModel"] = ["default", "warm_start"]             # x is fixed
@@ -84,6 +89,7 @@ def linear_cases():
 
 @pytest.mark.parametrize("name, variant", list(linear_cases()))
 def test_linear_model_shapes(name, variant, request):
+    """Linear models expose fitted values, predictions and history in the documented shapes."""
     y, M, x_true = request.getfixturevalue(PRIOR_DATA.get(name, "dense_data"))
     p, n = M.shape
     model = fit_variant(name, variant, y, M, x_true)
@@ -124,6 +130,7 @@ def measurement_coordinates(p):
 
 
 def fit_elastic(y, M, Mh, Mv, Mt):
+    """Fit a short ElasticBilinearModel(Ridge) run."""
     model = ElasticBilinearModel(make_ridge(flag_check_convergence=False), iter_count=3,
                                  index_L=np.eye(M.shape[0], k=-1), flag_check_convergence=False,
                                  show_progress=False)
@@ -131,6 +138,7 @@ def fit_elastic(y, M, Mh, Mv, Mt):
 
 
 def fit_elastic_gp(y, M, Mh, Mv, Mt):
+    """Fit a short ElasticGPBilinearModel(Ridge) run."""
     model = ElasticGPBilinearModel(make_ridge(flag_check_convergence=False),
                                    l_h=2.0, l_v=2.0, l_t=6.0, sig_h=1e-2, sig_v=1e-2, sig_t=1e-2,
                                    iter_count=3, reduced_warmup_IM=None, flag_check_convergence=False,
@@ -141,6 +149,7 @@ def fit_elastic_gp(y, M, Mh, Mv, Mt):
 
 @pytest.mark.parametrize("fit_wrapper", [fit_elastic, fit_elastic_gp], ids=["Elastic", "ElasticGP"])
 def test_bayesian_bilinear_shapes(fit_wrapper, biased_data):
+    """Bayesian bias-correction wrappers expose results in the documented shapes."""
     y, M, Mh, Mv, Mt, _ = biased_data
     p, n = M.shape
     model = fit_wrapper(y, M, Mh, Mv, Mt)
@@ -172,6 +181,7 @@ def test_bayesian_bilinear_shapes(fit_wrapper, biased_data):
 
 
 def test_pamilt_correction_shapes(smooth_sparse_data):
+    """PAMILTCorrection exposes results in the documented shapes."""
     y, M, _ = smooth_sparse_data
     p, n = M.shape
     y_scaled, M_scaled, scale_factor = data_prep.scaleDataPAMILT(y, M)

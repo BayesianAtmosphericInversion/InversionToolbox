@@ -201,13 +201,9 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
         child classes, since the tracked quantities differ by family.
         """
 
-        pass
-
 
     def _convergence_check(self) -> None:
         """
         Check of convergence based on stored history. Default unimplemented --
         implemented in child classes, since the tracked quantities differ by family.
         """
-
-        pass

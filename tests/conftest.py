@@ -70,16 +70,19 @@ def smooth_sparse_source():
 
 @pytest.fixture
 def low_norm_data():
+    """Noisy problem with a low-norm source (matches the Ridge prior)."""
     return noisy_problem(low_norm_source(), p=60)
 
 
 @pytest.fixture
 def sparse_data():
+    """Noisy problem with a sparse source (matches the Sparse prior)."""
     return noisy_problem(sparse_source(), p=60)
 
 
 @pytest.fixture
 def smooth_sparse_data():
+    """Noisy problem with a smooth, sparse source (matches the LS-APC prior)."""
     return noisy_problem(smooth_sparse_source(), p=80)
 
 

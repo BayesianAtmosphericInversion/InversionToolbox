@@ -33,6 +33,7 @@ CONCENTRATION = [1.0, -1.0, 2.0]  # the negative row is an invalid (un-sampled) 
 
 
 def write_netcdf(path, sensitivity):
+    """Write a minimal FLEXPART grid_time file holding the given sensitivity field."""
     rel_start = [(datetime(1994, 10, 25, h) - SIM_END).total_seconds() for h in START_HOURS]
     rel_end = [(datetime(1994, 10, 25, h + 3) - SIM_END).total_seconds() for h in START_HOURS]
     with h5py.File(path, "w") as f:
@@ -52,6 +53,7 @@ def write_netcdf(path, sensitivity):
 
 
 def measurement_table():
+    """Measurement CSV contents matching the synthetic FLEXPART file."""
     return pd.DataFrame({
         "Start_m": [10] * N_POINTSPEC, "Start_d": [25] * N_POINTSPEC, "Start_h": START_HOURS,
         "End_m": [10] * N_POINTSPEC, "End_d": [25] * N_POINTSPEC, "End_h": [h + 3 for h in START_HOURS],
@@ -59,8 +61,8 @@ def measurement_table():
     })
 
 
-@pytest.fixture
-def flexpart(tmp_path):
+@pytest.fixture(name="flexpart")
+def fixture_flexpart(tmp_path):
     """Writes the FLEXPART file and CSV; returns (output_dir, csv_path, sensitivity field)."""
     sensitivity = np.random.default_rng(0).random((1, N_POINTSPEC, N_TIME, len(HEIGHT), len(LATITUDE), len(LONGITUDE)))
     output_dir = tmp_path / "output"
@@ -72,11 +74,13 @@ def flexpart(tmp_path):
 
 
 def load(flexpart, **kw):
+    """Call loadFlexpartSRS on the fixture's files."""
     output_dir, csv_path, _ = flexpart
     return loadFlexpartSRS(str(output_dir), str(csv_path), SOURCE_LON, SOURCE_LAT, show_progress=False, **kw)
 
 
 def source_cell_area_m2(earth_radius_m=6371000.0):
+    """Area of the 1 x 1 degree source grid cell in m^2."""
     lat = np.deg2rad(LATITUDE[SOURCE_LAT_IDX])
     half = np.deg2rad(0.5)
     return earth_radius_m ** 2 * np.deg2rad(1.0) * (np.sin(lat + half) - np.sin(lat - half))
@@ -93,12 +97,14 @@ VALID_ROWS = [0, 2]
 
 
 def test_flux_density_units_give_forward_ordered_source_cell_sensitivity(flexpart):
+    """Flux-density units return the source-cell sensitivity in forward time order."""
     _, M = load(flexpart, output_units="ng/m2/s")
 
     np.testing.assert_allclose(M, expected_native_M(flexpart[2])[VALID_ROWS])
 
 
 def test_total_mass_units_divide_by_cell_area_and_time_step(flexpart):
+    """Total-mass units divide by the cell area and the time step."""
     _, M_flux = load(flexpart, output_units="ng/m2/s")
     _, M_mass = load(flexpart, output_units="ng")
 
@@ -106,6 +112,7 @@ def test_total_mass_units_divide_by_cell_area_and_time_step(flexpart):
 
 
 def test_mass_unit_conversion(flexpart):
+    """ng and kg outputs differ by a factor of 1e12."""
     _, M_ng = load(flexpart, output_units="ng")
     _, M_kg = load(flexpart, output_units="kg")
 
@@ -113,14 +120,16 @@ def test_mass_unit_conversion(flexpart):
 
 
 def test_higher_layer_uses_its_own_thickness(flexpart):
+    """A higher height level is normalized by its own layer thickness."""
     _, M = load(flexpart, output_units="ng/m2/s", height_level_index=1)
 
     np.testing.assert_allclose(M, expected_native_M(flexpart[2], height_index=1)[VALID_ROWS])
 
 
 def test_invalid_measurements_are_dropped_from_y_and_M_together(flexpart):
+    """Invalid measurements are removed from y and the matching rows of M."""
     y, M = load(flexpart)
-    y_all, M_all = load(flexpart, min_valid_value=-np.inf)
+    _, M_all = load(flexpart, min_valid_value=-np.inf)
 
     np.testing.assert_array_equal(y, [1.0, 2.0])
     assert M.shape == (2, N_TIME)
@@ -131,12 +140,14 @@ def test_invalid_measurements_are_dropped_from_y_and_M_together(flexpart):
 # --- errors -------------------------------------------------------------------------
 
 def test_unknown_units_raise(flexpart):
+    """An unknown output_units value raises ValueError."""
     with pytest.raises(ValueError, match="output_units"):
         load(flexpart, output_units="lb")
 
 
 def test_csv_with_wrong_row_count_raises(flexpart):
-    output_dir, csv_path, _ = flexpart
+    """A CSV whose row count differs from the releases raises ValueError."""
+    _, csv_path, _ = flexpart
     measurement_table().iloc[:2].to_csv(csv_path, index=False)
 
     with pytest.raises(ValueError, match="rows"):
@@ -145,7 +156,8 @@ def test_csv_with_wrong_row_count_raises(flexpart):
 
 @pytest.mark.parametrize("column, offset", [("Longitude", 0.5), ("Start_h", 1)], ids=["coordinates", "times"])
 def test_misaligned_csv_raises(flexpart, column, offset):
-    output_dir, csv_path, _ = flexpart
+    """CSV coordinates or times not matching the releases raise ValueError."""
+    _, csv_path, _ = flexpart
     table = measurement_table()
     table.loc[1, column] += offset
     table.to_csv(csv_path, index=False)
@@ -155,6 +167,7 @@ def test_misaligned_csv_raises(flexpart, column, offset):
 
 
 def test_missing_output_file_raises(tmp_path, flexpart):
+    """A directory without a grid_time file raises ValueError."""
     _, csv_path, _ = flexpart
     empty_dir = tmp_path / "empty"
     empty_dir.mkdir()
@@ -164,6 +177,7 @@ def test_missing_output_file_raises(tmp_path, flexpart):
 
 
 def test_several_output_files_raise(flexpart):
+    """A directory with several grid_time files raises ValueError."""
     output_dir, _, sensitivity = flexpart
     write_netcdf(output_dir / "grid_time_19941027120000.nc", sensitivity)
 

@@ -6,19 +6,22 @@ whitening and the PAMILT GCV wrapper.
 import numpy as np
 import pytest
 
-from inversion_toolbox.general_utils import data_prep
 from conftest import noisy_problem
-import inversion_toolbox.models.model_utils as model_utils
+
+from inversion_toolbox.general_utils import data_prep
+from inversion_toolbox.models import model_utils
 
 
 def least_squares(M, y):
+    """Least-squares solution x of M x = y."""
     return np.linalg.lstsq(M, y, rcond=None)[0]
 
 
 # --- scaleDataVB --------------------------------------------------------------------
 
 def test_scaleDataVB(dense_data):
-    y, M, x_true = dense_data
+    """scaleDataVB scales y to max 1 and M (plus extras) by the same factor."""
+    y, M, _ = dense_data
     extra = 2.0 * M
 
     y_s, M_s, extra_s = data_prep.scaleDataVB(y, M, extra)
@@ -32,6 +35,7 @@ def test_scaleDataVB(dense_data):
 
 
 def test_scaleDataVB_rejects_all_zero_y(dense_data):
+    """An all-zero y cannot be scaled."""
     _, M, _ = dense_data
     with pytest.raises(ValueError):
         data_prep.scaleDataVB(np.zeros(M.shape[0]), M)
@@ -42,7 +46,8 @@ def test_scaleDataVB_rejects_all_zero_y(dense_data):
 # --- scaleDataGibbs -----------------------------------------------------------------
 
 def test_scaleDataGibbs(dense_data):
-    y, M, x_true = dense_data
+    """scaleDataGibbs scales the largest column norm of M to 1 and y by the same factor."""
+    y, M, _ = dense_data
     extra = 3.0 * M
 
     y_s, M_s, extra_s = data_prep.scaleDataGibbs(y, M, extra)
@@ -55,6 +60,7 @@ def test_scaleDataGibbs(dense_data):
 
 
 def test_scaleDataGibbs_rejects_all_zero_M(dense_data):
+    """An all-zero M cannot be scaled."""
     y, M, _ = dense_data
     with pytest.raises(ValueError):
         data_prep.scaleDataGibbs(y, np.zeros_like(M))
@@ -65,7 +71,8 @@ def test_scaleDataGibbs_rejects_all_zero_M(dense_data):
 # --- scaleDataPAMILT ----------------------------------------------------------------
 
 def test_scaleDataPAMILT(dense_data):
-    y, M, x_true = dense_data
+    """scaleDataPAMILT scales y and M to max 1 and returns the matching x scale factor."""
+    y, M, _ = dense_data
 
     y_s, M_s, x_scale_factor = data_prep.scaleDataPAMILT(y, M)
     y_scale_factor, x_scale_factor_again = data_prep.getScalingFactorPAMILT(y, M)
@@ -79,12 +86,14 @@ def test_scaleDataPAMILT(dense_data):
 
 
 def test_scaleDataPAMILT_rejects_all_zero_y(dense_data):
+    """An all-zero y cannot be scaled."""
     _, M, _ = dense_data
     with pytest.raises(ValueError):
         data_prep.scaleDataPAMILT(np.zeros(M.shape[0]), M)
 
 
 def test_lambdaGCVPAMILT_matches_gcv(dense_data):
+    """lambdaGCVPAMILT is a thin wrapper around model_utils.gcv."""
     y, M, _ = dense_data
     y_s, M_s, _ = data_prep.scaleDataPAMILT(y, M)
 
@@ -93,8 +102,9 @@ def test_lambdaGCVPAMILT_matches_gcv(dense_data):
 
 # --- dropZeroColumns / restoreZeroColumns -------------------------------------------
 
-@pytest.fixture
-def matrix_with_zero_columns():
+@pytest.fixture(name="matrix_with_zero_columns")
+def fixture_matrix_with_zero_columns():
+    """Random 8 x 6 matrix with columns 1 and 4 set to zero."""
     rng = np.random.default_rng(4)
     M = rng.random((8, 6))
     M[:, [1, 4]] = 0.0
@@ -102,6 +112,7 @@ def matrix_with_zero_columns():
 
 
 def test_dropZeroColumns_drops_only_zero_columns(matrix_with_zero_columns):
+    """Only the zero columns of M are dropped, from M and from the extra matrices."""
     M = matrix_with_zero_columns
     Mh = M + 1.0
 
@@ -114,6 +125,7 @@ def test_dropZeroColumns_drops_only_zero_columns(matrix_with_zero_columns):
 
 
 def test_restoreZeroColumns_round_trip(matrix_with_zero_columns):
+    """restoreZeroColumns undoes dropZeroColumns for vectors and matrices."""
     M = matrix_with_zero_columns
     _, cols_keep = data_prep.dropZeroColumns(M)
     x_full = np.arange(1.0, 7.0)
@@ -130,11 +142,13 @@ def test_restoreZeroColumns_round_trip(matrix_with_zero_columns):
 
 
 def test_dropZeroColumns_rejects_all_zero_M():
+    """An all-zero M raises ValueError."""
     with pytest.raises(ValueError):
         data_prep.dropZeroColumns(np.zeros((4, 3)))
 
 
 def test_restoreZeroColumns_rejects_3d_input():
+    """A 3-D input raises ValueError."""
     with pytest.raises(ValueError):
         data_prep.restoreZeroColumns(np.zeros((2, 2, 2)), np.array([0, 1]), 3)
 
@@ -142,6 +156,7 @@ def test_restoreZeroColumns_rejects_3d_input():
 # --- whitening ----------------------------------------------------------------------
 
 def test_whitening_turns_observation_covariance_into_identity():
+    """Whitening maps the observation covariance to the identity."""
     y, M, x_true = noisy_problem(np.array([3.0, 7.0, 5.0]), p=10)
     rng = np.random.default_rng(5)
     A = rng.normal(size=(10, 10))

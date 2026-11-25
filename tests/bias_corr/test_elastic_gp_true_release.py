@@ -26,8 +26,9 @@ def measurement_coordinates(p):
     return np.column_stack([rng.uniform(10, 20, p), rng.uniform(45, 55, p), start, start + 3.0])
 
 
-@pytest.fixture
-def fitted(biased_data):
+@pytest.fixture(name="fitted")
+def fixture_fitted(biased_data):
+    """Fit ElasticGPBilinearModel(TrueReleaseModel) once, recording its warnings."""
     y, M, Mh, Mv, Mt, x_true = biased_data
     model = ElasticGPBilinearModel(TrueReleaseModel(x_true),
                                    l_h=2.0, l_v=2.0, l_t=6.0,           # degrees, degrees, hours
@@ -44,6 +45,7 @@ def fitted(biased_data):
 
 
 def test_fit_returns_self_and_converges(fitted):
+    """fit() returns self and emits no warnings."""
     model, returned, caught, _ = fitted
 
     assert returned is model
@@ -51,7 +53,8 @@ def test_fit_returns_self_and_converges(fitted):
 
 
 def test_fitted_values_shapes(fitted):
-    model, _, _, (y, M, Mh, Mv, Mt, x_true) = fitted
+    """Fitted values have the expected shapes and x_hat stays the ground truth."""
+    model, _, _, (_, M, _, _, _, x_true) = fitted
     p, n = M.shape
 
     x_hat, sigma_x_hat, omega_hat, bias_corr = model.getFittedValues()
@@ -64,12 +67,14 @@ def test_fitted_values_shapes(fitted):
 
 
 def test_predict_uses_the_fitted_corrected_matrix(fitted):
-    model, _, _, (y, M, Mh, Mv, Mt, x_true) = fitted
+    """predict() applies the fitted corrected SRS matrix M_tilde."""
+    model, _, _, (_, M, Mh, Mv, Mt, x_true) = fitted
 
     np.testing.assert_allclose(model.predict(M, Mh, Mv, Mt), model.M_tilde @ x_true)
 
 
 def test_bias_correction_reduces_misfit(fitted):
+    """The bias correction lowers the RMSE compared to the uncorrected model."""
     model, _, _, (y, M, Mh, Mv, Mt, x_true) = fitted
 
     uncorrected_rmse = np.sqrt(np.mean((y - M @ x_true) ** 2))
@@ -79,6 +84,7 @@ def test_bias_correction_reduces_misfit(fitted):
 
 
 def test_history_tracks_gp_quantities(fitted):
+    """History holds the GP-specific keys, one entry per iteration."""
     model, _, _, _ = fitted
 
     history = model.getHistory()
@@ -88,6 +94,7 @@ def test_history_tracks_gp_quantities(fitted):
 
 
 def test_real_scale_corrections_use_grid_spacing(fitted):
+    """Real-scale corrections are the normalized ones times the grid spacing."""
     model, _, _, _ = fitted
 
     real_scale = model.getRealFittedBiasCorrections()

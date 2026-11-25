@@ -17,6 +17,7 @@ from model_factories import VB_FACTORIES, GIBBS_FACTORIES, BAYESIAN_FACTORIES, P
 
 
 def assert_same_fit(model_a, model_b):
+    """Assert both models have exactly the same fitted values."""
     # exact equality: with x_0 = 0 every extra term of the x_0 updates is an exact +0.0 and the
     # plain updates evaluate in the same order, so both fits must agree bit for bit
     # (any tolerance would hide rounding differences that Gibbs sweeps can amplify)
@@ -26,6 +27,7 @@ def assert_same_fit(model_a, model_b):
 
 @pytest.mark.parametrize("name", VB_FACTORIES)
 def test_vb_zero_prior_guess_matches_plain_fit(name, request):
+    """VB with x_0 = 0 matches the plain fit."""
     y, M, _ = request.getfixturevalue(PRIOR_DATA[name])
     factory = VB_FACTORIES[name]
     plain = factory(flag_check_convergence=False).fit(y, M)
@@ -36,6 +38,7 @@ def test_vb_zero_prior_guess_matches_plain_fit(name, request):
 
 @pytest.mark.parametrize("name", GIBBS_FACTORIES)
 def test_gibbs_zero_prior_guess_matches_plain_fit(name, request):
+    """Gibbs with x_0 = 0 and the same seed matches the plain fit."""
     y, M, _ = request.getfixturevalue(PRIOR_DATA[name])
     factory = GIBBS_FACTORIES[name]
     plain = factory(flag_check_convergence=False, seed=3).fit(y, M)
@@ -46,6 +49,7 @@ def test_gibbs_zero_prior_guess_matches_plain_fit(name, request):
 
 @pytest.mark.parametrize("name", BAYESIAN_FACTORIES)
 def test_zero_prior_guess_with_positivity_matches_plain_fit(name):
+    """With positivity, x_0 = 0 still matches the plain fit."""
     # source with negative entries, so the positivity truncation actually changes the moments
     y, M, _ = noisy_problem(np.array([5.0, -3.0, 8.0, -1.0, 4.0, 2.0]), p=60)
     factory = BAYESIAN_FACTORIES[name]
@@ -58,6 +62,7 @@ def test_zero_prior_guess_with_positivity_matches_plain_fit(name):
 
 @pytest.mark.parametrize("name", VB_FACTORIES)
 def test_vb_prior_guess_pulls_estimate_towards_x0(name, request):
+    """On an underdetermined problem, x_0 pulls the VB estimate towards it."""
     # Underdetermined problem (p = n/2): the data alone cannot pin x down, so the prior guess matters.
     _, _, x_true = request.getfixturevalue(PRIOR_DATA[name])
     y, M, _ = noisy_problem(x_true, p=x_true.shape[0] // 2)

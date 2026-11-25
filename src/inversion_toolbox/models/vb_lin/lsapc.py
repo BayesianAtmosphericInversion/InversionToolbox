@@ -1,7 +1,8 @@
 from typing import Literal
 
 import numpy as np
-import inversion_toolbox.models.model_utils as model_utils
+
+from inversion_toolbox.models import model_utils
 from inversion_toolbox.models.vb_lin.vb_linear_bayesian import VBLinearBayesian
 
 
@@ -181,7 +182,7 @@ class LSAPC(VBLinearBayesian):
         # Calculates LTxxTL needed for update of V
         tmpPrep = np.zeros((self.n, self.n))
         tmpPrep[:self.n-1,:self.n-1] = np.multiply(np.diag(self.sigma_lj_hat), np.diag(self.xxT_hat[1:,1:]))
-        bPrep = (self.L_hat.T @ self.xxT_hat @ self.L_hat + tmpPrep)
+        bPrep = self.L_hat.T @ self.xxT_hat @ self.L_hat + tmpPrep
 
         # update V_hat itself
         for j in range(self.V_hat.shape[1]):

@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""
+ETEX bias-correction run: ElasticBilinearModel wrapping LS-APC (l_0=-0.5).
+
+Loads the ETEX1 data, builds the spatially-temporally limited index_L, fits the
+model and saves the results to results/biasCorrLSAPC_res.npy.
+"""
 
 from pathlib import Path
 
 import h5py
 import pandas as pd
 import numpy as np
-import matplotlib.pyplot as plt
 
 from inversion_toolbox.general_utils.data_prep import scaleDataVB
+from inversion_toolbox.models.vb_lin.lsapc import LSAPC
+from inversion_toolbox.models.bias_corr.bayesian_bias_corr.elastic_bilinear_model import ElasticBilinearModel
 
 # Paths anchored at the repository root (this file lives in <repo>/scripts/),
 # so the script works from any working directory
@@ -20,7 +27,12 @@ mat_file_path = DATA_DIR / "ETEX1_biasCorr_data.mat"
 csv_station_list = DATA_DIR / "stationlist"
 results_file = RESULTS_DIR / "biasCorrLSAPC_res.npy"
 
-if __name__ == "__main__":
+
+def main() -> None:
+    """
+    Load the ETEX1 data, fit ElasticBilinearModel(LSAPC) and save the results.
+    """
+
     with h5py.File(mat_file_path, "r") as mat_file:
         M = mat_file['M'][:]
         Ms = mat_file['M_J_all'][:]
@@ -90,10 +102,8 @@ if __name__ == "__main__":
     y, M, Mh, Mv, Mt = scaleDataVB(y, M, Mh, Mv, Mt)
 
     # Use model
-    from inversion_toolbox.models.vb_lin.lsapc import LSAPC
     modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-0.5, v_0=1e-3, flag_check_convergence=False, show_progress=False)
 
-    from inversion_toolbox.models.bias_corr.bayesian_bias_corr.elastic_bilinear_model import ElasticBilinearModel
     biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, index_L=index_L, range_interval_constant=1.3,
                  kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-5, eta_h_0 = 1e-5,
                  kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-5, eta_v_0 = 1e-5,
@@ -113,3 +123,7 @@ if __name__ == "__main__":
         np.save(f, bias_corrections[1])
         np.save(f, bias_corrections[2])
         np.save(f, np.array(biasCorrectedLSAPC.getHistory()["omega_hat"]))
+
+
+if __name__ == "__main__":
+    main()

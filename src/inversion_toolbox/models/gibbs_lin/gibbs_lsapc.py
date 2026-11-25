@@ -347,4 +347,3 @@ class GibbsLSAPC(GibbsLinearBayesian):
                 sampled_x = self._rng.normal(mu_x_j, np.sqrt(sigma_x_j))
             mu_x[j,0] = sampled_x
         self.x_hat = mu_x
-

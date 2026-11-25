@@ -15,11 +15,13 @@ from model_factories import VB_FACTORIES, GIBBS_FACTORIES, PRIOR_DATA
 
 
 def relative_error(x_hat, x_true):
+    """Relative L2 error of x_hat with respect to x_true."""
     return np.linalg.norm(x_hat - x_true) / np.linalg.norm(x_true)
 
 
 @pytest.mark.parametrize("name", VB_FACTORIES)
 def test_vb_recovers_prior_matched_source(name, request):
+    """VB models recover a source that matches their prior."""
     y, M, x_true = request.getfixturevalue(PRIOR_DATA[name])
     x_hat, _, _ = VB_FACTORIES[name](flag_check_convergence=False).fit(y, M).getFittedValues()
 
@@ -29,6 +31,7 @@ def test_vb_recovers_prior_matched_source(name, request):
 
 @pytest.mark.parametrize("name", GIBBS_FACTORIES)
 def test_gibbs_recovers_prior_matched_source(name, request):
+    """Gibbs models recover a source that matches their prior."""
     y, M, x_true = request.getfixturevalue(PRIOR_DATA[name])
     x_hat, _, _ = GIBBS_FACTORIES[name](flag_check_convergence=False).fit(y, M).getFittedValues()
 
@@ -38,6 +41,7 @@ def test_gibbs_recovers_prior_matched_source(name, request):
 
 @pytest.mark.parametrize("name", GIBBS_FACTORIES)
 def test_gibbs_is_reproducible_with_seed(name, request):
+    """The same seed gives identical Gibbs results."""
     y, M, _ = request.getfixturevalue(PRIOR_DATA[name])
     factory = GIBBS_FACTORIES[name]
     first = factory(seed=7, flag_check_convergence=False).fit(y, M).getFittedValues()
