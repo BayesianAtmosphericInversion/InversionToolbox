@@ -19,7 +19,7 @@ pip install -e ".[notebooks]"    # + jupyterlab/ipykernel, for the walkthrough n
 
 Extras can be combined, e.g. `pip install -e ".[maps,test,notebooks]"`. 
 
-Assuming the dependencies are already downloaded: `pip install --no-build-isolation -e .` - this avoids re-downloading.
+Assuming the dependencies are already downloaded: `pip install --no-build-isolation -e .` - this avoids re-downloading. It uses the environment's own setuptools, which must be version 77 or newer (`pip install -U "setuptools>=77"`).
 
 After installation the package is imported as e.g.
 
@@ -161,9 +161,4 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 
 | Placeholder | Where | What to fill in |
 |---|---|---|
-| version | `pyproject.toml` -> `[project] version` | release version (currently `0.1.0`, first development version) |
-| authors | `pyproject.toml` -> `[project] authors` | author name(s) and e-mail(s) |
-| license | `pyproject.toml` -> `[project] license` and `LICENSE` | chosen license: identifier in `pyproject.toml`, full license text in `LICENSE` |
-| project URLs | `pyproject.toml` -> `[project.urls]` | repository URL (optionally documentation / paper links) |
-| dependency lower bounds | `pyproject.toml` -> `[project] dependencies` | currently the versions of the tested environment; relax them once older versions are tested |
 | Zenodo link | `README.md` -> "How to get ETEX dataset" | link to the Zenodo dataset with the FLEXPART ETEX files |

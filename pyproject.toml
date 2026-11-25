@@ -1,18 +1,19 @@
 [build-system]
-requires = ["setuptools>=64"]
+# >=77: needed for the SPDX license expression (project.license) and project.license-files
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "inversion-toolbox"
-# TODO(placeholder): version - set the release version (0.1.0 = first development version)
 version = "0.1.0"
 description = "Bayesian (Variational Bayes, Gibbs sampling) and optimisation methods for atmospheric inverse modelling of source terms, including bias correction of systematic model errors."
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 # TODO(placeholder): authors - name(s) and e-mail(s) of the authors
 authors = [
-    {name = "TODO(placeholder): author name", email = "todo@example.com"},
+    {name = "O. Tichý", email = "otichy@utia.cas.cz"}, {name = "S. Fang"},
 ]
 # TODO(placeholder): dependency lower bounds - currently the versions of the tested environment (utiaTB);
 # relax them once older versions are tested
@@ -34,8 +35,7 @@ test = ["pytest>=7", "pylint>=3.3"]
 notebooks = ["jupyterlab>=4.5.9", "ipykernel>=7.2.0"]
 
 [project.urls]
-# TODO(placeholder): project URLs - repository (and optionally documentation / paper) links
-Repository = "https://example.com/TODO-placeholder"
+Repository = "https://github.com/BayesianAtmosphericInversion/InversionToolbox"
 
 [tool.setuptools.packages.find]
 where = ["src"]
