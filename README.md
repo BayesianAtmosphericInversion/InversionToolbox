@@ -35,6 +35,7 @@ src/inversion_toolbox/     the installable package
     models/                    vb_lin, gibbs_lin, optimisation, bias_corr (+ shared base classes, model_utils)
     general_utils/             data preparation, synthetic data, FLEXPART loading, visualisation
 tests/                     pytest test suite (not installed)
+.github/workflows/         continuous integration: runs the test suite on every push and pull request
 walkthroughs/              walkthrough notebooks (not installed)
 scripts/                   ETEX processing scripts (not installed)
 sbi_experiments/           SBI experiments: notebooks + sbi_models/ (not installed, see below)
@@ -94,6 +95,9 @@ python -m pytest
 ```
 
 See `tests/README.md` for what is tested.
+
+The same test suite, including the coding-style and comment-density checks, runs automatically on GitHub Actions
+(continuous integration, `.github/workflows/tests.yml`) for every push and pull request, on Python 3.11, 3.12 and 3.13.
 
 # Coding style and principles
 

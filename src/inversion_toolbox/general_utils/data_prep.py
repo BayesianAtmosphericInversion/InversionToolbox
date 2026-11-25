@@ -111,7 +111,7 @@ def scaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tup
     args = list(args)
     for i,arg in enumerate(args):
         args[i] = arg / np.sqrt(scalingFactor)
-    
+
     return y, M, *args
 
 
