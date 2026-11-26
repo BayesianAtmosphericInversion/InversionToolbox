@@ -1,0 +1,19 @@
+# Allow-list: exclude everything, then re-include only what the Docker image needs.
+# Not in the image: results/, data/ETEX_box/ (mounted at run time), sbi_experiments/,
+# blinddeconv_mex/, .git and all other files.
+*
+!src/
+!pyproject.toml
+!README.md
+!LICENSE
+!docker/requirements-lock.txt
+!walkthroughs/
+!scripts/
+!tests/
+!data/ETEX1_hysplit_bilin_data/
+
+# caches and build leftovers inside the re-included folders
+**/__pycache__
+**/.ipynb_checkpoints
+**/.pytest_cache
+**/*.egg-info
