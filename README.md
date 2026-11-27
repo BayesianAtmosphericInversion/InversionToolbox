@@ -3,6 +3,18 @@ Standard methods of atmospheric inverse modelling.
 
 The README.md contains information regarding installation, content of repository, and how to run (including how to get the data).
 
+## Documentation
+
+The full documentation (installation, user guide, rendered walkthrough notebooks and API reference) is at TODO(placeholder): Read the Docs URL.
+
+To build it locally, from the repository root (needs the `docs` extra, see below):
+
+```bash
+python -m sphinx -W --keep-going -b html docs docs/_build/html
+```
+
+and open `docs/_build/html/index.html`.
+
 ## Installation
 
 TL;DR for full package: `pip install -e ".[maps,test,notebooks]"` assuming Python >= 3.11.
@@ -17,6 +29,7 @@ pip install -e .                 # editable install of the package
 pip install -e ".[maps]"         # + cartopy, for the geographic plots (viz_tools.plot_predicted_shifts)
 pip install -e ".[test]"         # + pytest, for running the test suite
 pip install -e ".[notebooks]"    # + jupyterlab/ipykernel, for the walkthrough notebooks
+pip install -e ".[docs]"         # + sphinx/pydata-sphinx-theme/myst-nb, for building the documentation
 ```
 
 Extras can be combined, e.g. `pip install -e ".[maps,test,notebooks]"`. 
@@ -37,7 +50,9 @@ src/inversion_toolbox/     the installable package
     models/                    vb_lin, gibbs_lin, optimisation, bias_corr (+ shared base classes, model_utils)
     general_utils/             data preparation, synthetic data, FLEXPART loading, visualisation
 tests/                     pytest test suite (not installed)
-.github/workflows/         continuous integration: test suite (tests.yml) and Docker image (docker.yml), every push and pull request
+docs/                      Sphinx documentation (user guide, API reference; the walkthroughs are copied in at build time)
+.readthedocs.yaml          Read the Docs build configuration
+.github/workflows/         continuous integration: test suite (tests.yml), documentation build (docs.yml) and Docker image (docker.yml), every push and pull request
 Dockerfile, .dockerignore  Docker image definition (see "Docker" below)
 docker/                    requirements-lock.txt: exact package versions used in the Docker image
 walkthroughs/              walkthrough notebooks (not installed)
@@ -105,7 +120,7 @@ The same test suite, including the coding-style and comment-density checks, runs
 
 # Questions/problems to check
 
-- Documentation
+- Documentation: connect the repository on Read the Docs and fill in its URL
 - Placeholders
 - Zenodo dataset
 
@@ -115,4 +130,6 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 
 | Placeholder | Where | What to fill in |
 |---|---|---|
-| Zenodo link | `README.md` -> "How to get ETEX dataset" | link to the Zenodo dataset with the FLEXPART ETEX files |
+| Zenodo link | `README.md` -> "How to get ETEX dataset"; `docs/getting_started/data.md` | link to the Zenodo dataset with the FLEXPART ETEX files |
+| Read the Docs URL | `README.md` -> "Documentation" | URL of the published documentation |
+| How to cite | `docs/references.md` -> "How to cite this toolbox" | citation of the toolbox (and later the CITATION.cff) |
