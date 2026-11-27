@@ -236,7 +236,7 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
 def scaleDataPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """
-    Scale y and the SRS matrix M for use with PAMILT (the scaling of the original MATLAB PAMILT):
+    Scale y and the SRS matrix M for use with PAMILT (the scaling of the original MATLAB PAMILT)::
 
         y = y_in / yScaleFactor,                    yScaleFactor = max|y_in| (scaleDataVB uses max(y_in))
         M = M_in / (yScaleFactor * xScaleFactor),   xScaleFactor = max|M_in / yScaleFactor|
@@ -260,7 +260,7 @@ def scaleDataPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.
     M : np.ndarray, (p,m)
         M_in divided by yScaleFactor and then by its own maximum absolute value.
     xScaleFactor : float
-        Divisor applied to M in the second step, i.e. max(|M_in / yScaleFactor|).
+        Divisor applied to M in the second step, i.e. ``max(|M_in / yScaleFactor|)``.
         Pass this to PAMILTSource(scale_factor=...).
     """
 

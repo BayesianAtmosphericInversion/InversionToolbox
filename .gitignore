@@ -70,6 +70,10 @@ instance/
 
 # Sphinx documentation
 docs/_build/
+# generated at build time: autosummary pages, copies of walkthroughs/*.ipynb, myst-nb output
+docs/api/generated/
+docs/examples/notebooks/
+docs/jupyter_execute/
 
 # PyBuilder
 .pybuilder/

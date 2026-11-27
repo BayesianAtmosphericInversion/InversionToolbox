@@ -41,7 +41,7 @@ class OptimisationBilinear(BilinearModelUserInterface):
         ----------
         model_inner : OptimisationModelUserInterface
             Model used to update x each outer iteration, e.g. PAMILTSource. Must accept
-            fit(y, M, skip_standard_init) and expose getFittedValues() -> (x_hat, *_)
+            fit(y, M, skip_standard_init) and expose ``getFittedValues() -> (x_hat, *_)``
             (a 3-tuple, matching OptimisationModelUserInterface._fitted_values();
             only the first element, x_hat, is used here).
         scale_factor : float or None, optional
@@ -81,11 +81,12 @@ class OptimisationBilinear(BilinearModelUserInterface):
             The default is None.
         early_stop_flag : bool, optional
             Whether to stop the outer fit loop early, stops once EITHER:
-                - x_hat's relative change between consecutive
-                outer iterations drops below x_tol,
-                - OR h_hat's drops below kernel_tol,
-                - OR the mean of x_hat's relative change over the last
-                x_mean_window iterations drops below x_mean_tol.
+
+            - x_hat's relative change between consecutive outer iterations drops below x_tol,
+            - OR h_hat's drops below kernel_tol,
+            - OR the mean of x_hat's relative change over the last x_mean_window iterations
+              drops below x_mean_tol.
+
             When the loop stops early, the convergence check is skipped.
             The default is True.
         x_tol : float, optional

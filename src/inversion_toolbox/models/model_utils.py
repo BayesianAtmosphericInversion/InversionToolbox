@@ -726,7 +726,7 @@ def recoverGCVLambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndar
         GCV function value at each reg_param entry.
     reg_min : float
         Regularization parameter (lambda) minimizing the GCV function --
-        matches what gcv(*csvd(M), b) would return.
+        matches what ``gcv(*csvd(M), b)`` would return.
     """
 
     U, s = csvd(M)
@@ -764,7 +764,7 @@ def distanceMatrix(X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
 
 class MinMaxScaler:
     """
-    Minimal re-implementation of the fit/transform/inverse_transform/data_range_ subset of sklearn's MinMaxScaler
+    Minimal re-implementation of the fit/transform/inverse_transform/``data_range_`` subset of sklearn's MinMaxScaler
     (feature_range [0, 1]), scaling each column independently via (x - min) / (max - min). Used by
     ElasticGPBilinearModel, so that the toolbox does not depend on sklearn for this one transform.
 
@@ -775,7 +775,7 @@ class MinMaxScaler:
     data_max_ : np.ndarray, (n_features,)
         Per-column maximum seen during fit.
     data_range_ : np.ndarray, (n_features,)
-        data_max_ - data_min_, with 0s replaced by 1 to avoid division by
+        ``data_max_ - data_min_``, with 0s replaced by 1 to avoid division by
         zero for a constant column.
     """
 

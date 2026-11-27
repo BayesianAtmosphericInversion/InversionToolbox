@@ -32,6 +32,8 @@ maps = ["cartopy>=0.25.0"]
 test = ["pytest>=7", "pylint>=3.3"]
 # running the notebooks in walkthroughs/
 notebooks = ["jupyterlab>=4.5.9", "ipykernel>=7.2.0"]
+# building the documentation (docs/, Sphinx): python -m sphinx -W --keep-going -b html docs docs/_build/html
+docs = ["sphinx>=9.0", "pydata-sphinx-theme>=0.24", "myst-nb>=1.4"]
 
 [project.urls]
 Repository = "https://github.com/BayesianAtmosphericInversion/InversionToolbox"

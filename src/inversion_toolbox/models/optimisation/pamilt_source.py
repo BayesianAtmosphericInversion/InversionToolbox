@@ -88,7 +88,7 @@ class PAMILTSource(GeneralOptimisationX):
         step_scale_x : float, optional
             Scale factor for the gradient-descent step size on x_hat.
             The step is renormalized each iteration by the current gradient's
-            magnitude (step = step_scale_x/max(|grad|)).
+            magnitude (``step = step_scale_x/max(|grad|)``).
             The default is 1e-3.
         alpha : float, optional
             Weight of the L1-norm (sparsity) term relative to the TV (piecewise-
