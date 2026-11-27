@@ -16,21 +16,8 @@ class OptimisationModelUserInterface(ModelUserInterface, ABC):
     Abstract class for point-estimate models fitted via iterative optimisation
     (e.g. gradient descent on a regularized loss), as opposed to Bayesian inference.
 
-    Unlike BayesianModelUserInterface, these models produce a single point estimate
-    of x by minimizing a loss (data term plus optional penalty terms) rather than
-    through conjugate-Bayesian moment updates. There is therefore no posterior
-    covariance (sigma_x) or noise-precision estimate (omega_hat) -- _fitted_values()
-    should return only point estimates.
-
-    Example use case: blind deconvolution -- see
-    models/optimisation/general_optimisation_x.py (and its PAMILTSource subclass) for
-    the x-update half of this interface, ported from
-    blinddeconv_mex/ETEX_PAMILT_clean.m -> projected_am/blind_pam_test_dxw_v6.m.
-    The kernel/correction half (h_hat) is not part of this interface at all --
-    see models/bias_corr/optimisation_bias_corr/optimisation_bilinear.py, whose
-    OptimisationBilinear family wraps an OptimisationModelUserInterface inner model
-    the same way BayesianBilinear wraps a BayesianModelUserInterface one.
-
+    The loss (data term plus optional penalty terms) yields a single point estimate of x,
+    so there is no posterior covariance (sigma_x) or noise precision (omega_hat).
     fit(), predict() and _fitted_values() are abstract; the update hooks
     (_init_update, _update_x) are implemented in the models.
     """
@@ -56,10 +43,10 @@ class OptimisationModelUserInterface(ModelUserInterface, ABC):
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
@@ -90,9 +77,9 @@ class OptimisationModelUserInterface(ModelUserInterface, ABC):
 
         Parameters
         ----------
-        y : np.array, (p,1)
+        y : np.ndarray, (p,1)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 
@@ -127,9 +114,9 @@ class OptimisationModelUserInterface(ModelUserInterface, ABC):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
         """
 
@@ -145,13 +132,13 @@ class OptimisationModelUserInterface(ModelUserInterface, ABC):
 
         Parameters
         ----------
-        M : np.array, (p, n)
+        M : np.ndarray, (p, n)
             SRS matrix to predict upon.
             Matrix must match at least with n to the matrix model was fitted upon.
 
         Returns
         -------
-        y_hat : np.array, (p,)
+        y_hat : np.ndarray, (p,)
             Prediction of y.
         """
 

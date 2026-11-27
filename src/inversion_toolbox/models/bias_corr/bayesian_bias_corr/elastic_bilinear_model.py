@@ -19,6 +19,47 @@ class ElasticBilinearModel(BayesianBilinear):
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2021.127776
 
     Uses 3 correctional matricies (h,v,t) and general lower diagonal L matricies to correct for them.
+
+    Attributes
+    ----------
+    x_hat : np.ndarray, (n, 1)
+        Posterior mean of x, taken from model_inner after each outer iteration.
+    sigma_x_hat : np.ndarray, (n, n)
+        Posterior covariance of x, taken from model_inner.
+    xxT_hat : np.ndarray, (n, n)
+        Posterior second moment of x, E[x x^T], taken from model_inner.
+    omega_hat : float
+        Posterior mean of omega, the precision (inverse variance) of the measurement
+        noise, updated by the bias-correction step using M_tilde.
+    hh_hat, hv_hat, ht_hat : np.ndarray, (p, 1)
+        Posterior mean of the bias-correction coefficients of each measurement,
+        truncated to [-range_interval_constant, +range_interval_constant].
+    sigma_h_hat, sigma_v_hat, sigma_t_hat : np.ndarray, (p, 1)
+        Posterior variance of each bias-correction coefficient.
+    hhhh_hat, hvhv_hat, htht_hat : np.ndarray, (p, p)
+        Posterior second moment of the bias-correction coefficients, E[h h^T].
+    bias_corr : tuple of 3 np.ndarray, each (p,)
+        (hh_hat, hv_hat, ht_hat) as flat vectors, as returned by getFittedValues().
+    HhMh_hat, HvMv_hat, HtMt_hat : np.ndarray, (p, n)
+        Correction terms diag(h) Mh, diag(h) Mv and diag(h) Mt added to M.
+    M_tilde : np.ndarray, (p, n)
+        Corrected SRS matrix, M + HhMh_hat + HvMv_hat + HtMt_hat.
+    MTM_tilde : np.ndarray, (n, n)
+        Second moment of M_tilde, passed to model_inner as MTM.
+    Lh_hat, Lv_hat, Lt_hat : np.ndarray, (p, p)
+        Posterior mean of the lower triangular matrix L, with ones on the diagonal
+        and active elements given by index_L.
+    arr_sigma_Lh_j_hat, arr_sigma_Lv_j_hat, arr_sigma_Lt_j_hat : list of np.ndarray
+        Posterior covariance of the active elements of column j of L, one entry
+        per column j = 0, ..., p-2.
+    psih_hat, psiv_hat, psit_hat : np.ndarray, (p, p)
+        Posterior mean of the precision of each active element of L (zero where
+        index_L is zero).
+    LhWhLhT_hat, LvWvLvT_hat, LtWtLtT_hat : np.ndarray, (p, p)
+        Posterior mean of L W L^T, the prior precision of the bias-correction coefficients.
+    history : dict or None
+        Per-iteration x_hat and omega_hat, filled by fit() when generate_history=True.
+        Read it with getHistory().
     """
 
     def __init__(self, model_inner: BayesianModelUserInterface,
@@ -40,14 +81,14 @@ class ElasticBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        model_inner : child of BayesianModelUserInterface
+        model_inner : BayesianModelUserInterface
             model used in fit method.
             For Gibbs inner model, please do not forget to change defaults appropriately
             (reduced_iter_count_IM must stay larger than reduced_warmup_IM).
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 100.
-        reduced_iter_count_IM : None/int, optional
+        reduced_iter_count_IM : int or None, optional
             None = does no reduction.
             int = sets value of iter_count in model_inner to the value passed (after first iteration).
             The default is 10.
@@ -57,52 +98,52 @@ class ElasticBilinearModel(BayesianBilinear):
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
             The default is 20.
-        range_interval_constant : double, optional
+        range_interval_constant : float, optional
             Constant that creates a range [-value, +value] bounding Lx x from [h,v,t].
             The default is 1.1.
-        theta_0 : double, optional
+        theta_0 : float, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
-        rho_0 : double, optional
+        rho_0 : float, optional
             Prior value for rho (used for omega).
             The default is 1e-10.
-        l_0 : double, optional
+        l_0 : float, optional
             Prior value for elements of L (used for L).
             The default is 0.
-        index_L : None/np.array (p,p), optional
+        index_L : np.ndarray, (p,p) or None, optional
             Index lower diagonal matrix enforcing covariance interactions.
             Values should be 1 for active elements, 0 non-active.
             Diagonal is always 0, only elements below diagonal can be active.
             None = generate index_L to match Sparse model (generates warning).
-            np.array = use given structure.
-        kappa_x_0 : double, optional
+            np.ndarray = use given structure.
+        kappa_x_0 : float, optional
             x is [h,v,t]
             Prior value for nu_x (used for W).
             The default is 1e-10.
-        nu_x_0 : double, optional
+        nu_x_0 : float, optional
             x is [h,v,t]
             Prior value for nu_x (used for W).
             The default is 1e-10.
-        zeta_x_0 : double, optional
+        zeta_x_0 : float, optional
             x is [h,v,t]
             Prior value for zeta_x_j (used for L).
             The default is 1e-2.
-        eta_x_0 : double, optional
+        eta_x_0 : float, optional
             x is [h,v,t]
             Prior value for eta_x_j (used for L).
             The default is 1e-2.
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is True.
-        reduced_warmup_IM : None/int, optional
+        reduced_warmup_IM : int or None, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
@@ -156,7 +197,7 @@ class ElasticBilinearModel(BayesianBilinear):
 
         # Topology used in fit (index_L, or the default) and its active-row structure
         # (set in _init_update, requires the number of measurements p)
-        self.index_L_in = None
+        self._index_L_in = None
         self._index_L_with_diag = None
         self.active_rows_indexes_with_diag = None
         self.active_rows_indexes = None
@@ -178,7 +219,7 @@ class ElasticBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        np.array, (p,p)
+        np.ndarray, (p,p)
             Default index_L (all zeros). self.index_L itself is left as None.
         """
 
@@ -231,15 +272,15 @@ class ElasticBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             Vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
-        Mh : np.array, (p,n)
+        Mh : np.ndarray, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,n)
+        Mv : np.ndarray, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,n)
+        Mt : np.ndarray, (p,n)
             Time SRS matrix of system.
         """
 
@@ -248,11 +289,11 @@ class ElasticBilinearModel(BayesianBilinear):
 
         # Init L
         if self.index_L is None:
-            index_L_in = self._generate_default_L()
+            _index_L_in = self._generate_default_L()
         else:
             if not self._is_L_valid():
                 raise ValueError("index_L must be a p x p strictly lower-triangular matrix (zeros on and above the diagonal) [M is of shape p x n]")
-            index_L_in = self.index_L
+            _index_L_in = self.index_L
 
         # Init rest
         self.HhMh_hat = np.zeros_like(Mh)
@@ -263,12 +304,12 @@ class ElasticBilinearModel(BayesianBilinear):
                           np.zeros(self.p),
                           np.zeros(self.p))
 
-        self.Lh_hat = np.eye(self.p) + index_L_in.copy() * self.l_0
-        self.Lv_hat = np.eye(self.p) + index_L_in.copy() * self.l_0
-        self.Lt_hat = np.eye(self.p) + index_L_in.copy() * self.l_0
+        self.Lh_hat = np.eye(self.p) + _index_L_in.copy() * self.l_0
+        self.Lv_hat = np.eye(self.p) + _index_L_in.copy() * self.l_0
+        self.Lt_hat = np.eye(self.p) + _index_L_in.copy() * self.l_0
 
-        self.index_L_in = index_L_in.copy()
-        self._index_L_with_diag = index_L_in + np.eye(self.p)
+        self._index_L_in = _index_L_in.copy()
+        self._index_L_with_diag = _index_L_in + np.eye(self.p)
 
         # Precompute active rows for each col of index_L
         # Used for correct calculation of Wh, LhWhLhT, etc.
@@ -286,9 +327,9 @@ class ElasticBilinearModel(BayesianBilinear):
         self.arr_sigma_Lt_j_hat = [np.zeros((len(self.active_rows_indexes_with_diag[col]), len(self.active_rows_indexes_with_diag[col])))
                                  for col in range(self.p - 1)]
 
-        self.psih_hat = 1.0 * self.index_L_in.copy()
-        self.psiv_hat = 1.0 * self.index_L_in.copy()
-        self.psit_hat = 1.0 * self.index_L_in.copy()
+        self.psih_hat = 1.0 * self._index_L_in.copy()
+        self.psiv_hat = 1.0 * self._index_L_in.copy()
+        self.psit_hat = 1.0 * self._index_L_in.copy()
 
 
     def _update_Hh(self) -> None:

@@ -18,20 +18,20 @@ def scaleDataVB(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tuple[
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements to scale.
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix to scale.
-    *args : np.array
+    *args : np.ndarray
         Additional arrays to scale by the same factor.
 
     Returns
     -------
-    y : np.array, (p,)
+    y : np.ndarray, (p,)
         y_in divided by the scaling factor.
-    M : np.array, (p,m)
+    M : np.ndarray, (p,m)
         M_in divided by the scaling factor.
-    *args : np.array
+    *args : np.ndarray
         Each additional array passed in, divided by the same factor.
     """
 
@@ -55,7 +55,7 @@ def getScalingFactorVB(y_in: np.ndarray) -> float:
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements to compute the scaling factor from.
 
     Returns
@@ -78,20 +78,20 @@ def scaleDataGibbs(y_in: np.ndarray, M_in: np.ndarray, *args: np.ndarray) -> tup
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements to scale.
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix to scale.
-    *args : np.array
+    *args : np.ndarray
         Additional arrays to scale by the same factor.
 
     Returns
     -------
-    y : np.array, (p,)
+    y : np.ndarray, (p,)
         y_in divided by the scaling factor.
-    M : np.array, (p,m)
+    M : np.ndarray, (p,m)
         M_in divided by the scaling factor.
-    *args : np.array
+    *args : np.ndarray
         Each additional array passed in, divided by the same factor.
     """
 
@@ -121,9 +121,9 @@ def getScalingFactorGibbs(y_in: np.ndarray, M_in: np.ndarray) -> float:
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Unused -- kept for signature symmetry with scaleDataGibbs.
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix the scaling factor is computed from.
 
     Returns
@@ -153,9 +153,9 @@ def dropZeroColumns(M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ..
 
     Parameters
     ----------
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix whose all-zero columns should be dropped.
-    *args : np.array, (p,m)
+    *args : np.ndarray, (p,m)
         Additional matrices sharing M_in's column layout (e.g. Mh, Mv, Mt for
         the Elastic bilinear family) to drop the same columns from.
 
@@ -166,13 +166,13 @@ def dropZeroColumns(M_in: np.ndarray, *args: np.ndarray) -> tuple[np.ndarray, ..
 
     Returns
     -------
-    M : np.array, (p,k)
+    M : np.ndarray, (p,k)
         M_in with its all-zero columns removed.
-    cols_keep : np.array, (k,)
+    cols_keep : np.ndarray, (k,)
         Indices (into the original m columns) of the columns that were kept --
         pass this to restoreZeroColumns() to map a fitted result back to the
         original, untrimmed width.
-    *args : np.array, (p,k)
+    *args : np.ndarray, (p,k)
         Each additional matrix passed in, with the same columns dropped.
     """
 
@@ -198,11 +198,11 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
     Parameters
     ----------
-    fitted : np.array, (k,) or (k,k)
+    fitted : np.ndarray, (k,) or (k,k)
         A fitted quantity computed on dropZeroColumns()'s trimmed output (e.g.
         x_hat, or sigma_x_hat/xxT_hat). 1D is treated as a mean-like vector,
         2D as a covariance-like matrix.
-    cols_keep : np.array, (k,)
+    cols_keep : np.ndarray, (k,)
         Indices returned by dropZeroColumns(), identifying which of the
         original m columns these k entries/rows correspond to.
     m_full : int
@@ -216,7 +216,7 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
     Returns
     -------
-    np.array, (m_full,) or (m_full, m_full)
+    np.ndarray, (m_full,) or (m_full, m_full)
         fitted re-inflated to width m_full, with 0s at the dropped columns
         (and, for the 2D case, 0s at every row/col touching a dropped column).
     """
@@ -236,36 +236,28 @@ def restoreZeroColumns(fitted: np.ndarray, cols_keep: np.ndarray, m_full: int) -
 
 def scaleDataPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """
-    Scale the measurements y and the SRS matrix M for use with PAMILTSource.
+    Scale y and the SRS matrix M for use with PAMILT (the scaling of the original MATLAB PAMILT):
 
-    Two steps (the scaling used by the original MATLAB PAMILT): y_in and M_in are divided
-    by yScaleFactor = max|y_in| (unlike scaleDataVB, which uses max(y_in)), then M is
-    divided by its own maximum absolute value xScaleFactor:
+        y = y_in / yScaleFactor,                    yScaleFactor = max|y_in| (scaleDataVB uses max(y_in))
+        M = M_in / (yScaleFactor * xScaleFactor),   xScaleFactor = max|M_in / yScaleFactor|
 
-        y = y_in / yScaleFactor
-        M = M_in / (yScaleFactor * xScaleFactor)
-
-    The first step keeps x unchanged (y = Mx still holds); the second makes the largest
-    absolute entry of M equal to 1 (the fitted x is then xScaleFactor * x),
-    which PAMILTSource's lambda_reg/step defaults are calibrated for. Real dispersion
-    matrices can have entries many orders of magnitude below 1, which silently starves
-    the data-fit gradient relative to the fixed-weight L1/TV regularization terms.
-
-    Pass xScaleFactor to PAMILTSource / PAMILTCorrection (scale_factor=...), which
-    uses it to map the fitted x back to the original units.
+    The first step keeps y = Mx; the second makes the largest absolute entry of M equal to 1 (the fitted x is then
+    xScaleFactor * x), which the PAMILTSource lambda_reg/step defaults are calibrated for. Without it, entries of real
+    dispersion matrices far below 1 starve the data-fit gradient relative to the fixed-weight L1/TV terms.
+    Pass xScaleFactor as scale_factor to PAMILTSource / PAMILTCorrection to map x back to the original units.
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements to scale.
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix to scale.
 
     Returns
     -------
-    y : np.array, (p,)
+    y : np.ndarray, (p,)
         y_in divided by yScaleFactor.
-    M : np.array, (p,m)
+    M : np.ndarray, (p,m)
         M_in divided by yScaleFactor and then by its own maximum absolute value.
     xScaleFactor : float
         Divisor applied to M in the second step, i.e. max(|M_in / yScaleFactor|).
@@ -285,9 +277,9 @@ def getScalingFactorPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> tuple[float, f
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements.
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix.
 
     Returns
@@ -317,9 +309,9 @@ def lambdaGCVPAMILT(y_in: np.ndarray, M_in: np.ndarray) -> float:
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements (e.g. y_PAMILT, or y as passed to PAMILTCorrection.fit()).
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix to select lambda_reg on (e.g. M_PAMILT, the plain matrix --
         not a kernel-corrected M_tilde).
 
@@ -342,14 +334,14 @@ def subtractBackgroundMeasurements(y_in: np.ndarray, y_bg: np.ndarray) -> np.nda
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements with background.
-    y_bg : np.array, (p,)
+    y_bg : np.ndarray, (p,)
         Background of measurements y_in.
 
     Returns
     -------
-    y : np.array, (p,)
+    y : np.ndarray, (p,)
         y_in with y_bg subtracted (y_in - y_bg).
     """
 
@@ -364,18 +356,18 @@ def whiteningMeasurementsObservationErr(y_in: np.ndarray, M_in: np.ndarray,
 
     Parameters
     ----------
-    y_in : np.array, (p,)
+    y_in : np.ndarray, (p,)
         Measurements to whiten.
-    M_in : np.array, (p,m)
+    M_in : np.ndarray, (p,m)
         SRS matrix to whiten.
-    R_obs : np.array, (p,p)
+    R_obs : np.ndarray, (p,p)
         Observation-error covariance matrix.
 
     Returns
     -------
-    y : np.array, (p,)
+    y : np.ndarray, (p,)
         y_in whitened via R_obs.
-    M : np.array, (p,m)
+    M : np.ndarray, (p,m)
         M_in whitened via R_obs.
     """
 

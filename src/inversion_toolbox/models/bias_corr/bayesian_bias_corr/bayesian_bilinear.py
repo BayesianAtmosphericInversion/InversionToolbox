@@ -32,24 +32,24 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         Parameters
         ----------
-        model_inner : child of BayesianModelUserInterface
+        model_inner : BayesianModelUserInterface
             model used in fit method.
             For Gibbs inner model, please do not forget to change defaults appropriately
             (reduced_iter_count_IM must stay larger than reduced_warmup_IM).
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 100.
-        reduced_iter_count_IM : None/int, optional
+        reduced_iter_count_IM : int or None, optional
             None = does no reduction.
             int = sets value of iter_count in model_inner to the value passed (after first iteration).
             The default is 10.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
@@ -60,7 +60,7 @@ class BayesianBilinear(BilinearModelUserInterface):
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is True.
-        reduced_warmup_IM : None/int, optional
+        reduced_warmup_IM : int or None, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
@@ -124,15 +124,15 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
-        Mh : np.array, (p,n)
+        Mh : np.ndarray, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,n)
+        Mv : np.ndarray, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,n)
+        Mt : np.ndarray, (p,n)
             Time SRS matrix of system.
         """
 
@@ -175,15 +175,15 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             Vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             Data SRS matrix.
-        Mh : np.array, (p,n)
+        Mh : np.ndarray, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,n)
+        Mv : np.ndarray, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,n)
+        Mt : np.ndarray, (p,n)
             Time SRS matrix of system.
 
         Returns
@@ -259,13 +259,13 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         Returns
         -------
-        mu_x : np.array, (n,)
+        mu_x : np.ndarray, (n,)
             expected value of vector x.
-        sigma_x : np.array, (n,n)
+        sigma_x : np.ndarray, (n,n)
             expected value of sigma_x.
-        omega_hat : double
+        omega_hat : float
             scalar representing accuracy of model (Inverse variance of noise).
-        bias_corr : tuple of 3 np.array, each (p,)
+        bias_corr : tuple of 3 np.ndarray, each (p,)
             tuple of 3 bias correction coefficient vectors (Hh, Hv, Ht).
         """
 
@@ -278,16 +278,16 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, n)
+        M : np.ndarray, (p, n)
             SRS matrix to predict upon.
             Matrix must match shape with fitted M.
-        Mh : np.array, (p,n)
+        Mh : np.ndarray, (p,n)
             Horizontal SRS matrix.
             Matrix must match shape with fitted M.
-        Mv : np.array, (p,n)
+        Mv : np.ndarray, (p,n)
             Vertical SRS matrix.
             Matrix must match shape with fitted M.
-        Mt : np.array, (p,n)
+        Mt : np.ndarray, (p,n)
             Time SRS matrix.
             Matrix must match shape with fitted M.
 
@@ -298,7 +298,7 @@ class BayesianBilinear(BilinearModelUserInterface):
 
         Returns
         -------
-        y_hat : np.array, (p,)
+        y_hat : np.ndarray, (p,)
             Prediction of y.
         """
 

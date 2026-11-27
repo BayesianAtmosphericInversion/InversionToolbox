@@ -120,9 +120,9 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 
@@ -151,12 +151,12 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system (current outer-loop-corrected matrix).
-        MTM : np.array, (n,n), optional
+        MTM : np.ndarray, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
-        omega_hat : double, optional
+        omega_hat : float, optional
             Precision term for compatibility with Bayesian models.
             The default is None.
         """
@@ -196,9 +196,9 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
         Returns
         -------
-        x_hat : np.array, (n,)
+        x_hat : np.ndarray, (n,)
             Estimated release profile (point estimate).
-        sigma_x_hat : np.array, (n,n)
+        sigma_x_hat : np.ndarray, (n,n)
             Fixed zero placeholder -- not a real covariance.
         reg_value : float
             Value of the regularization term at x_hat (see _regularization_value()).
@@ -215,14 +215,14 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             measurements, assumed: y = M*x + epsilon.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (n,n), optional
+        MTM : np.ndarray, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
-        omega_hat : double, optional
+        omega_hat : float, optional
             Accepted for BayesianModelUserInterface.fit() signature
             compatibility.
             The default is None.
@@ -348,13 +348,13 @@ class GeneralOptimisationX(OptimisationModelUserInterface):
 
         Parameters
         ----------
-        M : np.array, (p, n)
+        M : np.ndarray, (p, n)
             SRS matrix to predict upon.
             Matrix must match at least with n to the matrix model was fitted upon.
 
         Returns
         -------
-        y_hat : np.array, (p,)
+        y_hat : np.ndarray, (p,)
             Prediction of y.
         """
 

@@ -3,12 +3,9 @@
 """
 Regenerate results/fresh_l_curve_data.h5 for walkthroughs/04a-walkthrough_ETEX_bilinear.ipynb.
 
-The original file (a grid search over GP length-scale / output-scale for
-ElasticGPBilinearModel, used to build the multi-L-curve plot) was produced
-on a different machine and got lost. This script reproduces it by refitting
-the model over the same (lengthscale, outputscale) grid inferred from the
-notebook's plot, using the same data loading/scaling and inner-model setup
-as the notebook's main fit cell.
+The original file (a grid search over the GP length-scale / output-scale of ElasticGPBilinearModel for the
+multi-L-curve plot) got lost. This script refits the model over the same (lengthscale, outputscale) grid,
+inferred from the notebook's plot, with the data loading/scaling and inner-model setup of the notebook's main fit cell.
 """
 
 import os

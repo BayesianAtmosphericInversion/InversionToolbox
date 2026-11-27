@@ -36,26 +36,23 @@ def loadFlexpartSRS(
     progress_chunk_size: int = 100,
 ) -> tuple[np.ndarray, np.ndarray]:
     """
-    Load a measurement vector y and source-receptor sensitivity matrix M for one fixed,
-    known source location, for use with this toolbox's inversion models (y ~ M @ x).
+    Load a measurement vector y and source-receptor sensitivity matrix M (y ~ M @ x)
+    for one fixed, known source location.
 
-    Assumes a FLEXPART backward-run grid_time output with the following structure:
-    - `longitude`, `latitude`, `height`: the output grid.
-    - `spec{species_index:03d}_mr`: the sensitivity field, with dimensions (age class,
-      pointspec, time, height, latitude, longitude). Each pointspec is one receptor
-      (a station + a short sampling window).
-    - `RELSTART`, `RELEND`, `RELLNG1`, `RELLAT1`: each pointspec's own release window and
-      coordinates, one entry per pointspec.
-    - file attributes `iedate`, `ietime` (simulation end date/time), `dxout`, `dyout`
-      (grid resolution, degrees), `loutstep` (output time-step length, seconds).
+    Expects a FLEXPART backward-run grid_time output containing:
+    - `longitude`, `latitude`, `height`: the output grid,
+    - `spec{species_index:03d}_mr`: sensitivity field (age class, pointspec, time, height,
+      latitude, longitude); each pointspec is one receptor (station + sampling window),
+    - `RELSTART`, `RELEND`, `RELLNG1`, `RELLAT1`: release window and coordinates per pointspec,
+    - attributes `iedate`, `ietime` (simulation end), `dxout`, `dyout` (grid resolution,
+      degrees) and `loutstep` (output time step, seconds).
 
-    The measurement CSV must have one row per pointspec, in the same order as the
-    FLEXPART file's release points, with columns `Start_m`/`Start_d`/`Start_h`,
-    `End_m`/`End_d`/`End_h`, `Longitude`, `Latitude`, and `measurement_column`.
+    The measurement CSV has one row per pointspec, in the FLEXPART release order, with
+    columns `Start_m`/`Start_d`/`Start_h`, `End_m`/`End_d`/`End_h`, `Longitude`, `Latitude`
+    and `measurement_column`.
 
-    Note: Reading a large FLEXPART file this way is slow (minutes); save the result
-    rather than re-calling this on every run.
-    Note: You may watch the slowest part of the process progress via tqdm progress bar.
+    Note: reading a large file is slow (minutes, progress shown by a tqdm bar); save the
+    result rather than re-calling this on every run.
 
     Parameters
     ----------
@@ -130,9 +127,9 @@ def loadFlexpartSRS(
 
     Returns
     -------
-    y : np.array, (n_valid,)
+    y : np.ndarray, (n_valid,)
         Measurement vector, filtered to valid entries.
-    M : np.array, (n_valid, n_time_bins)
+    M : np.ndarray, (n_valid, n_time_bins)
         Sensitivity of each valid receptor to the fixed source's emission during each
         forward-ordered source-time bin (bin 0 = earliest), in the unit convention
         chosen via `output_units`.

@@ -15,6 +15,25 @@ class GibbsRidge(GibbsLinearBayesian):
 
     Uses scalar v to create v*I matrix.
     This corresponds to the ARD prior, creating ridge regression.
+
+    Attributes
+    ----------
+    x_hat : np.ndarray, (n, 1)
+        Last sample of x.
+    xxT_hat : np.ndarray, (n, n)
+        Posterior second moment of x, E[x x^T], estimated from the kept samples
+        at the end of fit().
+    omega_hat : float
+        Last sample of omega, the precision (inverse variance) of the measurement noise.
+    V_hat : np.ndarray, (n, n)
+        Last sample of the prior precision of x, v*I (Upsilon in the article).
+    x_samples : list of np.ndarray, each (n,)
+        Samples of x kept after warmup (also returned by getFittedSamples()).
+    omega_samples : list of float
+        Samples of omega kept after warmup (also returned by getFittedSamples()).
+    history : dict or None
+        Per-iteration x_hat and omega_hat, filled by fit() when generate_history=True.
+        Read it with getHistory().
     """
 
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
@@ -41,37 +60,37 @@ class GibbsRidge(GibbsLinearBayesian):
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
-        x_0 : np.array, (n,) or None, optional
+        x_0 : np.ndarray, (n,) or None, optional
             Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than (iter_count - warmup).
             The default is 20.
-        seed : None/int, optional
+        seed : int or None, optional
             Seed of RNG, or None for random initial seed.
             The default is None.
-        theta_0 : double, optional
+        theta_0 : float, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
-        rho_0 : double, optional
+        rho_0 : float, optional
             Prior value for rho (used for omega).
             The default is 1e-10.
-        alpha_0 : double, optional
+        alpha_0 : float, optional
             Prior value for alpha (used for V).
             The default is 1e-10.
-        beta_0 : double, optional
+        beta_0 : float, optional
             Prior value for beta (used for V).
             The default is 1e-10.
-        v_0 : double, optional
+        v_0 : float, optional
             Prior value for elements of V (used for V).
             The default is 1.0.
         show_progress : bool, optional
@@ -108,9 +127,9 @@ class GibbsRidge(GibbsLinearBayesian):
 
         Parameters
         ----------
-        y : np.array, (p,1)
+        y : np.ndarray, (p,1)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
         super()._init_update(y,M)

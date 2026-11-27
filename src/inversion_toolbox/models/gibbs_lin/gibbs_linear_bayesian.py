@@ -15,18 +15,12 @@ from inversion_toolbox.models.general_model import LinearBayesianModel, Converge
 
 class GibbsLinearBayesian(LinearBayesianModel):
     """
-    Class that implements basic Gibbs model.
-    Main changes:
-        - order of updates inside fit(),
-        - prep for online mean for omega,
-        - _update_x is responsible for positivity enforcement unlike VB.
+    Class that implements the basic Gibbs model. Compared to VB: different order of updates inside fit(),
+    online mean for omega, and _update_x is responsible for positivity enforcement.
+    Serves as a guide for custom models and provides the basic updates.
 
-    Serves as a guide for use in custom models and provides basic updates.
-    Also provides functions for calculating moments of truncated normal for x.
-
-    Note within Gibbs family: compared to publications cited within models,
-    we are sampling x_i and not entire vector x. This allows us to not use
-    approximative method for utilzing truncated Normal distribution.
+    Note within the Gibbs family: unlike the publications cited in the models, x is sampled elementwise (x_i),
+    which avoids the approximation of the truncated normal distribution.
     """
 
     def __init__(self, iter_count: int = 1100, warmup: int = 100,
@@ -46,34 +40,34 @@ class GibbsLinearBayesian(LinearBayesianModel):
         iter_count : int, optional
             Number of iterations of fit-loop. Must be strictly larger than warmup.
             The default is 1100.
-        warmup: int, optional
+        warmup : int, optional
             Number of iterations of fit-loop which will discard sample.
             The default is 100.
         positivity : bool, optional
             Whether or not to enforce positivity.
             The default is False.
-        x_0 : np.array, (n,) or None, optional
+        x_0 : np.ndarray, (n,) or None, optional
             Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than (iter_count - warmup).
             The default is 20.
-        seed : int, optional.
+        seed : int or None, optional
             Seed to use inside samplers.
             The default is None (automatic seed).
-        theta_0 : double, optional
+        theta_0 : float, optional
             A priori value for theta (used for omega).
             The default is 1e-10.
-        rho_0 : double, optional
+        rho_0 : float, optional
             A priori value for rho (used for omega).
             The default is 1e-10.
         show_progress : bool, optional
@@ -118,14 +112,14 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (n,n), optional
+        MTM : np.ndarray, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
-        omega_hat : double, optional
+        omega_hat : float, optional
             Input omega_hat. If None, calculated as inverse of max of second moment of M.
             The default is None.
         skip_standard_init : bool, optional
@@ -256,9 +250,9 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Parameters
         ----------
-        y : np.array, (p,1)
+        y : np.ndarray, (p,1)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 
@@ -293,12 +287,12 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Parameters
         ----------
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (n,n), optional
+        MTM : np.ndarray, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             The default is None.
-        omega_hat : double, optional
+        omega_hat : float, optional
             Input omega_hat. If None, calculated as inverse of max of second moment of M.
             The default is None.
         """
@@ -331,11 +325,11 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Returns
         -------
-        mu_x : np.array, (n,)
+        mu_x : np.ndarray, (n,)
             expected value of vector x.
-        sigma_x : np.array, (n,n)
+        sigma_x : np.ndarray, (n,n)
             expected value of sigma_x.
-        omega_hat : double
+        omega_hat : float
             scalar representing accuracy of model (Inverse variance of noise).
         """
 
@@ -353,9 +347,9 @@ class GibbsLinearBayesian(LinearBayesianModel):
 
         Returns
         -------
-        x_samples : list(np.array, (n,))
+        x_samples : list of np.ndarray, each (n,)
             estimated samples of vector x.
-        omega_samples : list(double)
+        omega_samples : list of float
             estimated samples of omega.
         """
 

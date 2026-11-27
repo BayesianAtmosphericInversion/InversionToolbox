@@ -21,7 +21,7 @@ def _mills_tails(alpha : float, depth : int = 60):
 
     Parameters
     ----------
-    alpha : float or np.array
+    alpha : float or np.ndarray
         Argument of the inverse Mills ratio (scalar or array, evaluated elementwise).
         Should be large and positive (see accuracy above); the continued fraction
         is not meant for small or negative alpha.
@@ -31,9 +31,9 @@ def _mills_tails(alpha : float, depth : int = 60):
 
     Returns
     -------
-    T1 : float or np.array, same shape as alpha
+    T1 : float or np.ndarray, same shape as alpha
         lambda(alpha) - alpha = 1/(alpha + T2).
-    T2 : float or np.array, same shape as alpha
+    T2 : float or np.ndarray, same shape as alpha
         Tail 2/(alpha + 3/(alpha + ...)) of the continued fraction.
     """
 
@@ -53,20 +53,20 @@ def translateMomentsNormalToTruncatedNormalVector(mu_vec: np.ndarray, cov_diag: 
 
     Parameters
     ----------
-    mu_vec : np.array, (n,)
+    mu_vec : np.ndarray, (n,)
         vector of expected value.
-    cov_diag : np.array, (n,)
+    cov_diag : np.ndarray, (n,)
         vector of diagonal of covariance matrix.
-    a : double/-np.inf
+    a : float or -np.inf
         scalar representing lower bound.
-    b : double/+np.inf
+    b : float or np.inf
         scalar representing upper bound.
 
     Returns
     -------
-    firstMoments : np.array, (n,)
+    firstMoments : np.ndarray, (n,)
         translated first moments of truncated normal distribution.
-    secondMoments : np.array, (n,)
+    secondMoments : np.ndarray, (n,)
         translated second moments of truncated normal distribution.
     """
 
@@ -131,16 +131,16 @@ def normalToPositive(mu_vec: np.ndarray, cov_diag: np.ndarray) -> tuple[np.ndarr
 
     Parameters
     ----------
-    mu_vec : np.array, (n,)
+    mu_vec : np.ndarray, (n,)
         vector of expected value.
-    cov_diag : np.array, (n,)
+    cov_diag : np.ndarray, (n,)
         vector of diagonal of covariance matrix.
 
     Returns
     -------
-    firstMoments : np.array, (n,)
+    firstMoments : np.ndarray, (n,)
         translated first moments of truncated normal distribution.
-    secondMoments : np.array, (n,)
+    secondMoments : np.ndarray, (n,)
         translated second moments of truncated normal distribution.
     """
 
@@ -159,13 +159,13 @@ def clipCovarianceDiag(sigma_hat: np.ndarray, mode: str,
 
     Parameters
     ----------
-    sigma_hat : np.array, (n,n)
+    sigma_hat : np.ndarray, (n,n)
         Covariance matrix whose diagonal should be non-negative.
     mode : {"warn", "silent", "off"}
         "warn" clips and raises a RuntimeWarning if any entry was below `floor`.
         "silent" clips the same way without warning.
         "off" returns sigma_hat unchanged.
-    floor : double, optional
+    floor : float, optional
         Value the diagonal is floored at.
         The default is the smallest representable positive float64.
 
@@ -176,7 +176,7 @@ def clipCovarianceDiag(sigma_hat: np.ndarray, mode: str,
 
     Returns
     -------
-    sigma_hat : np.array, (n,n)
+    sigma_hat : np.ndarray, (n,n)
         Same matrix, with its diagonal clipped in-place according to mode.
     """
 
@@ -212,16 +212,16 @@ def positivitySigmaCorrection(mu_hat: np.ndarray, var_hat: np.ndarray, var_hat_p
 
     Parameters
     ----------
-    mu_hat : np.array, (n,)
+    mu_hat : np.ndarray, (n,)
         firstMoments from translateMomentsNormalToTruncatedNormalVector.
-    var_hat : np.array, (n,n)
+    var_hat : np.ndarray, (n,n)
         covariance matrix constructed from moments from translateMomentsNormalToTruncatedNormalVector.
-    var_hat_prep : np.array, (n,n)
+    var_hat_prep : np.ndarray, (n,n)
         original covariance matrix (input to translateMomentsNormalToTruncatedNormalVector).
 
     Returns
     -------
-    sm_hat : np.array, (n, n)
+    sm_hat : np.ndarray, (n, n)
         matrix corrected for sigma of the second moment.
     """
 
@@ -241,14 +241,14 @@ def trimZerosMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
 
     Parameters
     ----------
-    mat_in : np.array, (m,n)
+    mat_in : np.ndarray, (m,n)
         matrix to cut zero rows and cols in.
-    index_mat : np.array, (m,n)
+    index_mat : np.ndarray, (m,n)
         matrix where zero rows and cols are located in.
 
     Returns
     -------
-    newMat : np.array, (m-zeroRows,n-zeroCols)
+    newMat : np.ndarray, (m-zeroRows,n-zeroCols)
         matrix with zero rows and cols cut.
     """
 
@@ -266,18 +266,18 @@ def trimZerosMatAndPsi(mat_in: np.ndarray, psi_diag_in: np.ndarray,
 
     Parameters
     ----------
-    mat_in : np.array, (m,n)
+    mat_in : np.ndarray, (m,n)
         matrix to cut zero rows and cols in.
-    psi_diag_in : np.array, (m,n)
+    psi_diag_in : np.ndarray, (m,n)
         matrix to cut zero rows and cols in.
-    index_mat : np.array, (m,n)
+    index_mat : np.ndarray, (m,n)
         matrix where zero rows and cols are located in.
 
     Returns
     -------
-    newMat1 : np.array, (m-zeroRows,n-zeroCols)
+    newMat1 : np.ndarray, (m-zeroRows,n-zeroCols)
         mat_in with zero rows and cols cut.
-    newMat2 : np.array, (m-zeroRows,n-zeroCols)
+    newMat2 : np.ndarray, (m-zeroRows,n-zeroCols)
         psi_diag_in with zero rows and cols cut.
     """
 
@@ -292,14 +292,14 @@ def expandTrimmedMat(mat_in: np.ndarray, index_mat: np.ndarray) -> np.ndarray:
 
     Parameters
     ----------
-    mat_in : np.array, (m-zeroRows,n-zeroCols)
+    mat_in : np.ndarray, (m-zeroRows,n-zeroCols)
         matrix with zero rows and cols cut.
-    index_mat : np.array, (m,n)
+    index_mat : np.ndarray, (m,n)
         matrix where zero rows and cols are located in.
 
     Returns
     -------
-    outMat : np.array, (m,n)
+    outMat : np.ndarray, (m,n)
         matrix with zero rows and cols present again.
     """
 
@@ -318,20 +318,20 @@ def calculateBounds(a: float, b: float, loc: float, scale: float) -> tuple[float
 
     Parameters
     ----------
-    a : double
+    a : float
         lower bound of tN.
-    b : double
+    b : float
         upper bound of tN.
-    loc : double
+    loc : float
         location.
-    scale : double
+    scale : float
         scale.
 
     Returns
     -------
-    aOut : double
+    aOut : float
         recalculated bount compatible with scipy.
-    bOut : double
+    bOut : float
         recalculated bount compatible with scipy.
     """
 
@@ -349,13 +349,13 @@ def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf,
 
     Parameters
     ----------
-    mu : double
+    mu : float
         first moment of normal distribution/location.
-    sd : double
+    sd : float
         standard deviation/scale.
-    a : double
+    a : float
         lower bound of tN. Default 0.
-    b : double
+    b : float
         upper bound of tN. Default np.inf.
     rng : np.random.Generator or None, optional
         Generator to draw the sample from.
@@ -363,7 +363,7 @@ def truncnormSampling(mu: float, sd: float, a: float = 0, b: float = np.inf,
 
     Returns
     -------
-    sampleTN : double
+    sampleTN : float
         sample from scipy's truncnorm tN(mu, sd, [a, b]).
     """
 
@@ -381,7 +381,7 @@ def precomputeActiveIndexes(index_L: np.ndarray) -> tuple[list[np.ndarray], list
 
     Parameters
     ----------
-    index_L : np.array (p,p)
+    index_L : np.ndarray, (p,p)
         square lower diagonal matrix with non-zero diagonal
         (ElasticBilinearModel passes index_L + I).
 
@@ -426,14 +426,14 @@ def intDistanceBroad(a1: float, b1: float, a2: np.ndarray, b2: np.ndarray) -> np
         Start of the (single) first interval.
     b1 : float
         End of the (single) first interval.
-    a2 : np.array, (n,)
+    a2 : np.ndarray, (n,)
         Vector of interval starts for the second set of intervals.
-    b2 : np.array, (n,)
+    b2 : np.ndarray, (n,)
         Vector of interval ends for the second set of intervals.
 
     Returns
     -------
-    np.array, (n,)
+    np.ndarray, (n,)
         Distance between <a1, b1> and each interval in the second set.
     """
     # Case: a1 < a2
@@ -470,9 +470,9 @@ def intervalDistanceMatrix(intervals1: np.ndarray, intervals2: np.ndarray) -> np
 
     Parameters
     ----------
-    intervals1 : np.array, (N, 2)
+    intervals1 : np.ndarray, (N, 2)
         First set of intervals.
-    intervals2 : np.array, (M, 2)
+    intervals2 : np.ndarray, (M, 2)
         Second set of intervals.
 
     Raises
@@ -482,7 +482,7 @@ def intervalDistanceMatrix(intervals1: np.ndarray, intervals2: np.ndarray) -> np
 
     Returns
     -------
-    np.array, (N, M)
+    np.ndarray, (N, M)
         Pairwise interval distance matrix.
     """
 
@@ -512,12 +512,12 @@ def gradFwd(x: np.ndarray) -> np.ndarray:
 
     Parameters
     ----------
-    x : np.array, (n,1)
+    x : np.ndarray, (n,1)
         Column vector to difference (x_hat as stored by the models).
 
     Returns
     -------
-    np.array, (n,1)
+    np.ndarray, (n,1)
         Forward difference of x, same shape as x.
     """
 
@@ -537,12 +537,12 @@ def gradAdj(y: np.ndarray) -> np.ndarray:
 
     Parameters
     ----------
-    y : np.array, (n,1)
+    y : np.ndarray, (n,1)
         Column vector to apply the adjoint difference operator to.
 
     Returns
     -------
-    np.array, (n,1)
+    np.ndarray, (n,1)
         D^T y, same shape as y.
     """
 
@@ -560,28 +560,23 @@ def gradAdj(y: np.ndarray) -> np.ndarray:
 
 def csvd(A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
-    Compact singular value decomposition: A = U @ diag(s) @ V.T, with U (p,k),
-    s (k,) descending, k = min(p,m). V is not returned since gcv() (the only
-    caller in this toolbox) never needs it.
+    Compact singular value decomposition A = U @ diag(s) @ V.T, with U (p,k), s (k,) descending, k = min(p,m).
+    V is not returned since gcv() (the only caller in this toolbox) never needs it.
 
-    Ported from: P.C. Hansen's Regularization Tools.
-    DOI: 10.1007/s11075-007-9136-9
-
-    Original: blinddeconv_mex/regu/csvd.m (IMM, 06/22/93) -- reimplemented
-    directly via np.linalg.svd's economy-size decomposition rather than porting
-    Hansen's m>=n / m<n branching by hand, since full_matrices=False already
-    handles both cases.
+    Ported from P.C. Hansen's Regularization Tools, DOI: 10.1007/s11075-007-9136-9
+    (blinddeconv_mex/regu/csvd.m, IMM, 06/22/93), via np.linalg.svd(full_matrices=False), which already
+    covers Hansen's m>=n / m<n branches.
 
     Parameters
     ----------
-    A : np.array, (p,m)
+    A : np.ndarray, (p,m)
         Matrix to decompose.
 
     Returns
     -------
-    U : np.array, (p,k)
+    U : np.ndarray, (p,k)
         Left singular vectors, k = min(p,m).
-    s : np.array, (k,)
+    s : np.ndarray, (k,)
         Singular values, descending.
     """
 
@@ -603,9 +598,9 @@ def gcvfun(lam: float, s2: np.ndarray, beta: np.ndarray, delta0: float, mn: int)
     ----------
     lam : float
         Candidate regularization parameter.
-    s2 : np.array, (k,)
+    s2 : np.ndarray, (k,)
         Squared singular values (from csvd).
-    beta : np.array, (k,)
+    beta : np.ndarray, (k,)
         U.T @ b, the right-hand side projected onto the left singular vectors.
     delta0 : float
         Intrinsic residual (part of ||b||^2 not captured by U's column space).
@@ -634,19 +629,19 @@ def _gcv_curve(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> tuple[np.ndarray,
 
     Parameters
     ----------
-    U : np.array, (p,k)
+    U : np.ndarray, (p,k)
         Left singular vectors from csvd(A).
-    s : np.array, (k,)
+    s : np.ndarray, (k,)
         Singular values (descending) from csvd(A).
-    b : np.array, (p,)
+    b : np.ndarray, (p,)
         Right-hand side to fit.
 
     Returns
     -------
-    reg_param : np.array, (200,)
+    reg_param : np.ndarray, (200,)
         Geometric grid of candidate regularization parameters, spanning the
         singular value range (descending).
-    G : np.array, (200,)
+    G : np.ndarray, (200,)
         GCV function value at each reg_param entry.
     reg_min : float
         Regularization parameter (lambda) minimizing the GCV function --
@@ -684,24 +679,19 @@ def _gcv_curve(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> tuple[np.ndarray,
 
 def gcv(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> float:
     """
-    Generalized Cross-Validation (GCV) parameter choice for Tikhonov
-    regularization: finds the regularization parameter minimizing
-              ||A*x - b||^2
-        G = -------------------
-            (trace(I - A*A_I))^2
-    over a geometric grid of candidates spanning the singular value range, then
-    refines the grid minimum with a bounded 1D search.
+    Generalized Cross-Validation (GCV) parameter choice for Tikhonov regularization: the regularization
+    parameter minimizing G = ||A*x - b||^2 / (trace(I - A*A_I))^2 over a geometric grid of candidates
+    spanning the singular value range, refined by a bounded 1D search.
 
-    Ported from: P.C. Hansen's Regularization Tools (via _gcv_curve).
-    DOI: 10.1007/s11075-007-9136-9
+    Ported from P.C. Hansen's Regularization Tools (via _gcv_curve), DOI: 10.1007/s11075-007-9136-9
 
     Parameters
     ----------
-    U : np.array, (p,k)
+    U : np.ndarray, (p,k)
         Left singular vectors from csvd(A).
-    s : np.array, (k,)
+    s : np.ndarray, (k,)
         Singular values (descending) from csvd(A).
-    b : np.array, (p,)
+    b : np.ndarray, (p,)
         Right-hand side to fit.
 
     Returns
@@ -716,29 +706,23 @@ def gcv(U: np.ndarray, s: np.ndarray, b: np.ndarray) -> float:
 
 def recoverGCVLambdas(M: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """
-    Recover the full GCV curve (candidate lambdas + GCV values) for M, b --
-    for inspection/plotting (see general_utils.viz_tools.plot_gcv, which just
-    plots what this returns) rather than only the selected minimum (gcv()).
-
-    Bakes in csvd(M) internally, like lambdaGCVPAMILT and plot_gcv, so only
-    M (not a prior csvd() call) needs to be passed in. Uses the exact same
-    underlying computation as gcv() (both call _gcv_curve) -- calling this and
-    gcv() on the same (M, b) is guaranteed to agree, unlike two independently
-    written implementations that could silently drift apart.
+    Recover the full GCV curve (candidate lambdas and GCV values) of M, b for inspection/plotting
+    (see general_utils.viz_tools.plot_gcv), rather than only the selected minimum (gcv()).
+    Computes csvd(M) internally and shares _gcv_curve with gcv(), so both agree on the same (M, b).
 
     Parameters
     ----------
-    M : np.array, (p,n)
+    M : np.ndarray, (p,n)
         System matrix (e.g. M_PAMILT).
-    b : np.array, (p,)
+    b : np.ndarray, (p,)
         Right-hand side to fit (e.g. y).
 
     Returns
     -------
-    reg_param : np.array, (200,)
+    reg_param : np.ndarray, (200,)
         Geometric grid of candidate regularization parameters, spanning the
         singular value range (descending).
-    G : np.array, (200,)
+    G : np.ndarray, (200,)
         GCV function value at each reg_param entry.
     reg_min : float
         Regularization parameter (lambda) minimizing the GCV function --
@@ -756,15 +740,15 @@ def distanceMatrix(X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
 
     Parameters
     ----------
-    X1 : np.array, (N, 4)
+    X1 : np.ndarray, (N, 4)
         Coordinates of the first set of points: (longitude, latitude, start
         of time interval, end of time interval) per row.
-    X2 : np.array, (M, 4)
+    X2 : np.ndarray, (M, 4)
         Coordinates of the second set of points, same layout as X1.
 
     Returns
     -------
-    np.array, (N, M)
+    np.ndarray, (N, M)
         Squared distance matrix between X1 and X2.
     """
 
@@ -780,21 +764,17 @@ def distanceMatrix(X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
 
 class MinMaxScaler:
     """
-    Function for ElasticGPBilinear.
-    Minimal re-implementation of sklearn.preprocessing.MinMaxScaler's
-    fit/transform/inverse_transform/data_range_ subset (default feature_range
-    of [0, 1]), scaling each column independently via (x - min) / (max - min).
-    Introduced so elastic_gp_bilinear_model.py -- the only place in the toolbox
-    that used sklearn -- doesn't need it as a dependency for this one trivial
-    transform.
+    Minimal re-implementation of the fit/transform/inverse_transform/data_range_ subset of sklearn's MinMaxScaler
+    (feature_range [0, 1]), scaling each column independently via (x - min) / (max - min). Used by
+    ElasticGPBilinearModel, so that the toolbox does not depend on sklearn for this one transform.
 
     Attributes
     ----------
-    data_min_ : np.array, (n_features,)
+    data_min_ : np.ndarray, (n_features,)
         Per-column minimum seen during fit.
-    data_max_ : np.array, (n_features,)
+    data_max_ : np.ndarray, (n_features,)
         Per-column maximum seen during fit.
-    data_range_ : np.array, (n_features,)
+    data_range_ : np.ndarray, (n_features,)
         data_max_ - data_min_, with 0s replaced by 1 to avoid division by
         zero for a constant column.
     """
@@ -811,7 +791,7 @@ class MinMaxScaler:
 
         Parameters
         ----------
-        X : np.array, (n_samples, n_features)
+        X : np.ndarray, (n_samples, n_features)
             Data to fit the scaler on.
 
         Returns
@@ -834,12 +814,12 @@ class MinMaxScaler:
 
         Parameters
         ----------
-        X : np.array, (n_samples, n_features)
+        X : np.ndarray, (n_samples, n_features)
             Data to scale.
 
         Returns
         -------
-        np.array, (n_samples, n_features)
+        np.ndarray, (n_samples, n_features)
             Scaled data.
         """
 
@@ -853,12 +833,12 @@ class MinMaxScaler:
 
         Parameters
         ----------
-        X : np.array, (n_samples, n_features)
+        X : np.ndarray, (n_samples, n_features)
             Data to fit the scaler on and scale.
 
         Returns
         -------
-        np.array, (n_samples, n_features)
+        np.ndarray, (n_samples, n_features)
             Scaled data.
         """
 
@@ -871,12 +851,12 @@ class MinMaxScaler:
 
         Parameters
         ----------
-        X : np.array, (n_samples, n_features)
+        X : np.ndarray, (n_samples, n_features)
             Scaled data to map back.
 
         Returns
         -------
-        np.array, (n_samples, n_features)
+        np.ndarray, (n_samples, n_features)
             Data in the original scale.
         """
 

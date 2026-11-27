@@ -15,15 +15,10 @@ from inversion_toolbox.models.general_model import LinearBayesianModel, Converge
 
 class VBLinearBayesian(LinearBayesianModel):
     """
-    Class that implements the basic Variational Bayes (VB) model.
-
-    Main features:
-        - order of updates inside fit(): x, (positivity), V, L/psi, omega,
-        - positivity of x enforced after _update_x by a truncated-normal moment match,
-        - covariance clipping of sigma_x_hat (inversion in _update_x can be ill-conditioned).
-
-    Serves as a guide for use in custom models and provides the update stubs.
-    Also provides functions for calculating moments of truncated normal for x.
+    Class that implements the basic Variational Bayes (VB) model. Order of updates inside fit(): x, (positivity),
+    V, L/psi, omega; positivity of x is enforced after _update_x by a truncated-normal moment match, and the
+    diagonal of sigma_x_hat is clipped (the inversion in _update_x can be ill-conditioned).
+    Serves as a guide for custom models and provides the update stubs.
     """
 
     def __init__(self, iter_count: int = 100,
@@ -48,25 +43,25 @@ class VBLinearBayesian(LinearBayesianModel):
             The default is False.
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
-        x_0 : np.array, (n,) or None, optional
+        x_0 : np.ndarray, (n,) or None, optional
             Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
             The default is 20.
-        theta_0 : double, optional
+        theta_0 : float, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
-        rho_0 : double, optional
+        rho_0 : float, optional
             Prior value for rho (used for omega).
             The default is 1e-10.
         covariance_clip_mode : {"warn", "silent", "off"}, optional
@@ -112,15 +107,15 @@ class VBLinearBayesian(LinearBayesianModel):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (n,n), optional
+        MTM : np.ndarray, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             Used for bilinear model (second moment of M_tilde).
             The default is None.
-        omega_hat : double, optional
+        omega_hat : float, optional
             Input omega_hat. If None, calculated as 1/max(MTM).
             The default is None.
         skip_standard_init : bool, optional

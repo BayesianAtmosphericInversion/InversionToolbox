@@ -21,22 +21,29 @@ class PAMILTCorrection(OptimisationBilinear):
     For recreating PAMILT, use in tandem with PAMILTSource:
         y_PAMILT, M_PAMILT, scale_factor = data_prep.scaleDataPAMILT(y, M)
         lambda_reg = data_prep.lambdaGCVPAMILT(y_PAMILT, M_PAMILT)
-        model_inner = models.optimisation.PAMILTSource(lambda_reg=lambda_reg, iter_count=1,
-                                                       scale_factor=1)
-        modelPAMILT = models.bias_corr.PAMILTCorrection(model_inner=model_inner, iter_count=50000,
-                                                        scale_factor=scale_factor)
+        model_inner = models.optimisation.PAMILTSource(lambda_reg=lambda_reg, iter_count=1, scale_factor=1)
+        modelPAMILT = models.bias_corr.PAMILTCorrection(model_inner=model_inner, iter_count=50000, scale_factor=scale_factor)
         modelPAMILT.fit(y_PAMILT, M_PAMILT)
         y_predict = modelPAMILT.predict(M)    # ORIGINAL (unscaled) M
 
-    The scaleDataPAMILT factor goes to PAMILTCorrection (via scale_factor).
-    Do NOT pass it to the inner model.
-    The inner model runs entirely in scaled space.
-    Passing it into this function, it only rescales at the very end.
+    This class holds the PAMILT equations updating the multiplicative correction h_hat.
+    Pass the scaleDataPAMILT factor only here (scale_factor), NOT to the inner model:
+    the fit then runs in scaled space and x_hat is rescaled at the end.
 
-    The fit loop, early stopping, convergence check, history, getFittedValues() and
-    predict() are shared by the family and live in OptimisationBilinear; this class
-    holds the PAMILT equations (initial h_hat, gradient step on h_hat, robust
-    normalization).
+    Attributes
+    ----------
+    x_hat : np.ndarray, (n, 1)
+        Point estimate of x in the scaled space, taken from model_inner after each
+        outer iteration and not yet divided by scale_factor. getFittedValues() and
+        predict() return it in physical units.
+    h_hat : np.ndarray, (p, 1)
+        Multiplicative correction coefficient of each measurement, y ≈ diag(h_hat) M x,
+        rescaled after each step so that its robust center equals center_c.
+    M_tilde : np.ndarray, (p, n)
+        Corrected SRS matrix, diag(h_hat) M, passed to model_inner.
+    history : dict or None
+        Per-iteration x_hat in physical units and h_hat, filled by fit() when
+        generate_history=True. Read it with getHistory().
     """
 
     def __init__(self, model_inner,
@@ -57,12 +64,12 @@ class PAMILTCorrection(OptimisationBilinear):
 
         Parameters
         ----------
-        model_inner : an x-only optimisation model, e.g. PAMILTSource
-            Model used to update x each outer iteration. Must accept
+        model_inner : OptimisationModelUserInterface
+            Model used to update x each outer iteration, e.g. PAMILTSource. Must accept
             fit(y, M, skip_standard_init) and expose getFittedValues() -> (x_hat, *_)
             (a 3-tuple, matching OptimisationModelUserInterface._fitted_values();
             only the first element, x_hat, is used here).
-        scale_factor : float, optional
+        scale_factor : float or None, optional
             Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
             This is to be used with when using general_utils.data_prep.scaleDataPAMILT.
             Pass the factor returned by scaleDataPAMILT.
@@ -77,11 +84,11 @@ class PAMILTCorrection(OptimisationBilinear):
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 50000.
-        reduced_iter_count_IM : None/int, optional
+        reduced_iter_count_IM : int or None, optional
             None = does no reduction.
             int = sets value of iter_count in model_inner to the value passed (after first iteration).
             The default is None.
-        reduced_warmup_IM : None/int, optional
+        reduced_warmup_IM : int or None, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
@@ -89,10 +96,10 @@ class PAMILTCorrection(OptimisationBilinear):
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
@@ -162,7 +169,7 @@ class PAMILTCorrection(OptimisationBilinear):
 
         Parameters
         ----------
-        y : np.array, (n,)
+        y : np.ndarray, (n,)
             Sample to estimate the location of.
         h : int
             Size of the minimum-variance subset, 1 <= h <= n.
@@ -171,20 +178,18 @@ class PAMILTCorrection(OptimisationBilinear):
         -------
         location : float
             Reweighted-MCD location estimate.
+
+        Notes
+        -----
+        Raw step (Rousseeuw & Leroy 1987, pp. 171-172): in 1D the MCD h-subset is a contiguous block of the sorted
+        data, so the smallest-variance subset is found in O(n log n) by scanning the n-h+1 windows with recursively
+        updated sums; on ties the middle window is used (convention).
+
+        Reweighting step (Hubert, Debruyne & Rousseeuw 2018, arXiv:1709.07045): the raw scale is made consistent at
+        the normal with c_alpha = alpha / F_{chi2_3}(chi2_{1,alpha}), using alpha = h/n as a finite-sample plug-in
+        for the paper's alpha = lim h(n)/n. Points with (y - mu0)^2 / s0^2 <= chi2_{1, 0.975} are kept, and the
+        location estimate is their mean.
         """
-        # Raw step (Rousseeuw & Leroy 1987, pp. 171-172): in one dimension the MCD
-        # h-subset is a contiguous block of the sorted data, so the subset with the
-        # smallest variance is found in O(n log n) by sorting and scanning the n-h+1
-        # windows with recursively updated sums.
-        #
-        # Reweighting step (Hubert, Debruyne & Rousseeuw 2018, arXiv:1709.07045):
-        # the raw scale is made consistent at the normal with
-        # c_alpha = alpha / F_{chi2_3}(chi2_{1,alpha}), where the paper defines
-        # alpha = lim h(n)/n; here alpha = h/n is used as a finite-sample plug-in.
-        # Points with (y - mu0)^2 / s0^2 <= chi2_{1, 0.975} are kept, and the
-        # location estimate is their mean.
-        #
-        # Note: on ties we use middle-window (convention)
 
         y = np.asarray(y, dtype=float).ravel()
         n = y.size
@@ -233,14 +238,14 @@ class PAMILTCorrection(OptimisationBilinear):
 
         Parameters
         ----------
-        kernel : np.array, (p,) or (p,1)
+        kernel : np.ndarray, (p,) or (p,1)
             Kernel/correction coefficients to rescale.
         center : float
             Target center value after rescaling.
 
         Returns
         -------
-        np.array, same shape as kernel
+        np.ndarray, same shape as kernel
             Rescaled kernel.
         """
 
@@ -274,9 +279,9 @@ class PAMILTCorrection(OptimisationBilinear):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 

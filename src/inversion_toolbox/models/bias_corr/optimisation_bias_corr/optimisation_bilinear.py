@@ -16,20 +16,12 @@ from inversion_toolbox.models.bias_corr.general_bilinear_model import BilinearMo
 
 class OptimisationBilinear(BilinearModelUserInterface):
     """
-    Bilinear-model family used by PAMILTCorrection: wraps an OptimisationModelUserInterface
-    inner model (point estimate x_hat), corrected via one multiplicative per-measurement
-    correction vector h_hat:
+    Bilinear-model family used by PAMILTCorrection: wraps an OptimisationModelUserInterface inner model
+    (point estimate x_hat), corrected by one multiplicative per-measurement correction vector h_hat,
+    y ≈ diag(h_hat) M x.
 
-        y ≈ diag(h_hat) M x
-
-    model_inner is assumed to accept fit(y, M, skip_standard_init=...) and to expose
-    getFittedValues() -> (x_hat, *_) (only the first element, x_hat, is used here).
-
-    The model runs in the (possibly scaled) space of the M passed to fit(); scale_factor
-    maps x_hat back to physical units in getFittedValues(), getHistory() and predict().
-
-    x_hat (n,1) and h_hat (p,1) are stored as column vectors, like in BayesianBilinear;
-    getFittedValues() and getHistory() return them flattened, (n,) and (p,).
+    Runs in the (possibly scaled) space of the M passed to fit(); scale_factor maps x_hat back to physical units
+    in getFittedValues(), getHistory() and predict(). The first two also flatten x_hat (n,1) and h_hat (p,1).
     """
 
     def __init__(self, model_inner,
@@ -47,12 +39,12 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
         Parameters
         ----------
-        model_inner : child of OptimisationModelUserInterface, e.g. PAMILTSource
-            Model used to update x each outer iteration. Must accept
+        model_inner : OptimisationModelUserInterface
+            Model used to update x each outer iteration, e.g. PAMILTSource. Must accept
             fit(y, M, skip_standard_init) and expose getFittedValues() -> (x_hat, *_)
             (a 3-tuple, matching OptimisationModelUserInterface._fitted_values();
             only the first element, x_hat, is used here).
-        scale_factor : float, optional
+        scale_factor : float or None, optional
             Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
             Pass the factor returned by the scaling function used on M
             (e.g. general_utils.data_prep.scaleDataPAMILT).
@@ -64,17 +56,17 @@ class OptimisationBilinear(BilinearModelUserInterface):
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 100.
-        reduced_iter_count_IM : None/int, optional
+        reduced_iter_count_IM : int or None, optional
             None = does no reduction.
             int = sets value of iter_count in model_inner to the value passed (after first iteration).
             The default is 10.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
@@ -82,7 +74,7 @@ class OptimisationBilinear(BilinearModelUserInterface):
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is True.
-        reduced_warmup_IM : None/int, optional
+        reduced_warmup_IM : int or None, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
@@ -168,9 +160,9 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 
@@ -187,9 +179,9 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             measurements, assumed: y = diag(h)*M*x + epsilon.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
 
         Returns
@@ -272,10 +264,10 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
         Returns
         -------
-        x_hat : np.array, (n,)
+        x_hat : np.ndarray, (n,)
             Estimated release profile (point estimate), the scaled-space iterate
             divided by scale_factor.
-        h_hat : np.array, (p,)
+        h_hat : np.ndarray, (p,)
             Estimated correction coefficients.
         """
 
@@ -284,18 +276,15 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
     def predict(self, M: np.ndarray) -> np.ndarray:
         """
-        Predict y using the fitted point estimate of x_hat (in physical units,
-        i.e. divided by scale_factor, same as getFittedValues()) and the fitted
-        correction coefficients h_hat: diag(h_hat) @ M @ x_hat, mirroring
-        BayesianBilinear.predict()'s Mtilde @ mu_x pattern.
+        Predict y = diag(h_hat) @ M @ x_hat, with x_hat in physical units (divided by scale_factor, as in
+        getFittedValues()), mirroring BayesianBilinear.predict().
 
-        Note: pass the ORIGINAL (unscaled) SRS matrix M - the prediction is then in
-        the original units of y. h_hat is a per-measurement correction, so M must
-        match the measurement set (row count/order) the model was fitted on.
+        Note: pass the ORIGINAL (unscaled) M - the prediction is then in the original units of y. h_hat is a
+        per-measurement correction, so M must match the measurement set (row count/order) the model was fitted on.
 
         Parameters
         ----------
-        M : np.array, (p, n)
+        M : np.ndarray, (p, n)
             Original (unscaled) SRS matrix to predict upon.
             Matrix must match shape with fitted M.
 
@@ -306,7 +295,7 @@ class OptimisationBilinear(BilinearModelUserInterface):
 
         Returns
         -------
-        y_hat : np.array, (p,)
+        y_hat : np.ndarray, (p,)
             Prediction of y.
         """
 

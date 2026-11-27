@@ -35,13 +35,13 @@ def calculate_metrics(x_hat: np.ndarray,
 
     Parameters
     ----------
-    x_hat : np.array (p,)
+    x_hat : np.ndarray, (p,)
         Estimation of x.
-    y_observed : np.array (n,)
+    y_observed : np.ndarray, (n,)
         Observed measurements.
-    y_predict : np.array (n,)
+    y_predict : np.ndarray, (n,)
         Predicted measurements from fitted model.
-    x_true : np.array (p,), optional
+    x_true : np.ndarray, (p,), optional
         True x; if passed, MAE and RMSE of x_hat against it are included.
         The default is None.
 
@@ -92,13 +92,13 @@ def print_and_calculate_metrics(x_hat: np.ndarray,
 
     Parameters
     ----------
-    x_hat : np.array (p,)
+    x_hat : np.ndarray, (p,)
         Estimation of x.
-    y_observed : np.array (n,)
+    y_observed : np.ndarray, (n,)
         Observed measurements.
-    y_predict : np.array (n,)
+    y_predict : np.ndarray, (n,)
         Predicted measurements from fitted model.
-    x_true : np.array (p,), optional
+    x_true : np.ndarray, (p,), optional
         True x; if passed, MAE and RMSE of x_hat against it are included.
         The default is None.
     """
@@ -134,46 +134,46 @@ def plot_bayesian(x_hat: np.ndarray,
 
     Parameters
     ----------
-    x_hat : np.array (p,)
+    x_hat : np.ndarray, (p,)
         Estimation of x.
-    sigma_x_hat : np.array (p,p)
+    sigma_x_hat : np.ndarray, (p,p)
         Estimation of sigma_x to plot uncertainty.
-    omega_hat : double
+    omega_hat : float
         Estimation of omega.
     hist_omega : list
         Historic values of omega_hat.
-    V_hat : np.array (p,p) or None
+    V_hat : np.ndarray, (p,p) or None
         Estimated V matrix; if None the subplot is hidden.
-    y_observed : np.array (n,)
+    y_observed : np.ndarray, (n,)
         Observed measurements.
-    y_predict : np.array (n,)
+    y_predict : np.ndarray, (n,)
         Predicted measurements from fitted model.
-    title_plot : string, optional
+    title_plot : str, optional
         Title of the main plot.
         The default is "Estimate of x".
-    x_true : np.array (p,), optional
+    x_true : np.ndarray, (p,), optional
         x_true to plot for comparison with x_hat if passed.
         The default is None.
-    data_fit_low_lim : double, optional
+    data_fit_low_lim : float, optional
         Lower axis limit for the data fit scatter plot.
         The default is None, which sets it to 1.1 * min(0, y_observed, y_predict)
         over the plotted points (so all-positive data keeps 0 as the lower bound).
         Must be positive when log_scale=True.
-    data_fit_high_lim : double, optional
+    data_fit_high_lim : float, optional
         Upper axis limit for the data fit scatter plot.
         The default is None, which sets it to 1.1 * max(y_observed, y_predict)
         over the plotted points.
     log_scale : bool, optional
         If True, both axes of the data fit scatter plot use log scale.
         The default is False.
-    min_value : double, optional
+    min_value : float, optional
         If not None, drops all y-values lower than this value for data fit scatter plot.
         The default is None.
 
     Returns
     -------
     fig : Figure
-    axs : np.array of Axes
+    axs : np.ndarray of Axes
     """
 
     plt.rc("font", size=12)
@@ -290,44 +290,44 @@ def plot_pamilt(x_hat: np.ndarray,
 
     Parameters
     ----------
-    x_hat : np.array (n,)
+    x_hat : np.ndarray, (n,)
         Estimation of x (point estimate, no covariance).
-    x_hat_history : list of np.array (n,)
+    x_hat_history : list of np.ndarray, each (n,)
         Historic values of x_hat across fit iterations (e.g. model.getHistory()["x_hat"]),
         used for the ||x_hat||_1 development plot.
-    y_observed : np.array (p,)
+    y_observed : np.ndarray, (p,)
         Observed measurements.
-    y_predict : np.array (p,)
+    y_predict : np.ndarray, (p,)
         Predicted measurements from fitted model.
-    h_hat : np.array (p,), optional
+    h_hat : np.ndarray, (p,), optional
         Estimated correction coefficients; if None the subplot is hidden.
         The default is None.
-    title_plot : string, optional
+    title_plot : str, optional
         Title of the main plot.
         The default is "Estimate of x".
-    x_true : np.array (n,), optional
+    x_true : np.ndarray, (n,), optional
         x_true to plot for comparison with x_hat if passed.
         The default is None.
-    data_fit_low_lim : double, optional
+    data_fit_low_lim : float, optional
         Lower axis limit for the data fit scatter plot.
         The default is None, which sets it to 1.1 * min(0, y_observed, y_predict)
         over the plotted points (so all-positive data keeps 0 as the lower bound).
         Must be positive when log_scale=True.
-    data_fit_high_lim : double, optional
+    data_fit_high_lim : float, optional
         Upper axis limit for the data fit scatter plot.
         The default is None, which sets it to 1.1 * max(y_observed, y_predict)
         over the plotted points.
     log_scale : bool, optional
         If True, both axes of the data fit scatter plot use log scale.
         The default is False.
-    min_value : double, optional
+    min_value : float, optional
         If not None, drops all y-values lower than this value for data fit scatter plot.
         The default is None.
 
     Returns
     -------
     fig : Figure
-    axs : np.array of Axes
+    axs : np.ndarray of Axes
     """
 
     plt.rc("font", size=12)
@@ -427,11 +427,11 @@ def plot_gcv(M: np.ndarray, y: np.ndarray,
 
     Parameters
     ----------
-    M : np.array, (p,n)
+    M : np.ndarray, (p,n)
         System matrix (e.g. M_PAMILT).
-    y : np.array, (p,)
+    y : np.ndarray, (p,)
         Right-hand side (measurements).
-    title_plot : string, optional
+    title_plot : str, optional
         Title of the plot (the selected minimum is appended automatically).
         The default is "GCV function".
 
@@ -472,19 +472,19 @@ def plot_bias_corrections(bias_corrections: tuple[np.ndarray, np.ndarray, np.nda
 
     Parameters
     ----------
-    bias_corrections : tuple of np.array (p,)
+    bias_corrections : tuple of np.ndarray, each (p,)
         Tuple of 3 bias correction coefficient vectors (Hh, Hv, Ht).
-    bias_corrections_gt : tuple of np.array (p,), optional
+    bias_corrections_gt : tuple of np.ndarray, each (p,), optional
         Ground truth bias corrections to plot for comparison if passed.
         The default is None.
-    range_interval : double, optional
+    range_interval : float, optional
         If passed, y-axis is set to [-range_interval, +range_interval] on all subplots.
         The default is None (auto-scale).
 
     Returns
     -------
     fig : Figure
-    axs : np.array of Axes
+    axs : np.ndarray of Axes
     """
 
     plt.rc("font", size=12)
@@ -535,15 +535,15 @@ def plot_predicted_shifts(longitudes: np.ndarray,
 
     Parameters
     ----------
-    longitudes : np.array(p)
+    longitudes : np.ndarray, (p,)
         longitudes of the measurements locations.
-    latitudes : np.array(p)
+    latitudes : np.ndarray, (p,)
         latitudes of the measurements locations.
-    times : np.array(p, 2)
+    times : np.ndarray, (p, 2)
         time intervals of the measurements, first column is start, second end of the interval.
-    y_observed : np.array(p,)
+    y_observed : np.ndarray, (p,)
         observed values for the measurements.
-    tm_int : np.array(2,)
+    tm_int : np.ndarray, (2,)
         time interval of the prediction.
     lon_min : float
         smallest longitude of the domain.
@@ -553,16 +553,16 @@ def plot_predicted_shifts(longitudes: np.ndarray,
         smallest latitude of the domain.
     lat_max : float
         largest latitude of the domain.
-    xstar : np.array(n, 4)
+    xstar : np.ndarray, (n, 4)
         spatio-temporal coordinates of the grid.
-    hs : tuple of np.array(n, 1)
+    hs : tuple of np.ndarray, each (n, 1)
         Predicted (horizontal, vertical, temporal) shifts for coordinates in xstar, in
         real scale -- e.g. the real_scale tuple returned by
         ElasticGPBilinearModel.predictBc(xstar). hs[0] is the horizontal shift,
         hs[1] the vertical shift, hs[2] the temporal shift.
-    ht : np.array(p,)
+    ht : np.ndarray, (p,)
         estimated time shift in the locations of stations
-        (ElasticGPBilinearModel.bias_corr[2]*ElasticGPBilinearModel.shvt[2]).
+        (ElasticGPBilinearModel.getRealFittedBiasCorrections()[2]).
     scale : float
         scaling coefficient that scales the shifts to make them visible.
 
@@ -662,7 +662,7 @@ def _map_plot(ax: Axes,
     ----------
     ax : Axes
         the axes object where shifts should be plotted.
-    hs_i : np.array
+    hs_i : np.ndarray
         array of predicted shifts for the selected time interval.
     time_max : float
         largest absolute shift in time axis.
@@ -674,11 +674,11 @@ def _map_plot(ax: Axes,
         smallest latitude of the domain.
     lat_max : float
         largest latitude of the domain.
-    longitudes : np.array
+    longitudes : np.ndarray
         longitudes of the grid.
-    latitudes : np.array
+    latitudes : np.ndarray
         latitudes of the grid.
-    stations : np.array
+    stations : np.ndarray
         locations of the active stations, first column is longitude, second latitude.
     stepsize : float
         the spacing between grid points.
@@ -741,15 +741,15 @@ def multi_L_curve(ls: np.ndarray,
 
     Parameters
     ----------
-    ls : np.array(ls_size),
+    ls : np.ndarray, (ls_size,)
         vector of lengthscales.
-    ss : np.array(ss_size),
+    ss : np.ndarray, (ss_size,)
         vector of outputscales.
-    mses : np.array(ls_size, ss_size),
+    mses : np.ndarray, (ls_size, ss_size)
         matrix of MSE values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
-    mxhs : np.array(ls_size, ss_size),
+    mxhs : np.ndarray, (ls_size, ss_size)
         matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows, outputscale is fixed for columns, the order is the same as in ls and ss.
-    shvt : np.array(3),
+    shvt : np.ndarray, (3,)
         vector of scale factors for the shift values (s_h, s_v, s_t).
 
     Returns
@@ -810,19 +810,19 @@ def multi_L_curve_labeled(ls: np.ndarray,
 
     Parameters
     ----------
-    ls : np.array(ls_size),
+    ls : np.ndarray, (ls_size,)
         vector of lengthscales.
-    ss : np.array(ss_size),
+    ss : np.ndarray, (ss_size,)
         vector of outputscales.
-    mses : np.array(ls_size, ss_size),
+    mses : np.ndarray, (ls_size, ss_size)
         matrix of MSE values for the grid, lengthscale is fixed for rows, outputscale
         is fixed for columns, the order is the same as in ls and ss.
-    mxhs : np.array(ls_size, ss_size),
+    mxhs : np.ndarray, (ls_size, ss_size)
         matrix of maximal absolute shift values for the grid, lengthscale is fixed for rows,
         outputscale is fixed for columns, the order is the same as in ls and ss.
-    shvt : np.array(3),
+    shvt : np.ndarray, (3,)
         vector of scale factors for the shift values (s_h, s_v, s_t).
-    deg2hour_factor : float,
+    deg2hour_factor : float
         factor to convert degrees to hours for length-scale values.
     labeled_lengthscale : float, optional
         lengthscale for which to label the outputscale values.

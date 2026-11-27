@@ -1,11 +1,11 @@
 # InversionToolbox
-Standard methods of atmopsheric inverse modelling.
+Standard methods of atmospheric inverse modelling.
 
 The README.md contains information regarding installation, content of repository, and how to run (including how to get the data).
 
 ## Installation
 
-Tl;dr for full package: `pip install -e ".[maps,test,notebooks]"` assuming Python >= 3.11.
+TL;DR for full package: `pip install -e ".[maps,test,notebooks]"` assuming Python >= 3.11.
 
 The toolbox is the Python package `inversion_toolbox` (pip name `inversion-toolbox`).
 Requires Python >= 3.11.
@@ -56,18 +56,18 @@ Structure of the code (`src/inversion_toolbox/`):
 	- gibbs_lin -> 3 models Sparse/Ridge/LSAPC
 	- bias_corr -> 3 models ElasticBilinear/ElasticGPBilinear/PAMILTCorrection
 	- optimisation -> 1 model PAMILTSource
-- general_utils -> contains data preparation/basic synth data generation/vizualization tools/load structured FLEXPART data as SRS matrix
+- general_utils -> contains data preparation/basic synth data generation/visualization tools/load structured FLEXPART data as SRS matrix
 
 
 ## How to run
 All models follow scikit-like structure. Supposing measurements are `y` and SRS-matrix is `M` (`y ~ Mx`).
 - Preprocess data, for example scale `y, M = scaleDataVB(y,M)` (optional)
-	- We provide tools for whiteing, subtracting background and scaling data in `inversion_toolbox.general_utils.data_prep` 
+	- We provide tools for whitening, subtracting background and scaling data in `inversion_toolbox.general_utils.data_prep` 
 	- For scaling, we provide a generic `scaleDataVB` or variants specific for Gibbs and PAMILT
 - Construct a model `my_model = Sparse()` (or any other model)
 	- Optionally with parameters, check docstring for their description
 - Fit the model `my_model.fit(y,M)`
-	- Bias-corr requires additional SRS-matricies in fit, check docstring for description
+	- Bias-corr requires additional SRS-matrices in fit, check docstring for description
 	- By-default, models check convergence by rate of change of `x_hat`, `V_hat` and `omega_hat`.
 - Get results via fitted values `mu_x, sigma_x, omega_hat = my_model.getFittedValues()`
 - Get prediction `yPredict = my_model.predict(M)`
@@ -75,7 +75,7 @@ All models follow scikit-like structure. Supposing measurements are `y` and SRS-
 
 You may also check out our walkthrough notebooks ran on synthetic data or our walkthrough notebooks ran on ETEX dataset. All notebooks are in `walkthroughs/` and are meant to be run with `walkthroughs/` as the working directory (the default in Jupyter and VS Code); data are read from `../data/` and results from `../results/`.
 
-We recommend starting with `01-walkthrough_starter` where are all essentials shown, as well as how to work with Vartiational Bayes (VB) models. At the end of the notebook you will also find how to utilize Gibbs models and pass in `x_0` to them.
+We recommend starting with `01-walkthrough_starter` where all essentials are shown, as well as how to work with Variational Bayes (VB) models. At the end of the notebook you will also find how to utilize Gibbs models and pass in `x_0` to them.
 
 Other walkthrough-specific notebooks include `02a-walkthrough_bilinear` (showcasing `ElasticBilinearModel` and `ElasticGPBilinearModel`) and `02b-walkthrough_PAMILT` (showcasing PAMILT with only source term - `PAMILTSource` - and full PAMILT - combination of `PAMILTSource` and `PAMILTCorrection`). We also provide ETEX notebooks: `03-walkthrough_ETEX_linear`, `04a-walkthrough_ETEX_bilinear`, `04b-walkthrough_ETEX_PAMILT` and `05-walkthrough_FLEXPART_ETEX_load`.
 
@@ -85,7 +85,7 @@ The scripts in `scripts/` (`run_ETEX_BiasCorr.py`, `generate_l_curve_data.py`) r
 
 ### How to get ETEX dataset
 
-A preprocessed version of Hysplit run on the ETEX (`.mat`) is containted within this GitHub project `data/ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat`.
+A preprocessed version of Hysplit run on the ETEX (`.mat`) is contained within this GitHub project `data/ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat`.
 
 The files for FLEXPART run on the ETEX are to be downloaded from following Zenodo dataset: TODO(placeholder): Zenodo link. Place them in `data/ETEX_box/`.
 

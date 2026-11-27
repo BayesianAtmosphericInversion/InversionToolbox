@@ -11,15 +11,10 @@ import numpy as np
 
 class ModelUserInterface(ABC):
     """
-    Abstract class that contains the minimal general programmer-interface shared
-    by every model family in the toolbox (e.g. Bayesian VB/Gibbs models and
-    point-estimate deconvolution models).
-
-    Implements the common bookkeeping (fitted flag, iteration count, history
-    tracking) and the public fit/predict/getFittedValues/getHistory contract.
-    Family-specific behaviour (e.g. posterior covariance for Bayesian models,
-    which point-estimate models do not have) is implemented by the direct
-    children of this class, not here.
+    Abstract class with the minimal interface shared by every model family (Bayesian VB/Gibbs models,
+    point-estimate optimisation models, bias-correction wrappers): the common bookkeeping (fitted flag,
+    iteration count, history tracking) and the public fit/predict/getFittedValues/getHistory contract.
+    Family-specific behaviour (e.g. the posterior covariance of Bayesian models) lives in the direct children.
     """
 
     def __init__(self, iter_count: int = 100,
@@ -58,9 +53,9 @@ class ModelUserInterface(ABC):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
         **kwargs
             Additional model-family-specific fit parameters.
@@ -76,7 +71,7 @@ class ModelUserInterface(ABC):
 
         Parameters
         ----------
-        M : np.array, (p, n)
+        M : np.ndarray, (p, n)
             SRS matrix to predict upon.
             Matrix must match at least with n to the matrix model was fitted upon.
         """
@@ -155,9 +150,9 @@ class ModelUserInterface(ABC):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             Observed measurements to compare the prediction against.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix to predict upon (see predict()).
         *args, **predict_kwargs
             Additional family-specific arguments forwarded to predict() (e.g.

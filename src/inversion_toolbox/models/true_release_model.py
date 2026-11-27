@@ -12,6 +12,18 @@ from inversion_toolbox.models.general_model import LinearBayesianModel
 class TrueReleaseModel(LinearBayesianModel):
     """
     True release model - a wrapper class around true release for BilinearModel.
+
+    Attributes
+    ----------
+    x_hat : np.ndarray, (n, 1)
+        The true release x_true, fixed at construction and never updated by fit().
+    sigma_x_hat : np.ndarray, (n, n)
+        Zero matrix, as the true release has no uncertainty.
+    xxT_hat : np.ndarray, (n, n)
+        Second moment of x, x_true x_true^T.
+    omega_hat : float
+        Posterior mean of omega, the precision (inverse variance) of the measurement
+        noise, given x_true. None until fit() is called.
     """
 
     def __init__(self, x_true: np.ndarray, theta_0: float = 1e-10, rho_0: float = 1e-10) -> None:
@@ -21,12 +33,12 @@ class TrueReleaseModel(LinearBayesianModel):
 
         Parameters
         ----------
-        x_true : np.array, (n,)
+        x_true : np.ndarray, (n,)
             True release (x_true).
-        theta_0 : double, optional
+        theta_0 : float, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
-        rho_0 : double, optional
+        rho_0 : float, optional
             Prior value for rho (used for omega).
             The default is 1e-10.
         """
@@ -53,15 +65,15 @@ class TrueReleaseModel(LinearBayesianModel):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             measurements, assumed: y = Mx + epsilon.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix (matrix of linear system).
-        MTM : np.array, (n,n), optional
+        MTM : np.ndarray, (n,n), optional
             Second moment of M. If None, calculated by M.T @ M.
             Used for bilinear model (second moment of M_tilde).
             The default is None.
-        omega_hat : double, optional
+        omega_hat : float, optional
             Input omega_hat. If None, calculated as 1/max(MTM).
             The default is None.
         skip_standard_init : bool, optional
@@ -102,9 +114,9 @@ class TrueReleaseModel(LinearBayesianModel):
 
         Parameters
         ----------
-        y : np.array, (p,1)
+        y : np.ndarray, (p,1)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 

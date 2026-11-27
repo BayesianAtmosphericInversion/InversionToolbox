@@ -17,6 +17,31 @@ class LSAPC(VBLinearBayesian):
     Presented at (DOI): https://doi.org/10.5194/gmd-9-4297-2016
 
     Uses LVLT decomposition to enforce sparsity and smoothness.
+
+    Attributes
+    ----------
+    x_hat : np.ndarray, (n, 1)
+        Posterior mean of x.
+    sigma_x_hat : np.ndarray, (n, n)
+        Posterior covariance of x.
+    xxT_hat : np.ndarray, (n, n)
+        Posterior second moment of x, E[x x^T].
+    omega_hat : float
+        Posterior mean of omega, the precision (inverse variance) of the measurement noise.
+    V_hat : np.ndarray, (n, n)
+        Posterior mean of the diagonal matrix V (Upsilon in the article).
+    L_hat : np.ndarray, (n, n)
+        Posterior mean of the lower bidiagonal matrix L: ones on the diagonal and
+        l_j on the first subdiagonal.
+    sigma_lj_hat : np.ndarray, (n-1,)
+        Posterior variance of each l_j.
+    psi_hat : np.ndarray, (n-1,)
+        Posterior mean of psi_j, the precision of l_j.
+    LVLT_hat : np.ndarray, (n, n)
+        Posterior mean of L V L^T, the prior precision of x.
+    history : dict or None
+        Per-iteration x_hat and omega_hat, filled by fit() when generate_history=True.
+        Read it with getHistory().
     """
 
     def __init__(self, iter_count: int = 100,
@@ -45,43 +70,43 @@ class LSAPC(VBLinearBayesian):
         correct_positivity_sigma : bool, optional
             Whether or not to correct positivity. The default is True.
             Note: this utilizes a heuristic that estimates even off-diagonal terms of sigma_x_hat.
-        x_0 : np.array, (n,) or None, optional
+        x_0 : np.ndarray, (n,) or None, optional
             Prior guess for x. If passed, _update_x_x0 is called instead of
             _update_x every iteration of fit().
             The default is None.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
             The default is 20.
-        theta_0 : double, optional
+        theta_0 : float, optional
             Prior value for theta (used for omega).
             The default is 1e-10.
-        rho_0 : double, optional
+        rho_0 : float, optional
             Prior value for rho (used for omega).
             The default is 1e-10.
-        alpha_0 : double, optional
+        alpha_0 : float, optional
             Prior value for alpha_j (used for V).
             The default is 1e-10.
-        beta_0 : double, optional
+        beta_0 : float, optional
             Prior value for beta_j (used for V).
             The default is 1e-10.
-        v_0 : double, optional
+        v_0 : float, optional
             Prior value for elements of V (used for V).
             The default is 1.0.
-        l_0 : double, optional
+        l_0 : float, optional
             Prior value for elements of L (used for L).
             The default is -1.0.
-        zeta_0 : double, optional
+        zeta_0 : float, optional
             Prior value for zeta_j (used for L).
             The default is 1e-2.
-        nu_0 : double, optional
+        nu_0 : float, optional
             Prior value for nu_j (used for L).
             The default is 1e-2.
         covariance_clip_mode : {"warn", "silent", "off"}, optional
@@ -132,9 +157,9 @@ class LSAPC(VBLinearBayesian):
 
         Parameters
         ----------
-        y : np.array, (p,1)
+        y : np.ndarray, (p,1)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 

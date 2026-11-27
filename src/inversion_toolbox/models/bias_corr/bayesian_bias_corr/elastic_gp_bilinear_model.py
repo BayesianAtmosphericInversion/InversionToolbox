@@ -19,6 +19,38 @@ class ElasticGPBilinearModel(BayesianBilinear):
     Presented in (DOI): https://doi.org/10.1016/j.jhazmat.2026.141523
 
     Uses 3 correctional matricies (h,v,t) and Gaussian prior for them.
+
+    Attributes
+    ----------
+    x_hat : np.ndarray, (n, 1)
+        Posterior mean of x, taken from model_inner after each outer iteration.
+    sigma_x_hat : np.ndarray, (n, n)
+        Posterior covariance of x, taken from model_inner.
+    xxT_hat : np.ndarray, (n, n)
+        Posterior second moment of x, E[x x^T], taken from model_inner.
+    omega_hat : float
+        Posterior mean of omega, the precision (inverse variance) of the measurement
+        noise, updated by the bias-correction step using M_tilde.
+    hh_hat, hv_hat, ht_hat : np.ndarray, (p, 1)
+        Posterior mean of the bias-correction coefficients of each measurement, in
+        normalized units. getRealFittedBiasCorrections() returns them multiplied by shvt.
+    diag_hhhh_hat, diag_hvhv_hat, diag_htht_hat : np.ndarray, (p,)
+        Diagonal of the posterior second moment of the bias-correction coefficients.
+    bias_corr : tuple of 3 np.ndarray, each (p,)
+        (hh_hat, hv_hat, ht_hat) as flat vectors, as returned by getFittedValues().
+    HhMh_hat, HvMv_hat, HtMt_hat : np.ndarray, (p, n)
+        Correction terms diag(h) Mh, diag(h) Mv and diag(h) Mt added to M.
+    M_tilde : np.ndarray, (p, n)
+        Corrected SRS matrix, M + HhMh_hat + HvMv_hat + HtMt_hat.
+    MTM_tilde : np.ndarray, (n, n)
+        Second moment of M_tilde, passed to model_inner as MTM.
+    Kh, Kv, Kt : np.ndarray, (p, p)
+        Gaussian Process prior covariance (RBF kernel) of the bias-correction
+        coefficients of each axis.
+    history : dict or None
+        Per-iteration x_hat, omega_hat, maximum absolute normalized correction
+        ("max_normalized_h") and mean squared error of the fit ("MSE"), filled by
+        fit() when generate_history=True. Read it with getHistory().
     """
 
     def __init__(self, model_inner: BayesianModelUserInterface, l_h: float, l_v: float, l_t: float,
@@ -34,41 +66,41 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        model_inner : child of BayesianModelUserInterface
+        model_inner : BayesianModelUserInterface
             model used in fit method.
             For Gibbs inner model, please do not forget to change defaults appropriately
             (reduced_iter_count_IM must stay larger than reduced_warmup_IM).
-        l_h : float, must be positive
-            Horizontal length-scale in degrees
-        l_v : float, must be positive
-            Vertical length-scale in degrees
-        l_t : float, must be positive
-            Time length-scale in degrees
-        sig_h : float, must be positive
-            Horizontal output-scale
-        sig_v : float, must be positive
-            Vertical output-scale
-        sig_t : float, must be positive
-            Time output-scale
+        l_h : float
+            Horizontal length-scale in degrees. Must be positive.
+        l_v : float
+            Vertical length-scale in degrees. Must be positive.
+        l_t : float
+            Time length-scale in degrees. Must be positive.
+        sig_h : float
+            Horizontal output-scale. Must be positive.
+        sig_v : float
+            Vertical output-scale. Must be positive.
+        sig_t : float
+            Time output-scale. Must be positive.
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 100.
-        reduced_iter_count_IM : None/int, optional
+        reduced_iter_count_IM : int or None, optional
             None = does no reduction.
             int = sets value of iter_count in model_inner to the value passed (after first iteration).
             The default is 1.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
             The default is 20.
-        reduced_warmup_IM : None/int, optional
+        reduced_warmup_IM : int or None, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
@@ -89,7 +121,7 @@ class ElasticGPBilinearModel(BayesianBilinear):
         if (l_h <= 0.0) or (l_v <= 0.0) or (l_t <= 0.0):
             raise ValueError("Length-scale must be positive!")
         self.lengthscales = np.array([l_h, l_v, l_t])   # real length-scales
-        self.ls = None                                  # normalized length-scales
+        self._ls = None                                 # normalized length-scales
 
         # set outputscales
         if (sig_h <= 0.0) or (sig_v <= 0.0) or (sig_t <= 0.0):
@@ -107,11 +139,10 @@ class ElasticGPBilinearModel(BayesianBilinear):
         # Measurement coordinates and grid spacing passed to fit()
         self._train_coordinates = None
         self._shvt = None
-        self.shvt = None
         # Scaled coordinates, distances and GP prior covariances (set in _init_update)
-        self.hv_scaler = None
-        self.time_scaler = None
-        self.train_X = None
+        self._hv_scaler = None
+        self._time_scaler = None
+        self._train_X = None
         self.dist_mat = None
         self.expHalfNegDistmat = None
         self.mask = None
@@ -139,19 +170,19 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             Vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             Data SRS matrix.
-        Mh : np.array, (p,n)
+        Mh : np.ndarray, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,n)
+        Mv : np.ndarray, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,n)
+        Mt : np.ndarray, (p,n)
             Time SRS matrix of system.
-        train_coordinates : np.array, (p, 4)
+        train_coordinates : np.ndarray, (p, 4)
             Contains coordinates of measurements: longitude, latitude, start of measurement, end of measurement by columns.
-        shvt : np.array, (3,)
+        shvt : np.ndarray, (3,)
             Distances to neighbours on a grid, (s_h, s_v, s_t).
 
         Returns
@@ -166,17 +197,10 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> None:
         """
-        Init before update. Sets up variables before optimisation starts.
-        Split from init as this requires y and all M matrices.
-
-        For ElasticGPBilinearModel:
-            initializes the posterior mean corrections and bias corrections
-            rescales measurement coordinates with MinMaxScaler
-            converts the real length scales to normalised ones
-            computes the distance matrix to compute kernels Kh, Kv, Kt
-
-        Reads train_coordinates/shvt from self._train_coordinates/self._shvt,
-        stashed by fit() just before this is called.
+        Init before update (split from init as this requires y and all M matrices).
+        Initializes the corrections, rescales the measurement coordinates (self._train_coordinates, stored by fit())
+        with MinMaxScaler, converts the length-scales to the normalized coordinates and computes the kernels
+        Kh, Kv, Kt from the distance matrix.
 
         Raises
         ------
@@ -184,18 +208,17 @@ class ElasticGPBilinearModel(BayesianBilinear):
             Raised if _train_coordinates does not have 4 columns.
             Raised if any time interval in _train_coordinates is a point interval (end <= start).
 
-
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             Vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
-        Mh : np.array, (p,n)
+        Mh : np.ndarray, (p,n)
             Horizontal SRS matrix of system.
-        Mv : np.array, (p,n)
+        Mv : np.ndarray, (p,n)
             Vertical SRS matrix of system.
-        Mt : np.array, (p,n)
+        Mt : np.ndarray, (p,n)
             Time SRS matrix of system.
         """
 
@@ -218,22 +241,21 @@ class ElasticGPBilinearModel(BayesianBilinear):
             raise ValueError("Time intervals of measurements must be non-point intervals [a, b] with b > a!")
 
         # Normalize input to [0, 1]
-        self.hv_scaler = MinMaxScaler() # scalar of longitude and latitude
-        _hv = self.hv_scaler.fit_transform(train_coordinates[:,0:2]) # scale longitude and latitude separately
-        self.time_scaler = MinMaxScaler() # scalar of time intervals
-        _time = self.time_scaler.fit_transform(train_coordinates[:,2:4].reshape(-1, 1))
+        self._hv_scaler = MinMaxScaler() # scalar of longitude and latitude
+        _hv = self._hv_scaler.fit_transform(train_coordinates[:,0:2]) # scale longitude and latitude separately
+        self._time_scaler = MinMaxScaler() # scalar of time intervals
+        _time = self._time_scaler.fit_transform(train_coordinates[:,2:4].reshape(-1, 1))
         _time = _time.reshape(-1,2) # back to interval shape
-        self.train_X = np.concatenate((_hv, _time), axis=1)
-        self.dist_mat = distanceMatrix(self.train_X, self.train_X)
+        self._train_X = np.concatenate((_hv, _time), axis=1)
+        self.dist_mat = distanceMatrix(self._train_X, self._train_X)
         self.expHalfNegDistmat = np.exp(-self.dist_mat/2)
-        self.ls = np.zeros((3))
-        self.ls[:2] = self.lengthscales[:2]/self.hv_scaler.data_range_
-        self.ls[2] = self.lengthscales[2]/self.time_scaler.data_range_[0]
+        self._ls = np.zeros((3))
+        self._ls[:2] = self.lengthscales[:2]/self._hv_scaler.data_range_
+        self._ls[2] = self.lengthscales[2]/self._time_scaler.data_range_[0]
         self.mask = np.eye(y.shape[0])
         self.Kh = self.priorCovMatH()
         self.Kv = self.priorCovMatV()
         self.Kt = self.priorCovMatT()
-        self.shvt = self._shvt
 
 
     def _update_Mtilde(self) -> None:
@@ -270,12 +292,12 @@ class ElasticGPBilinearModel(BayesianBilinear):
             Length scale of the GP prior.
         s : float
             Output scale of the GP prior.
-        exp_half_neg_distance_matrix : np.array, (n1, n2)
+        exp_half_neg_distance_matrix : np.ndarray, (n1, n2)
             Matrix of exp(-distance/2) values.
 
         Returns
         -------
-        np.array, (n1, n2)
+        np.ndarray, (n1, n2)
             RBF kernel matrix.
         """
 
@@ -295,7 +317,7 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        np.array, (p,p)
+        np.ndarray, (p,p)
             Prior covariance matrix.
         """
 
@@ -308,11 +330,11 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        Kh : np.array, (p,p)
+        Kh : np.ndarray, (p,p)
             Prior covariance matrix of horizontal corrections.
         """
 
-        return self._prior_cov_mat_generic(self.ls[0], self.outputscales[0])
+        return self._prior_cov_mat_generic(self._ls[0], self.outputscales[0])
 
 
     def priorCovMatV(self) -> np.ndarray:
@@ -321,11 +343,11 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        Kv : np.array, (p,p)
+        Kv : np.ndarray, (p,p)
             Prior covariance matrix of vertical corrections.
         """
 
-        return self._prior_cov_mat_generic(self.ls[1], self.outputscales[1])
+        return self._prior_cov_mat_generic(self._ls[1], self.outputscales[1])
 
 
     def priorCovMatT(self) -> np.ndarray:
@@ -334,11 +356,11 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        Kt : np.array, (p,p)
+        Kt : np.ndarray, (p,p)
             Prior covariance matrix of temporal corrections.
         """
 
-        return self._prior_cov_mat_generic(self.ls[2], self.outputscales[2])
+        return self._prior_cov_mat_generic(self._ls[2], self.outputscales[2])
 
 
     def _update_Sigma_generic(self, M_actual: np.ndarray, Sigma_prior: np.ndarray) -> np.ndarray:
@@ -347,14 +369,14 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        M_actual : np.array, (p, n)
+        M_actual : np.ndarray, (p, n)
             Matrix of SRS differences corresponding to the axis of bias correction.
-        Sigma_prior : np.array, (p, p)
+        Sigma_prior : np.ndarray, (p, p)
             Prior covariance matrix of corresponding axis of bias correction.
 
         Returns
         -------
-        Sigma_posterior : np.array, (p, p)
+        Sigma_posterior : np.ndarray, (p, p)
             Posterior covariance matrix of corresponding axis of bias correction.
         """
 
@@ -373,18 +395,18 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        M_actual : np.array, (p, n)
+        M_actual : np.ndarray, (p, n)
             Matrix of SRS differences corresponding to the axis of bias correction.
-        HM1 : np.array, (p, n)
+        HM1 : np.ndarray, (p, n)
             HM_hat of first different axis than the one being updated.
-        HM2 : np.array, (p, n)
+        HM2 : np.ndarray, (p, n)
             HM_hat of second different axis than the one being updated.
-        Sigma_posterior : np.array, (p, p)
+        Sigma_posterior : np.ndarray, (p, p)
             Posterior covariance matrix of corresponding axis of bias correction.
 
         Returns
         -------
-        mu_posterior : np.array, (p, 1)
+        mu_posterior : np.ndarray, (p, 1)
             Posterior mean of corresponding axis of bias correction.
         """
 
@@ -403,22 +425,22 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        M_actual : np.array, (p, n)
+        M_actual : np.ndarray, (p, n)
             Matrix of SRS differences corresponding to the axis of bias correction.
-        HM1 : np.array, (p, n)
+        HM1 : np.ndarray, (p, n)
             HM_hat of first different axis than the one being updated.
-        HM2 : np.array, (p, n)
+        HM2 : np.ndarray, (p, n)
             HM_hat of second different axis than the one being updated.
-        Sigma_prior : np.array, (p, p)
+        Sigma_prior : np.ndarray, (p, p)
             Prior covariance matrix of corresponding axis of bias correction.
 
         Returns
         -------
-        mu_posterior : np.array, (p, 1)
+        mu_posterior : np.ndarray, (p, 1)
             Posterior mean of corresponding axis of bias correction.
-        diag_mumuT : np.array, (p,)
+        diag_mumuT : np.ndarray, (p,)
             Diagonal of the second moment of the bias correction.
-        HM : np.array, (p, n)
+        HM : np.ndarray, (p, n)
             HM_hat of the updated axis.
         """
 
@@ -486,9 +508,9 @@ class ElasticGPBilinearModel(BayesianBilinear):
         Get the bias correction in the real scale.
         """
 
-        hh_scaled = self.hh_hat.reshape(-1)*self.shvt[0]
-        hv_scaled = self.hv_hat.reshape(-1)*self.shvt[1]
-        ht_scaled = self.ht_hat.reshape(-1)*self.shvt[2]
+        hh_scaled = self.hh_hat.reshape(-1)*self._shvt[0]
+        hv_scaled = self.hv_hat.reshape(-1)*self._shvt[1]
+        ht_scaled = self.ht_hat.reshape(-1)*self._shvt[2]
 
         return (hh_scaled, hv_scaled, ht_scaled)
 
@@ -575,7 +597,7 @@ class ElasticGPBilinearModel(BayesianBilinear):
             end of the prediction grid in longitude.
         end_lat : float
             end of the prediction grid in latitude.
-        time_int : np.array(n, 2)
+        time_int : np.ndarray, (n, 2)
             time intervals for the grid.
         stepsize : float
             stepsize on the spatial grid in degrees.
@@ -587,9 +609,9 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        x_star : np.array, (n, 4)
+        x_star : np.ndarray, (n, 4)
             Coordinates of the prediction grid in real units.
-        test_X : np.array, (n, 4)
+        test_X : np.ndarray, (n, 4)
             Normalized coordinates of the prediction grid.
         """
 
@@ -610,9 +632,9 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         # scale the inputs
         X_star = x_star[:, :2]
-        X_star = self.hv_scaler.transform(X_star)
+        X_star = self._hv_scaler.transform(X_star)
         T_star = x_star[:, 2:].reshape(-1, 1)
-        T_star = self.time_scaler.transform(T_star)
+        T_star = self._time_scaler.transform(T_star)
         test_X = np.concatenate((X_star, T_star.reshape(-1,2)), axis =1)
 
         return x_star, test_X
@@ -625,11 +647,11 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        pred_exp_half_neg_distmat : np.array(p, p_star)
+        pred_exp_half_neg_distmat : np.ndarray, (p, p_star)
             Matrix of exp(-distance/2) between training (coordinates of measurements) and prediction points (new coordinates).
-        mu_posterior : np.array(p, 1)
+        mu_posterior : np.ndarray, (p, 1)
             Posterior mean at training points.
-        prior_cov_mat : np.array, (p, p)
+        prior_cov_mat : np.ndarray, (p, p)
             Prior covariance matrix.
         l : float
             Length scale of the GP prior.
@@ -638,7 +660,7 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        pred_mean : np.array, (p_star, 1)
+        pred_mean : np.ndarray, (p_star, 1)
             Predicted mean at prediction points.
         """
 
@@ -656,30 +678,30 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        test_X : np.array(p_star, 4)
+        test_X : np.ndarray, (p_star, 4)
             Normalized coordinates of prediction points.
 
         Returns
         -------
-        normalized : tuple of np.array(p_star, 1)
+        normalized : tuple of np.ndarray, each (p_star, 1)
             Predicted bias corrections in normalized scale.
-        real_scale : tuple of np.array(p_star, 1)
+        real_scale : tuple of np.ndarray, each (p_star, 1)
             Predicted bias corrections in real scale.
         """
 
-        pred_dist_mat = distanceMatrix(self.train_X, test_X)
+        pred_dist_mat = distanceMatrix(self._train_X, test_X)
         pred_expHalfNegDistmat = np.exp(-pred_dist_mat/2)
 
         Kh = self.priorCovMatH()
         Kv = self.priorCovMatV()
         Kt = self.priorCovMatT()
 
-        mu_h_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hh_hat, Kh, self.ls[0], self.outputscales[0])
-        mu_v_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hv_hat, Kv, self.ls[1], self.outputscales[1])
-        mu_t_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.ht_hat, Kt, self.ls[2], self.outputscales[2])
+        mu_h_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hh_hat, Kh, self._ls[0], self.outputscales[0])
+        mu_v_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.hv_hat, Kv, self._ls[1], self.outputscales[1])
+        mu_t_xs = self._predict_bc_one_axis(pred_expHalfNegDistmat, self.ht_hat, Kt, self._ls[2], self.outputscales[2])
 
         normalized = (mu_h_xs, mu_v_xs, mu_t_xs)
-        real_scale = (mu_h_xs*self.shvt[0], mu_v_xs*self.shvt[1], mu_t_xs*self.shvt[2])
+        real_scale = (mu_h_xs*self._shvt[0], mu_v_xs*self._shvt[1], mu_t_xs*self._shvt[2])
 
         return normalized, real_scale
 
@@ -693,19 +715,19 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Parameters
         ----------
-        n : int
+        n : int, optional
             Number of measurements to return.
-        time_start : float, optional
+        time_start : float or None, optional
             Minimum start time of measurements to consider. If None, no minimum is applied.
-        time_end : float, optional
+        time_end : float or None, optional
             Maximum end time of measurements to consider. If None, no maximum is applied.
-        lon_min : float, optional
+        lon_min : float or None, optional
             Minimum longitude of measurements to consider. If None, no minimum is applied.
-        lon_max : float, optional
+        lon_max : float or None, optional
             Maximum longitude of measurements to consider. If None, no maximum is applied.
-        lat_min : float, optional
+        lat_min : float or None, optional
             Minimum latitude of measurements to consider. If None, no minimum is applied.
-        lat_max : float, optional
+        lat_max : float or None, optional
             Maximum latitude of measurements to consider. If None, no maximum is applied.
         normalized : bool, optional
             Whether given coordinate range is in normalized values or not.
@@ -719,7 +741,7 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         Returns
         -------
-        np.array, (n)
+        np.ndarray, (n,)
              Array of the n measurements with the largest bias corrections. Columns are:
              Measurement index (into the original, unfiltered measurements), Correction axis,
              Longitude, Latitude, Time start, Time end.
@@ -737,29 +759,29 @@ class ElasticGPBilinearModel(BayesianBilinear):
         arr = np.zeros((n), dtype=dtype)
 
         if time_start is not None:
-            time_start_mask = self.train_X[:,2] >= time_start if normalized else self.train_X[:,2] >= self.time_scaler.transform([[time_start]])[0,0]
+            time_start_mask = self._train_X[:,2] >= time_start if normalized else self._train_X[:,2] >= self._time_scaler.transform([[time_start]])[0,0]
         else:
-            time_start_mask = np.ones(self.train_X.shape[0], dtype=bool)
+            time_start_mask = np.ones(self._train_X.shape[0], dtype=bool)
         if time_end is not None:
-            time_end_mask = self.train_X[:,3] <= time_end if normalized else self.train_X[:,3] <= self.time_scaler.transform([[time_end]])[0,0]
+            time_end_mask = self._train_X[:,3] <= time_end if normalized else self._train_X[:,3] <= self._time_scaler.transform([[time_end]])[0,0]
         else:
-            time_end_mask = np.ones(self.train_X.shape[0], dtype=bool)
+            time_end_mask = np.ones(self._train_X.shape[0], dtype=bool)
         if lon_min is not None:
-            lon_min_mask = self.train_X[:,0] >= lon_min if normalized else self.train_X[:,0] >= self.hv_scaler.transform([[lon_min, 0]])[0,0]
+            lon_min_mask = self._train_X[:,0] >= lon_min if normalized else self._train_X[:,0] >= self._hv_scaler.transform([[lon_min, 0]])[0,0]
         else:
-            lon_min_mask = np.ones(self.train_X.shape[0], dtype=bool)
+            lon_min_mask = np.ones(self._train_X.shape[0], dtype=bool)
         if lon_max is not None:
-            lon_max_mask = self.train_X[:,0] <= lon_max if normalized else self.train_X[:,0] <= self.hv_scaler.transform([[lon_max, 0]])[0,0]
+            lon_max_mask = self._train_X[:,0] <= lon_max if normalized else self._train_X[:,0] <= self._hv_scaler.transform([[lon_max, 0]])[0,0]
         else:
-            lon_max_mask = np.ones(self.train_X.shape[0], dtype=bool)
+            lon_max_mask = np.ones(self._train_X.shape[0], dtype=bool)
         if lat_min is not None:
-            lat_min_mask = self.train_X[:,1] >= lat_min if normalized else self.train_X[:,1] >= self.hv_scaler.transform([[0, lat_min]])[0,1]
+            lat_min_mask = self._train_X[:,1] >= lat_min if normalized else self._train_X[:,1] >= self._hv_scaler.transform([[0, lat_min]])[0,1]
         else:
-            lat_min_mask = np.ones(self.train_X.shape[0], dtype=bool)
+            lat_min_mask = np.ones(self._train_X.shape[0], dtype=bool)
         if lat_max is not None:
-            lat_max_mask = self.train_X[:,1] <= lat_max if normalized else self.train_X[:,1] <= self.hv_scaler.transform([[0, lat_max]])[0,1]
+            lat_max_mask = self._train_X[:,1] <= lat_max if normalized else self._train_X[:,1] <= self._hv_scaler.transform([[0, lat_max]])[0,1]
         else:
-            lat_max_mask = np.ones(self.train_X.shape[0], dtype=bool)
+            lat_max_mask = np.ones(self._train_X.shape[0], dtype=bool)
 
         mask = time_start_mask & time_end_mask & lon_min_mask & lon_max_mask & lat_min_mask & lat_max_mask
 
@@ -782,8 +804,8 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
         rows, cols = np.unravel_index(flat_idx, bias_corr_mat.shape)
 
-        coords_original = self.hv_scaler.inverse_transform(self.train_X[mask, 0:2])
-        time_original = self.time_scaler.inverse_transform(self.train_X[mask, 2:4].reshape(-1,1)).reshape(-1,2)
+        coords_original = self._hv_scaler.inverse_transform(self._train_X[mask, 0:2])
+        time_original = self._time_scaler.inverse_transform(self._train_X[mask, 2:4].reshape(-1,1)).reshape(-1,2)
 
         for i in range(n):
             arr[i] = (measurement_indexes[rows[i]], np.abs(bias_corr_mat)[rows[i], cols[i]],\

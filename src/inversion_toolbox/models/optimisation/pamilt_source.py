@@ -13,22 +13,28 @@ from inversion_toolbox.models.optimisation.general_optimisation_x import General
 
 class PAMILTSource(GeneralOptimisationX):
     """
-    Update of x from PAMILT (Projected Alternating MInimization) model.
-    Updates x by utilizaing L1-norm and uses total variation (TV) regularized x-update.
+    Update of x from PAMILT (Projected Alternating MInimization), regularized by the L1-norm and total variation (TV).
     Presented as a part of PAMILT at (DOI): https://doi.org/10.1016/j.jhazmat.2022.129806
-    But also presented as its own algorithm at (DOI): https://doi.org/10.1016/j.envpol.2022.120814
+    and as its own algorithm at (DOI): https://doi.org/10.1016/j.envpol.2022.120814
+    Follows the corrigendum https://doi.org/10.1016/j.jhazmat.2022.130611 (Eq. 7-8): elementwise sign(.), not a global-L2-norm-normalized gradient.
 
-    Note: see corrigendum https://doi.org/10.1016/j.jhazmat.2022.130611 for the Eq. 7-8
-    fix this implementation already follows: the update uses elementwise sign(.),
-    not a global-L2-norm-normalized gradient
+    Serves as the inner model of PAMILTCorrection (full PAMILT) and can be combined with other bias-correction types.
 
-    This represents only the update of x from PAMILT model, for the PAMILT implementation see PAMILTCorrection.
-    This serves as the inner model for PAMILTCorrection.
-    This allows experiments of mixing different bias correction types with different update_x forms.
-
-    When fit() is given a matrix scaled by general_utils.data_prep.scaleDataPAMILT, pass that
-    function's returned scale factor as scale_factor= so getFittedValues()/getHistory()
-    report x_hat directly in physical release units, with no manual post-fit rescaling.
+    Attributes
+    ----------
+    x_hat : np.ndarray, (n, 1)
+        Point estimate of x in the scaled space, i.e. not yet divided by
+        scale_factor. getFittedValues() and predict() return it in physical units.
+    xxT_hat : np.ndarray, (n, n)
+        Outer product x_hat x_hat^T in the scaled space, set at the end of fit()
+        for use inside PAMILTCorrection.
+    lambda_reg : float
+        Regularization parameter used by the last fit() call: the value passed to
+        the constructor, or the one selected by Generalized Cross-Validation when
+        lambda_reg=None was passed.
+    history : dict or None
+        Per-iteration x_hat in physical units, filled by fit() when
+        generate_history=True. Read it with getHistory().
     """
 
     def __init__(self, lambda_reg: float | None = None,
@@ -53,7 +59,7 @@ class PAMILTSource(GeneralOptimisationX):
             Regularization parameter lambda. If set to None (the default),
             it is auto-selected once per fit() call via Generalized Cross-Validation on M.
             The default is None.
-        scale_factor : float, optional
+        scale_factor : float or None, optional
             Scaling factor (divisor) of x_hat to obtain x_hat in real physical units.
             Pass the factor returned by general_utils.data_prep.scaleDataPAMILT.
             Or set this to 1.0 to show that no scaling was done
@@ -136,9 +142,9 @@ class PAMILTSource(GeneralOptimisationX):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 
@@ -197,9 +203,9 @@ class PAMILTSource(GeneralOptimisationX):
 
         Returns
         -------
-        x_hat : np.array, (n,)
+        x_hat : np.ndarray, (n,)
             Estimated release profile, scaled-space iterate divided by scale_factor.
-        sigma_x_hat : np.array, (n,n)
+        sigma_x_hat : np.ndarray, (n,n)
             Fixed zero placeholder -- not a real covariance.
         reg_value : float
             Value of the L1+TV regularization term at the scaled-space x_hat.
@@ -219,7 +225,7 @@ class PAMILTSource(GeneralOptimisationX):
 
         Parameters
         ----------
-        M : np.array, (p, n)
+        M : np.ndarray, (p, n)
             Original (unscaled) SRS matrix to predict upon.
             Matrix must match at least with n to the matrix model was fitted upon.
 
@@ -230,7 +236,7 @@ class PAMILTSource(GeneralOptimisationX):
 
         Returns
         -------
-        y_hat : np.array, (p,)
+        y_hat : np.ndarray, (p,)
             Prediction of y.
         """
 

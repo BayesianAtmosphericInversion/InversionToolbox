@@ -11,17 +11,13 @@ from inversion_toolbox.models.model_user_interface import ModelUserInterface
 
 class BilinearModelUserInterface(ModelUserInterface, ABC):
     """
-    Abstract class that contains a general programmer-interface for models that
-    wrap an inner model with an outer, alternating-loop correction step.
+    Abstract class for models that wrap an inner model (model_inner, expected to expose x_hat once fitted)
+    with an outer, alternating-loop correction step.
 
-    Inherits the common bookkeeping and the fitted-values/history/rmse getters
-    (getFittedValues, getHistory, rmse) from ModelUserInterface, and adds
-    shared convergence-state scaffolding (_init_update, _reset_convergence_state)
-    on top.
-
-    fit() itself is left fully to subclasses due to different techniques used.
-    model_inner is assumed to expose x_hat once fitted.
-
+    Adds shared convergence-state scaffolding (_init_update, _reset_convergence_state) to the bookkeeping and
+    getters of ModelUserInterface. fit() is left to the two sub-families, bayesian_bias_corr/ (Bayesian bilinear
+    models) and optimisation_bias_corr/ (optimisation bilinear models), as their techniques differ.
+    
     Subclasses live in two sub-families:
         bayesian_bias_corr/ - Bayesian bilinear models
         optimisation_bias_corr/ - Optimisation bilinear models
@@ -38,22 +34,23 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
 
         Parameters
         ----------
-        model_inner : model used in fit method
+        model_inner : ModelUserInterface
+            Model used in fit method.
             Concrete requirements depend on the family (see subclasses).
         iter_count : int, optional
             Number of iterations of fit-loop.
             The default is 100.
-        reduced_iter_count_IM : None/int, optional
+        reduced_iter_count_IM : int or None, optional
             None = does no reduction.
             int = sets value of iter_count in model_inner to the value passed (after first iteration).
             The default is 10.
         generate_history : bool, optional
             Whether or not to track history.
             The default is True.
-        flag_check_convergence: bool, optional
+        flag_check_convergence : bool, optional
             Whether or not to track check convergence.
             The default is True.
-        convergence_limit_iter: int, optional
+        convergence_limit_iter : int, optional
             Number of iterations to check history.
             Does nothing when flag_check_convergence is False.
             Must be at lower or equal than iter_count.
@@ -61,7 +58,7 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
         show_progress : bool, optional
             Whether or not to display a tqdm progress bar during fit.
             The default is True.
-        reduced_warmup_IM : None/int, optional
+        reduced_warmup_IM : int or None, optional
             None = does no reduction (compatible with models without warmup).
             int = sets value of warmup in model_inner to the value passed (after first iteration).
             Set this parameter to non-None value only for Gibbs inner model.
@@ -120,9 +117,9 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             Vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             SRS matrix of system.
         """
 
@@ -149,9 +146,9 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
 
         Parameters
         ----------
-        y : np.array, (p,)
+        y : np.ndarray, (p,)
             Vector of measurements.
-        M : np.array, (p,n)
+        M : np.ndarray, (p,n)
             Data SRS matrix.
         *args, **init_kwargs
             Additional family-specific arguments forwarded to _init_update (e.g.
@@ -185,7 +182,7 @@ class BilinearModelUserInterface(ModelUserInterface, ABC):
 
         Parameters
         ----------
-        M : np.array, (p, n)
+        M : np.ndarray, (p, n)
             SRS matrix to predict upon.
             Matrix must match shape with fitted M.
         *args, **predict_kwargs
