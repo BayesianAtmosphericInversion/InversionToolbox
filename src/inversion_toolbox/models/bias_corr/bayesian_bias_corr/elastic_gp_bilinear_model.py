@@ -197,10 +197,17 @@ class ElasticGPBilinearModel(BayesianBilinear):
 
     def _init_update(self, y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt: np.ndarray) -> None:
         """
-        Init before update (split from init as this requires y and all M matrices).
-        Initializes the corrections, rescales the measurement coordinates (self._train_coordinates, stored by fit())
-        with MinMaxScaler, converts the length-scales to the normalized coordinates and computes the kernels
-        Kh, Kv, Kt from the distance matrix.
+        Init before update. Sets up variables before optimisation starts.
+        Split from init as this requires y and all M matrices.
+
+        For ElasticGPBilinearModel:
+            initializes the posterior mean corrections and bias corrections
+            rescales measurement coordinates with MinMaxScaler
+            converts the real length scales to normalised ones
+            computes the distance matrix to compute kernels Kh, Kv, Kt
+
+        Reads train_coordinates from self._train_coordinates,
+        stashed by fit() just before this is called.
 
         Raises
         ------
