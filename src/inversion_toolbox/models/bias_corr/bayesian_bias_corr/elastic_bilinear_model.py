@@ -38,9 +38,6 @@ class ElasticBilinearModel(BayesianBilinear):
         Initialization of the model.
         Mainly prior params are saved and modifications to fit.
 
-        **kwargs are then passed into the innerModel after first iter
-        As such, they must be compatible with the init of the
-
         Parameters
         ----------
         model_inner : child of BayesianModelUserInterface

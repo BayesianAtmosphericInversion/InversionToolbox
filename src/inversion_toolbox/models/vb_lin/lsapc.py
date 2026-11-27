@@ -14,7 +14,7 @@ from inversion_toolbox.models.vb_lin.vb_linear_bayesian import VBLinearBayesian
 class LSAPC(VBLinearBayesian):
     """
     LS-APC Regression Model
-    Presented at (DOI): 10.5194/gmd-9-4297-2016
+    Presented at (DOI): https://doi.org/10.5194/gmd-9-4297-2016
 
     Uses LVLT decomposition to enforce sparsity and smoothness.
     """
