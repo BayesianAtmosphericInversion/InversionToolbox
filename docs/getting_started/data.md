@@ -38,7 +38,7 @@ Loading and preprocessing of this data are shown in the walkthroughs
 ## ETEX: FLEXPART data (download)
 
 The FLEXPART run of ETEX-1 is too large for the repository. Download the `ETEX_box` directory from Zenodo
-(TODO(placeholder): Zenodo link) and place it in `data/ETEX_box/`.
+([10.5281/zenodo.24584567](https://doi.org/10.5281/zenodo.24584567)) and place it in `data/ETEX_box/`.
 
 {func}`~inversion_toolbox.general_utils.load_flexpart.loadFlexpartSRS` builds `y` and `M` from the FLEXPART output
 and the measurement table, for a given source location. Reading the FLEXPART files takes minutes, so save the result

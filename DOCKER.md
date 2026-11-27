@@ -2,7 +2,8 @@
 
 The Docker image contains the package with all extras (Python 3.11, the dependency versions of the tested
 environment, listed in `docker/requirements-lock.txt`), the walkthrough notebooks, the scripts, the tests and
-the HYSPLIT ETEX data. It does not contain `results/` or the FLEXPART data `data/ETEX_box/`: mount them from the
+the HYSPLIT ETEX data. It does not contain `results/` or the FLEXPART data `data/ETEX_box/`
+(from Zenodo, [10.5281/zenodo.24584567](https://doi.org/10.5281/zenodo.24584567)): mount them from the
 host as shown below. The image runs as the non-root user `inversion` (UID 1000) in
 `/home/inversion/InversionToolbox`, with the same folder layout as this repository.
 

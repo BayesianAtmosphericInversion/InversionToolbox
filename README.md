@@ -102,7 +102,7 @@ The scripts in `scripts/` (`run_ETEX_BiasCorr.py`, `generate_l_curve_data.py`) r
 
 A preprocessed version of Hysplit run on the ETEX (`.mat`) is contained within this GitHub project `data/ETEX1_hysplit_bilin_data/ETEX1_biasCorr_data.mat`.
 
-The files for FLEXPART run on the ETEX are to be downloaded from following Zenodo dataset: TODO(placeholder): Zenodo link. Place them in `data/ETEX_box/`.
+The files for FLEXPART run on the ETEX are to be downloaded from following Zenodo dataset: [10.5281/zenodo.24584567](https://doi.org/10.5281/zenodo.24584567). Place them in `data/ETEX_box/`.
 
 
 ## Running tests
@@ -122,7 +122,6 @@ The same test suite, including the coding-style and comment-density checks, runs
 
 - Documentation: connect the repository on Read the Docs and fill in its URL
 - Placeholders
-- Zenodo dataset
 
 ## Placeholders to fill before publishing
 
@@ -130,6 +129,5 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 
 | Placeholder | Where | What to fill in |
 |---|---|---|
-| Zenodo link | `README.md` -> "How to get ETEX dataset"; `docs/getting_started/data.md` | link to the Zenodo dataset with the FLEXPART ETEX files |
 | Read the Docs URL | `README.md` -> "Documentation" | URL of the published documentation |
 | How to cite | `docs/references.md` -> "How to cite this toolbox" | citation of the toolbox (and later the CITATION.cff) |
