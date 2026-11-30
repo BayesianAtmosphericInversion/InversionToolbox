@@ -17,7 +17,7 @@ and open `docs/_build/html/index.html`.
 
 ## Installation
 
-TL;DR for full package: `pip install -e ".[maps,test,notebooks]"` assuming Python >= 3.11.
+TL;DR for full package: `pip install -e ".[maps,test,notebooks,docs]"` assuming Python >= 3.11.
 
 The toolbox is the Python package `inversion_toolbox` (pip name `inversion-toolbox`).
 Requires Python >= 3.11.
@@ -32,7 +32,7 @@ pip install -e ".[notebooks]"    # + jupyterlab/ipykernel, for the walkthrough n
 pip install -e ".[docs]"         # + sphinx/pydata-sphinx-theme/myst-nb, for building the documentation
 ```
 
-Extras can be combined, e.g. `pip install -e ".[maps,test,notebooks]"`. 
+Extras can be combined, e.g. `pip install -e ".[maps,test,notebooks,docs]"`. Note: `-e` is optional, without it changes to the source code will not change the toolbox.
 
 Assuming the dependencies are already downloaded: `pip install --no-build-isolation -e .` - this avoids re-downloading. It uses the environment's own setuptools, which must be version 77 or newer (`pip install -U "setuptools>=77"`).
 
