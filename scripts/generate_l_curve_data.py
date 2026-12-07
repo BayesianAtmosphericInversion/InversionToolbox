@@ -73,6 +73,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
                             names=column_names, usecols=range(6))
     lons = stations["Lon"].values.repeat(30)
     lats = stations["Lat"].values.repeat(30)
+    # 1 timestep corresponds to three hours
     times = np.tile(np.arange(1, 31, 1), 168)
     coords = np.stack([lons, lats, times - 1, times]).T
 
@@ -129,12 +130,13 @@ def fitOnePoint(y: np.ndarray, M: np.ndarray, Mh: np.ndarray, Mv: np.ndarray, Mt
 
     model_inner = LSAPC(iter_count=INNER_ITER_COUNT, generate_history=True, positivity=True,
                         l_0=-1.0, flag_check_convergence=False, show_progress=False)
-    model = ElasticGPBilinearModel(model_inner, l_h=l, l_v=l, l_t=l * DEG2HOUR_FACTOR / SHVT[2],
+    model = ElasticGPBilinearModel(model_inner, l_h=l, l_v=l, l_t=l * DEG2HOUR_FACTOR / 3,
                                    sig_h=s, sig_v=s, sig_t=s,
                                    iter_count=ITER_COUNT, generate_history=True,
                                    reduced_iter_count_IM=1, show_progress=False,
                                    flag_check_convergence=True,
                                    convergence_limit_iter=CONVERGENCE_LIMIT_ITER)
+    # l_t is divided by 3, because one step in time coordinates corresponds to 3 hours
     model.fit(y, M, Mh, Mv, Mt, train_coordinates=coords, shvt=SHVT)
 
     return model.history["MSE"][-1], model.history["max_normalized_h"][-1]
