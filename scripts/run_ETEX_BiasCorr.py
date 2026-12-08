@@ -99,7 +99,7 @@ def main() -> None:
     print("Data loaded")
 
     # scale data
-    y, M, Mh, Mv, Mt = scaleDataVB(y, M, Mh, Mv, Mt)
+    y_s, M_s, Mh_s, Mv_s, Mt_s = scaleDataVB(y, M, Mh, Mv, Mt)
 
     # Use model
     modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-0.5, v_0=1e-3, flag_check_convergence=False, show_progress=False)
@@ -108,7 +108,7 @@ def main() -> None:
                  kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-5, eta_h_0 = 1e-5,
                  kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-5, eta_v_0 = 1e-5,
                  kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-5, eta_t_0 = 1e-5)
-    biasCorrectedLSAPC.fit(y, M, Mh, Mv, Mt)
+    biasCorrectedLSAPC.fit(y_s, M_s, Mh_s, Mv_s, Mt_s)
     mu_x, sigma_x, omega_hat, bias_corrections = biasCorrectedLSAPC.getFittedValues()
 
     # print results
@@ -119,6 +119,7 @@ def main() -> None:
     with open(results_file, "wb") as f:
         np.save(f, mu_x)
         np.save(f, sigma_x)
+        np.save(f, biasCorrectedLSAPC.predict(M,Mh,Mv,Mt))
         np.save(f, bias_corrections[0])
         np.save(f, bias_corrections[1])
         np.save(f, bias_corrections[2])
