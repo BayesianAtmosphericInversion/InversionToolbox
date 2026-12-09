@@ -49,7 +49,7 @@ pythonpath = ["tests"]
 
 # --- Pylint ------------------------------------------------------------------------------
 # Run from the repository root:  pylint src/inversion_toolbox scripts tests
-# The settings encode the toolbox's coding style (see .claude/CLAUDE.md): readability of the
+# The settings encode the toolbox's coding style (see "Coding style and principles" in CODE_STYLE.md): readability of the
 # equations and consistency with the cited articles take priority over generic Python conventions.
 
 [tool.pylint.main]

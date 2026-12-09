@@ -2,7 +2,7 @@
 Coding style: Pylint score of the package, scripts and tests.
 
 Pylint runs with the project configuration ([tool.pylint.*] in pyproject.toml), which encodes
-the toolbox's notation (see "Coding style and principles" in README.md). The combined score of
+the toolbox's notation (see "Coding style and principles" in CODE_STYLE.md). The combined score of
 src/inversion_toolbox, scripts and tests must not drop below MIN_SCORE.
 
 Skipped when pylint is not installed (it comes with the test extra: pip install -e ".[test]").

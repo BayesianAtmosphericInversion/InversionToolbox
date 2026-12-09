@@ -27,6 +27,31 @@ The bias-correction models wrap one of the models above and additionally correct
 {class}`~inversion_toolbox.models.true_release_model.TrueReleaseModel` fixes `x` to a known source term and only
 estimates the noise precision; it is used as the inner model to test the bias-correction models on synthetic data.
 
+### Choosing a model
+If you want to choose a model, we recommend deciding based on the following questions.
+
+**1. Which family of models?**
+- Do you need uncertainty? If yes, use a Bayesian model - either `vb_lin` or `gibbs_lin` - they provide not only a point estimate, but also its uncertainty (the posterior covariance, e.g. a standard deviation for each element).
+  You can then choose between:
+  - cheap VB, which underestimates the uncertainty,
+  - or more expensive Gibbs, which, depending on the data, may be less numerically stable.
+- If you do not need uncertainty, the optimisation model (`PAMILTSource`) will serve you well too. See below PAMILT source term being described (if you think it might fit your data better, use it, but it will not provide uncertainty).
+
+**2. Which specific model?**
+Once the family is chosen, look for a specific model that might fit your data. For Bayesian models, the toolbox currently provides 3 different models with the following properties:
+- Ridge = penalises the size of `x_hat` (Euclidean norm), it pushes all elements towards low values,
+- Sparse = penalises the non-zero `x_hat` values (enforces sparsity), it tries to keep as many zeroes as possible,
+- LS-APC = penalises both the differences between neighbouring elements of `x_hat` and the non-zeroes (enforces smoothness and sparsity). The balance is set by `l_0`: `l_0 = -1` (default) for maximum enforcement of smoothness, `l_0 = 0` for maximum enforcement of sparsity. Both are, however, enforced in either case, since `l_0` is only the prior value and the coupling between neighbours is estimated from the data.
+
+For optimisation methods, the toolbox contains PAMILT's source term model. This model can serve different purposes depending on the weighting parameter `alpha` (between 0 and 1, default 0.1):
+- the larger it is, the more sparsity (higher penalty on non-zeroes),
+- the smaller it is, the more weight on the total variation term, which enforces a piecewise-constant shape (like smoothness, but it allows sharp, "staircase-like" steps in `x_hat`).
+
+**3. Bias correction?**
+At that point, try your model and ask yourself: do you want to spend more time trying for a better solution? If yes, consider whether the SRS matrix can be corrected for bias by applying a bias correction technique on top of your chosen model (see {doc}`bias_correction`). Beware: the Bayesian bias corrections require supporting SRS matrices (`Mh`, `Mv`, `Mt`).
+
+Note: how do I know these things prior to modelling? You cannot know for certain, but utilise your domain knowledge. An honest example: if you were modelling ETEX, you would not trust an estimate in which 100% of the emissions happened on the very first day (such an estimate does not make any sense).  
+
 ## Variational Bayes and Gibbs sampling
 
 Both families estimate the posterior distribution of `x`, so they return its mean and covariance, together with the

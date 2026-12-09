@@ -15,6 +15,8 @@ python -m sphinx -W --keep-going -b html docs docs/_build/html
 
 and open `docs/_build/html/index.html`.
 
+For a quick cheat-sheat of what model does what, please look at documentation: User guide -> Models.
+
 ## Installation
 
 TL;DR for full package: `pip install -e ".[maps,test,notebooks,docs]"` assuming Python >= 3.11.
@@ -131,3 +133,10 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 |---|---|---|
 | Read the Docs URL | `README.md` -> "Documentation" | URL of the published documentation |
 | How to cite | `docs/references.md` -> "How to cite this toolbox" | citation of the toolbox (and later the CITATION.cff) |
+
+# Missing features
+
+Based on discussion at NILU, following things are pending implementation for future release version:
+- Built-in load function for multi-measurements (such as concentrations + depositions within a single vector)
+- Built-in load function for multi-heights
+- Allowing LS-APC to be "broken into multiple parts" (useful for multi-height releases or multi-source to not correlate uncorrelated things - fe. last measurement from first height level and first of the second height level)
