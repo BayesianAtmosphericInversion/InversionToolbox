@@ -25,7 +25,6 @@ notebooks/02b-walkthrough_PAMILT
 notebooks/03-walkthrough_ETEX_linear
 notebooks/04a-walkthrough_ETEX_bilinear
 notebooks/04b-walkthrough_ETEX_PAMILT
-notebooks/ETEX_bilinear_final_runs
 ```
 
 ## ETEX, FLEXPART data

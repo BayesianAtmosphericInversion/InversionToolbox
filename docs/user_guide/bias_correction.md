@@ -103,7 +103,8 @@ y_predict = model.predict(M_orig)     # ORIGINAL (unscaled) M
 
 ## Choosing a model
 
-From the runs on ETEX in {doc}`../examples/notebooks/ETEX_bilinear_final_runs`:
+From the runs on ETEX in {doc}`../examples/notebooks/04a-walkthrough_ETEX_bilinear` (Elastic models) and
+{doc}`../examples/notebooks/04b-walkthrough_ETEX_PAMILT` (PAMILT):
 
 | | ElasticBilinearModel | ElasticGPBilinearModel | PAMILT |
 |---|---|---|---|

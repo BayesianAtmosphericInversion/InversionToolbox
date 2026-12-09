@@ -96,8 +96,6 @@ We recommend starting with `01-walkthrough_starter` where all essentials are sho
 
 Other walkthrough-specific notebooks include `02a-walkthrough_bilinear` (showcasing `ElasticBilinearModel` and `ElasticGPBilinearModel`) and `02b-walkthrough_PAMILT` (showcasing PAMILT with only source term - `PAMILTSource` - and full PAMILT - combination of `PAMILTSource` and `PAMILTCorrection`). We also provide ETEX notebooks: `03-walkthrough_ETEX_linear`, `04a-walkthrough_ETEX_bilinear`, `04b-walkthrough_ETEX_PAMILT` and `05-walkthrough_FLEXPART_ETEX_load`.
 
-Finally, for easier showcase, we also present `ETEX_bilinear_final_runs` where you can see estimates produced by all 3 bilinear models (`ElasticBilinearModel`+LS-APC, `ElasticGPBilinearModel`+LS-APC, PAMILT).
-
 The scripts in `scripts/` (`run_ETEX_BiasCorr.py`, `generate_l_curve_data.py`) resolve their data and results paths from their own location, so they can be run from any working directory, e.g. `python scripts/run_ETEX_BiasCorr.py`.
 
 ### How to get ETEX dataset
