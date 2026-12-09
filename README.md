@@ -123,7 +123,7 @@ The same test suite, including the coding-style and comment-density checks, runs
 - Documentation: connect the repository on Read the Docs and fill in its URL
 - Placeholders
 
-## Placeholders to fill before publishing
+## Placeholders to fill-in
 
 Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(placeholder)" .` lists them all.
 
@@ -132,7 +132,13 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 | Read the Docs URL | `README.md` -> "Documentation" | URL of the published documentation |
 | How to cite | `docs/references.md` -> "How to cite this toolbox" | citation of the toolbox (and later the CITATION.cff) |
 
-# Missing features
+# Versions and additional notes
+
+## Version list and milestones
+
+- 9.12.2026 - 0.1.0 - first GitHub release (private repository ATM)
+
+## Missing features
 
 Based on discussion at NILU, following things are pending implementation for future release version:
 - Built-in load function for multi-measurements (such as concentrations + depositions within a single vector)
