@@ -7,7 +7,7 @@
 # Python 3.11 (the tested version) on Debian trixie, pinned by digest so that rebuilds use the same base
 FROM python:3.11.18-slim-trixie@sha256:61e01f72680f86a5279ad510818ab7b2ee9f049822589d4e34e33e044360356c
 
-ARG VERSION=0.1.0
+ARG VERSION=0.1.2
 LABEL org.opencontainers.image.title="InversionToolbox" \
       org.opencontainers.image.description="Bayesian (Variational Bayes, Gibbs sampling) and optimisation methods for atmospheric inverse modelling of source terms, including bias correction" \
       org.opencontainers.image.source="https://github.com/BayesianAtmosphericInversion/InversionToolbox" \

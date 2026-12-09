@@ -136,7 +136,7 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 
 ## Version list and milestones
 
-- 9.12.2026 - 0.1.0 - first GitHub release (private repository ATM)
+- 9.12.2026 - 0.1.2 - first GitHub release (private repository ATM)
 
 ## Missing features
 
