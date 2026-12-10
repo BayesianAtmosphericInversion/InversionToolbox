@@ -5,7 +5,7 @@ The README.md contains information regarding installation, content of repository
 
 ## Documentation
 
-The full documentation (installation, user guide, rendered walkthrough notebooks and API reference) is at TODO(placeholder): Read the Docs URL.
+The full documentation (installation, user guide, rendered walkthrough notebooks and API reference) is at Read the Docs: https://inversiontoolbox.readthedocs.io/en/stable/index.html
 
 To build it locally, from the repository root (needs the `docs` extra, see below):
 
@@ -14,6 +14,8 @@ python -m sphinx -W --keep-going -b html docs docs/_build/html
 ```
 
 and open `docs/_build/html/index.html`.
+
+For a quick cheat-sheat of what model does what, please look at documentation: User guide -> Models.
 
 ## Installation
 
@@ -53,7 +55,7 @@ tests/                     pytest test suite (not installed)
 docs/                      Sphinx documentation (user guide, API reference; the walkthroughs are copied in at build time)
 .readthedocs.yaml          Read the Docs build configuration
 .github/workflows/         continuous integration: test suite (tests.yml), documentation build (docs.yml) and Docker image (docker.yml), every push and pull request
-Dockerfile, .dockerignore  Docker image definition (see "Docker" below)
+Dockerfile, .dockerignore  Docker image definition (see DOCKER.md)
 docker/                    requirements-lock.txt: exact package versions used in the Docker image
 walkthroughs/              walkthrough notebooks (not installed)
 scripts/                   ETEX processing scripts (not installed)
@@ -94,8 +96,6 @@ We recommend starting with `01-walkthrough_starter` where all essentials are sho
 
 Other walkthrough-specific notebooks include `02a-walkthrough_bilinear` (showcasing `ElasticBilinearModel` and `ElasticGPBilinearModel`) and `02b-walkthrough_PAMILT` (showcasing PAMILT with only source term - `PAMILTSource` - and full PAMILT - combination of `PAMILTSource` and `PAMILTCorrection`). We also provide ETEX notebooks: `03-walkthrough_ETEX_linear`, `04a-walkthrough_ETEX_bilinear`, `04b-walkthrough_ETEX_PAMILT` and `05-walkthrough_FLEXPART_ETEX_load`.
 
-Finally, for easier showcase, we also present `ETEX_bilinear_final_runs` where you can see estimates produced by all 3 bilinear models (`ElasticBilinearModel`+LS-APC, `ElasticGPBilinearModel`+LS-APC, PAMILT).
-
 The scripts in `scripts/` (`run_ETEX_BiasCorr.py`, `generate_l_curve_data.py`) resolve their data and results paths from their own location, so they can be run from any working directory, e.g. `python scripts/run_ETEX_BiasCorr.py`.
 
 ### How to get ETEX dataset
@@ -119,15 +119,29 @@ The same test suite, including the coding-style and comment-density checks, runs
 (continuous integration, `.github/workflows/tests.yml`) for every push and pull request, on Python 3.11 to 3.15.
 
 # Questions/problems to check
-
-- Documentation: connect the repository on Read the Docs and fill in its URL
 - Placeholders
 
-## Placeholders to fill before publishing
+## Placeholders to fill-in
 
 Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(placeholder)" .` lists them all.
 
 | Placeholder | Where | What to fill in |
 |---|---|---|
-| Read the Docs URL | `README.md` -> "Documentation" | URL of the published documentation |
 | How to cite | `docs/references.md` -> "How to cite this toolbox" | citation of the toolbox (and later the CITATION.cff) |
+
+# Versions and additional notes
+
+## Current maintainers
+
+In case of problems/questions, please do not hesitate to contact: Michal Uliáš ( uliasmic@fit.cvut.cz ) or Ondřej Tichý ( tichy@utia.cas.cz ).
+
+## Version list and milestones
+
+- 9.12.2026 - 0.1.2 - first GitHub release (private repository ATM)
+
+## Missing features
+
+Based on discussion at NILU, following things are pending implementation for future release version:
+- Built-in load function for multi-measurements (such as concentrations + depositions within a single vector)
+- Built-in load function for multi-heights
+- Allowing LS-APC to be "broken into multiple parts" (useful for multi-height releases or multi-source to not correlate uncorrelated things - fe. last measurement from first height level and first of the second height level)

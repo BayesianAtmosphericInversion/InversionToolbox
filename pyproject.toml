@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inversion-toolbox"
-version = "0.1.0"
+version = "0.1.2"
 description = "Bayesian (Variational Bayes, Gibbs sampling) and optimisation methods for atmospheric inverse modelling of source terms, including bias correction of systematic model errors."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -37,6 +37,7 @@ docs = ["sphinx>=9.0", "pydata-sphinx-theme>=0.24", "myst-nb>=1.4"]
 
 [project.urls]
 Repository = "https://github.com/BayesianAtmosphericInversion/InversionToolbox"
+Documentation = "https://inversiontoolbox.readthedocs.io/en/stable/"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -49,7 +50,7 @@ pythonpath = ["tests"]
 
 # --- Pylint ------------------------------------------------------------------------------
 # Run from the repository root:  pylint src/inversion_toolbox scripts tests
-# The settings encode the toolbox's coding style (see .claude/CLAUDE.md): readability of the
+# The settings encode the toolbox's coding style (see "Coding style and principles" in CODE_STYLE.md): readability of the
 # equations and consistency with the cited articles take priority over generic Python conventions.
 
 [tool.pylint.main]
