@@ -37,6 +37,7 @@ docs = ["sphinx>=9.0", "pydata-sphinx-theme>=0.24", "myst-nb>=1.4"]
 
 [project.urls]
 Repository = "https://github.com/BayesianAtmosphericInversion/InversionToolbox"
+Documentation = "https://inversiontoolbox.readthedocs.io/en/stable/"
 
 [tool.setuptools.packages.find]
 where = ["src"]

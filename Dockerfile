@@ -1,6 +1,6 @@
 # Docker image of InversionToolbox: the inversion_toolbox package with all extras (maps, test,
 # notebooks), the walkthrough notebooks, the ETEX scripts, the test suite and the HYSPLIT ETEX data.
-# Default command: JupyterLab on port 8888. Usage: see the "Docker" section of README.md.
+# Default command: JupyterLab on port 8888. Usage: see the DOCKER.md.
 #
 # Build:  docker build -t inversion-toolbox .
 

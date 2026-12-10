@@ -5,7 +5,7 @@ The README.md contains information regarding installation, content of repository
 
 ## Documentation
 
-The full documentation (installation, user guide, rendered walkthrough notebooks and API reference) is at TODO(placeholder): Read the Docs URL.
+The full documentation (installation, user guide, rendered walkthrough notebooks and API reference) is at Read the Docs: https://inversiontoolbox.readthedocs.io/en/stable/index.html
 
 To build it locally, from the repository root (needs the `docs` extra, see below):
 
@@ -55,7 +55,7 @@ tests/                     pytest test suite (not installed)
 docs/                      Sphinx documentation (user guide, API reference; the walkthroughs are copied in at build time)
 .readthedocs.yaml          Read the Docs build configuration
 .github/workflows/         continuous integration: test suite (tests.yml), documentation build (docs.yml) and Docker image (docker.yml), every push and pull request
-Dockerfile, .dockerignore  Docker image definition (see "Docker" below)
+Dockerfile, .dockerignore  Docker image definition (see DOCKER.md)
 docker/                    requirements-lock.txt: exact package versions used in the Docker image
 walkthroughs/              walkthrough notebooks (not installed)
 scripts/                   ETEX processing scripts (not installed)
@@ -119,8 +119,6 @@ The same test suite, including the coding-style and comment-density checks, runs
 (continuous integration, `.github/workflows/tests.yml`) for every push and pull request, on Python 3.11 to 3.15.
 
 # Questions/problems to check
-
-- Documentation: connect the repository on Read the Docs and fill in its URL
 - Placeholders
 
 ## Placeholders to fill-in
@@ -129,7 +127,6 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 
 | Placeholder | Where | What to fill in |
 |---|---|---|
-| Read the Docs URL | `README.md` -> "Documentation" | URL of the published documentation |
 | How to cite | `docs/references.md` -> "How to cite this toolbox" | citation of the toolbox (and later the CITATION.cff) |
 
 # Versions and additional notes

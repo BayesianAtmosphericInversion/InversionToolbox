@@ -2,7 +2,7 @@
 
 ## How to cite this toolbox
 
-TODO(placeholder): citation of the toolbox.
+TODO(placeholder): citation of the toolbox - will be added once it is released as a paper.
 
 ## Methods
 
