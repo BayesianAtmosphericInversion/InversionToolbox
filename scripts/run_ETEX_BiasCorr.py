@@ -78,7 +78,7 @@ def main() -> None:
                 distance = np.sqrt((lons[i] - lons[j])**2 + (lats[i] - lats[j])**2)
                 if distance < 1.0:  # Check if distance is below the threshold
                     # Check if time activity windows overlap
-                    if np.abs(times[i] - times[j]) < 3:
+                    if np.abs(times[i] - times[j]) < 2:
                         index_L[i, j] = 1
 
     #show where ls are zero and nonzero
@@ -102,12 +102,13 @@ def main() -> None:
     y_s, M_s, Mh_s, Mv_s, Mt_s = scaleDataVB(y, M, Mh, Mv, Mt)
 
     # Use model
-    modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-0.5, v_0=1e-3, flag_check_convergence=False, show_progress=False)
+    modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-1.0, 
+                                    v_0=1e0, flag_check_convergence=False, show_progress=False)
 
     biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, index_L=index_L, range_interval_constant=1.3,
-                 kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-5, eta_h_0 = 1e-5,
-                 kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-5, eta_v_0 = 1e-5,
-                 kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-5, eta_t_0 = 1e-5)
+                 kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-2, eta_h_0 = 1e-2,
+                 kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-2, eta_v_0 = 1e-2,
+                 kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-2, eta_t_0 = 1e-2)
     biasCorrectedLSAPC.fit(y_s, M_s, Mh_s, Mv_s, Mt_s)
     mu_x, sigma_x, omega_hat, bias_corrections = biasCorrectedLSAPC.getFittedValues()
 
