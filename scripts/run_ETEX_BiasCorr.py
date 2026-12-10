@@ -105,10 +105,12 @@ def main() -> None:
     modelBayesianSmoothAndSparse = LSAPC(positivity=True, correct_positivity_sigma=True, iter_count=100, l_0=-1.0, 
                                     v_0=1e0, flag_check_convergence=False, show_progress=False)
 
-    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, show_progress=True, reduced_iter_count_IM=50, generate_history=True, index_L=index_L, range_interval_constant=1.3,
-                 kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-2, eta_h_0 = 1e-2,
-                 kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-2, eta_v_0 = 1e-2,
-                 kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-2, eta_t_0 = 1e-2)
+    biasCorrectedLSAPC = ElasticBilinearModel(modelBayesianSmoothAndSparse, iter_count=500, 
+                show_progress=True, reduced_iter_count_IM=50, generate_history=True, index_L=index_L, 
+                range_interval_constant=1.1,
+                kappa_h_0 = 1e-10, nu_h_0 = 1e-10, zeta_h_0 = 1e-2, eta_h_0 = 1e-2,
+                kappa_v_0 = 1e-10, nu_v_0 = 1e-10, zeta_v_0 = 1e-2, eta_v_0 = 1e-2,
+                kappa_t_0 = 1e-10, nu_t_0 = 1e-10, zeta_t_0 = 1e-2, eta_t_0 = 1e-2)
     biasCorrectedLSAPC.fit(y_s, M_s, Mh_s, Mv_s, Mt_s)
     mu_x, sigma_x, omega_hat, bias_corrections = biasCorrectedLSAPC.getFittedValues()
 
