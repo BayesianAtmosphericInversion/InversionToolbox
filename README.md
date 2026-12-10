@@ -131,6 +131,10 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 
 # Versions and additional notes
 
+## Current maintainers
+
+In case of problems/questions, please do not hesitate to contact: Michal Uliáš ( uliasmic@fit.cvut.cz ) or Ondřej Tichý ( tichy@utia.cas.cz ).
+
 ## Version list and milestones
 
 - 9.12.2026 - 0.1.2 - first GitHub release (private repository ATM)
