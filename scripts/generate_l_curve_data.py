@@ -73,6 +73,7 @@ def loadEtexData() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.n
                             names=column_names, usecols=range(6))
     lons = stations["Lon"].values.repeat(30)
     lats = stations["Lat"].values.repeat(30)
+    
     # 1 timestep corresponds to three hours
     times = np.tile(np.arange(1, 31, 1), 168)
     coords = np.stack([lons, lats, times - 1, times]).T
