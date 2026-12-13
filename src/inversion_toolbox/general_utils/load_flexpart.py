@@ -118,6 +118,12 @@ def loadFlexpartSRS(
 
     Raises
     ------
+    FileNotFoundError
+        If `flexpart_output_dir` is not an existing directory, or `measurement_csv_path`
+        is not an existing file.
+    PermissionError
+        If there is no read permission on `flexpart_output_dir`, on the measurement CSV
+        or on the FLEXPART grid_time file.
     ValueError
         If `flexpart_output_dir` does not contain exactly one file matching
         `nc_filename_pattern`; if `output_units` is not a recognized unit; if the
@@ -136,12 +142,26 @@ def loadFlexpartSRS(
         chosen via `output_units`.
     """
 
+    # Check all input files first
+    if not os.path.isdir(flexpart_output_dir):
+        raise FileNotFoundError(
+            f"FLEXPART output directory '{flexpart_output_dir}' does not exist or is not a directory."
+        )
+    if not os.access(flexpart_output_dir, os.R_OK):
+        raise PermissionError(f"No read permission on FLEXPART output directory '{flexpart_output_dir}'.")
+    if not os.path.isfile(measurement_csv_path):
+        raise FileNotFoundError(f"Measurement CSV '{measurement_csv_path}' does not exist or is not a file.")
+    if not os.access(measurement_csv_path, os.R_OK):
+        raise PermissionError(f"No read permission on measurement CSV '{measurement_csv_path}'.")
+
     nc_candidates = sorted(glob.glob(os.path.join(flexpart_output_dir, nc_filename_pattern)))
     if len(nc_candidates) != 1:
         raise ValueError(
             f"Expected exactly one file matching '{nc_filename_pattern}' in "
             f"'{flexpart_output_dir}', found {len(nc_candidates)}."
         )
+    if not os.access(nc_candidates[0], os.R_OK):
+        raise PermissionError(f"No read permission on FLEXPART output file '{nc_candidates[0]}'.")
 
     is_flux_density = output_units.endswith(_FLUX_DENSITY_SUFFIX)
     mass_unit = output_units[: -len(_FLUX_DENSITY_SUFFIX)] if is_flux_density else output_units
