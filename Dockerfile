@@ -37,16 +37,20 @@ WORKDIR /home/inversion/InversionToolbox
 COPY docker/requirements-lock.txt docker/requirements-lock.txt
 RUN python -m pip install -r docker/requirements-lock.txt
 
-# 2) The package itself (regular install; the dependencies above are already in place)
+# 2) Natural Earth layers used by viz_tools.plot_predicted_shifts (coastline, land, ocean, borders).
+#    retries 5 times due to possible network-connection issues.
+RUN for attempt in 1 2 3 4 5; do \
+        python -c "import cartopy; from cartopy.io import shapereader; cartopy.config['data_dir'] = '/opt/cartopy_data'; [shapereader.natural_earth(resolution=r, category=c, name=n) for r in ('110m', '50m', '10m') for c, n in (('physical', 'coastline'), ('physical', 'land'), ('physical', 'ocean'), ('cultural', 'admin_0_boundary_lines_land'))]" && exit 0; \
+        echo "Natural Earth download failed (attempt ${attempt}/5), retrying in 30 s"; \
+        sleep 30; \
+    done; \
+    exit 1
+
+# 3) The package itself (regular install; the dependencies above are already in place)
 COPY --chown=inversion:inversion pyproject.toml README.md LICENSE ./
 COPY --chown=inversion:inversion src/ src/
 RUN python -m pip install --no-build-isolation --no-deps . \
     && rm -rf build src/*.egg-info
-
-# 3) Natural Earth layers used by viz_tools.plot_predicted_shifts (coastline, land, ocean, borders).
-#    cartopy picks the scale from the map extent (110m above 50 degrees, 50m for 15-50, 10m below 15),
-#    so all three scales are stored
-RUN python -c "import cartopy; from cartopy.io import shapereader; cartopy.config['data_dir'] = '/opt/cartopy_data'; [shapereader.natural_earth(resolution=r, category=c, name=n) for r in ('110m', '50m', '10m') for c, n in (('physical', 'coastline'), ('physical', 'land'), ('physical', 'ocean'), ('cultural', 'admin_0_boundary_lines_land'))]"
 
 # 4) Notebooks, scripts, tests and the HYSPLIT ETEX data (same layout as the repository, so the
 #    notebooks' ../data and ../results paths work); results/ and data/ETEX_box/ are empty mount points
