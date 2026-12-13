@@ -59,10 +59,8 @@ Dockerfile, .dockerignore  Docker image definition (see DOCKER.md)
 docker/                    requirements-lock.txt: exact package versions used in the Docker image
 walkthroughs/              walkthrough notebooks (not installed)
 scripts/                   ETEX processing scripts (not installed)
-sbi_experiments/           SBI experiments: notebooks + sbi_models/ (not installed, see below)
 data/                      ETEX1_hysplit_bilin_data/ (HYSPLIT .mat), ETEX_box/ (FLEXPART, downloaded separately)
 results/                   saved model outputs used by the notebooks
-blinddeconv_mex/           original MATLAB code (reference for the PAMILT / GCV ports)
 ```
 
 
