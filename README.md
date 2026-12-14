@@ -131,7 +131,7 @@ Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(plac
 
 ## Current maintainers
 
-In case of problems/questions, please do not hesitate to contact: Michal Uliáš ( uliasmic@fit.cvut.cz ) or Ondřej Tichý ( otichy@utia.cas.cz ).
+In case of problems/questions, please do not hesitate to contact: Michal Uliáš ( uliasmic@fit.cvut.cz ) or Ondřej Tichý ( otichy@utia.cas.cz, tichyon2@fit.cvut.cz ).
 
 ## Version list and milestones
 
