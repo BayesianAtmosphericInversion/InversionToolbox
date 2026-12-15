@@ -116,17 +116,6 @@ See `tests/README.md` for what is tested.
 The same test suite, including the coding-style and comment-density checks, runs automatically on GitHub Actions
 (continuous integration, `.github/workflows/tests.yml`) for every push and pull request, on Python 3.11 to 3.15.
 
-# Questions/problems to check
-- Placeholders
-
-## Placeholders to fill-in
-
-Every placeholder contains the text `TODO(placeholder)`, so `grep -rn "TODO(placeholder)" .` lists them all.
-
-| Placeholder | Where | What to fill in |
-|---|---|---|
-| How to cite | `docs/references.md` -> "How to cite this toolbox" | citation of the toolbox (and later the CITATION.cff) |
-
 # Versions and additional notes
 
 ## Current maintainers
@@ -137,7 +126,7 @@ In case of problems/questions, please do not hesitate to contact: Michal Uliáš
 
 - 9.12.2026 - 0.1.2 - first GitHub release
 
-## Missing features
+## Upcoming features
 
 Based on discussion at NILU, following things are pending implementation for future release version:
 - Built-in load function for multi-measurements (such as concentrations + depositions within a single vector)
