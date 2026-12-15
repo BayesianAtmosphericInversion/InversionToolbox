@@ -323,7 +323,3 @@ and publishes the Docker image).
 
 All project text files (`.py`, `.md`, `.toml`, `.yml`, `.txt`, `.ipynb`, ...) use **CRLF** line endings; there is
 no `.gitattributes` enforcing it. Keep CRLF when creating or rewriting files, and check new files at byte level.
-
-## Open placeholders
-
-Text marked `TODO(placeholder)` is waiting for real values - **do not invent them**.

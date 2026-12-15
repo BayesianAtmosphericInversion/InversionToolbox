@@ -3,6 +3,8 @@ Standard methods of atmospheric inverse modelling.
 
 The README.md contains information regarding installation, content of repository, and how to run (including how to get the data).
 
+How to cite: *Citation to accompanying paper will be added once the paper is published.*
+
 ## Documentation
 
 The full documentation (installation, user guide, rendered walkthrough notebooks and API reference) is at Read the Docs: https://inversiontoolbox.readthedocs.io/en/stable/index.html
