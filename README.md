@@ -127,6 +127,7 @@ In case of problems/questions, please do not hesitate to contact: Michal Uliáš
 ## Version list and milestones
 
 - 9.12.2026 - 0.1.2 - first GitHub release
+- 15.12.2026 - 0.2.0 - pre-publication release
 
 ## Upcoming features
 
